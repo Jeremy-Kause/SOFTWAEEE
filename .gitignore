@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# rahasia
+.env
+.env.*
+!.env.example
+
+# client Prisma hasil generate (packages/db/data/generated tetap di-commit)
+packages/db/src/generated/

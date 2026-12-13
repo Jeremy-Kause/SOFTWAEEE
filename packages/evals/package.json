@@ -1,0 +1,8 @@
+{
+  "name": "@buywaee/evals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@buywaee/agent": "*"
+  }
+}
