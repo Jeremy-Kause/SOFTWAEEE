@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Bentuk error semua endpoint (Docs/Backend dan data.md).
+// Bentuk error semua endpoint (Docs/API.md).
 export const apiErrorSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });

@@ -10,10 +10,11 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@buywaee/contracts": "*",
     "@buywaee/core": "*",
     "@buywaee/db": "*",
-    "@google/genai": "^3.9.0",
+    "ai": "^7.1.5",
     "zod": "^4"
   }
 }

@@ -29,7 +29,7 @@ Karya tim **SOFTWAEEE** untuk **Tech League 2026, kategori Software Development 
 
 BUYWAEE adalah agen AI yang berbelanja **dari sisi pembeli**, di dalam sebuah marketplace tiruan. Pengguna cukup menyebutkan tujuan dan budget, misalnya:
 
-> "Saya mau buka kedai kopi kecil, modal 3 juta."
+> "Aku mau buka kedai kopi susu. Siapkan peralatan dan bahan, modal 3 juta, sampai sebelum 5 Januari."
 
 Agen lalu:
 
@@ -40,7 +40,7 @@ Agen lalu:
 
 Keputusan penting tetap di tangan pengguna: daftar belanja harus disetujui, dan pembayaran dikonfirmasi dengan PIN di luar chat.
 
-**Pengguna utama:** pelaku UMKM yang berbelanja kebutuhan usaha dari sebuah daftar dengan budget yang sudah pasti.
+**Pengguna:** individu, institusi, atau organisasi yang perlu memesan banyak barang sekaligus, baik yang sudah punya daftar maupun yang baru punya tujuan dan budget. **Fokus versi lomba:** pelaku UMKM.
 
 Semua data di aplikasi ini (produk, toko, merek, kurir, ulasan, akun) bersifat **sintetis dan fiktif**, sesuai ketentuan lomba.
 
@@ -108,9 +108,9 @@ Pengamanan di sisi server:
 | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, AI SDK UI |
 | Backend | Next.js Route Handlers, Zod, bcryptjs |
-| Database | Supabase Postgres, Prisma ORM |
-| Autentikasi | Supabase Auth (khusus login) |
-| Agen AI | Gemini via Google AI Studio, Google Gen AI SDK (`@google/genai`) |
+| Database | Postgres, Prisma 7 (lokal lewat Docker, demo di Supabase) |
+| Autentikasi | Better Auth |
+| Agen AI | Gemini Flash via Google AI Studio, Vercel AI SDK (`ai`, `@ai-sdk/google`) |
 | Pengujian | Vitest (logika), Evalite (evaluasi agen) |
 | Deploy | Vercel |
 | Monorepo | npm workspaces |
@@ -129,13 +129,16 @@ buywaee/
    └─ evals/            Skenario dan evaluasi agen
 ```
 
+Dokumen: [SPEC.md](./SPEC.md) (apa yang dibangun), [ARCHITECTURE.md](./ARCHITECTURE.md) (bagaimana), dan [Docs/PRD.md](./Docs/PRD.md) (layar, data, agen, dokumen lomba).
+
 Arah dependensi hanya satu: `web` memakai semua paket, `agent` memakai `core`, `db`, dan `contracts`, sedangkan `core` tidak bergantung pada paket lain. Dengan begitu, semua rumus uang bisa dites tanpa menjalankan aplikasi atau memanggil AI.
 
 ## Prasyarat sistem
 
 - Node.js 22.12 atau lebih baru dan npm
 - Git
-- Akun Supabase (gratis) untuk database dan login
+- Docker, untuk database lokal
+- Akun Supabase (gratis), hanya untuk database demo
 - API key Google AI Studio untuk Gemini
 
 ## Environment variables
@@ -144,10 +147,10 @@ Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan commit `.env`.*
 
 | Variabel | Keterangan |
 | --- | --- |
-| `DATABASE_URL` | URL Supabase *transaction pooler* (port 6543), dipakai aplikasi |
-| `DIRECT_URL` | URL koneksi langsung Supabase, dipakai untuk migrasi |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon key Supabase |
+| `DATABASE_URL` | Alamat Postgres untuk aplikasi. Lokal: isian di `.env.example`; demo: *transaction pooler* Supabase (port 6543) |
+| `DIRECT_URL` | Alamat untuk migrasi. Demo: koneksi langsung Supabase |
+| `BETTER_AUTH_SECRET` | String acak rahasia untuk sesi login |
+| `BETTER_AUTH_URL` | Alamat aplikasi, misalnya `http://localhost:3000` |
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
 | `GEMINI_MODEL` | Nama model Gemini yang dipakai |
 | `DEMO_MODE` | `true` untuk mengaktifkan endpoint demo |
@@ -161,10 +164,11 @@ git clone <url-repo> buywaee
 cd buywaee
 npm install
 
-cp .env.example .env        # lalu isi nilainya
+cp .env.example .env        # lalu isi BETTER_AUTH_SECRET dan GEMINI_*
 
+npm run db:up               # menyalakan Postgres lokal (Docker harus jalan)
 npm run db:migrate          # membuat tabel di database
-npm run db:seed             # mengisi data sintetis dan akun demo
+npm run db:seed             # menyusul: data sintetis dan akun demo
 npm run dev                 # buka http://localhost:3000
 ```
 
@@ -172,7 +176,7 @@ Perintah lain:
 
 ```bash
 npm test                    # tes logika dan agen (tanpa memanggil Gemini)
-npm run eval                # evaluasi agen dengan Gemini (memakai kuota API)
+npm run eval                # menyusul: evaluasi agen dengan Gemini (memakai kuota API)
 ```
 
 ## Contoh penggunaan
@@ -180,7 +184,7 @@ npm run eval                # evaluasi agen dengan Gemini (memakai kuota API)
 **Skenario 1: menyiapkan kedai kopi**
 
 1. Login dengan akun demo pelaku UMKM.
-2. Buka halaman **Asisten**, lalu tulis: *"Saya mau buka kedai kopi kecil, modal 3 juta."*
+2. Buka halaman **Asisten**, lalu tulis: *"Aku mau buka kedai kopi susu. Siapkan peralatan dan bahan, modal 3 juta, sampai sebelum 5 Januari."*
 3. Agen menampilkan rencana dan mungkin bertanya, misalnya kapasitas grinder yang diinginkan.
 4. Agen menyusun daftar barang beserta alasan pilihannya. Periksa, lalu tekan **Setujui** di kartu persetujuan.
 5. Keranjang terisi dengan kombinasi toko dan voucher yang paling hemat.
@@ -210,7 +214,9 @@ Terima kasih kepada:
 
 - GDGoC IPB sebagai penyelenggara Tech League 2026
 - Google AI Studio (Gemini)
-- Komunitas open source di balik Next.js, shadcn/ui, Vercel AI SDK, Prisma, Supabase, Vitest, dan Evalite
+- Komunitas open source di balik Next.js, shadcn/ui, Vercel AI SDK, Better Auth, Prisma, Supabase, Vitest, dan Evalite
+
+Alat AI yang dipakai saat pengembangan: Claude Code dan Antigravity.
 
 **Tim SOFTWAEEE**
 
