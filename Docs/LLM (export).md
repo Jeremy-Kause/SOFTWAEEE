@@ -55,7 +55,7 @@ Testing dan evaluasi itu berbeda. **Testing** memeriksa apakah kode di sekitar L
 | 1. Loop dengan LLM palsu | Loop berhenti di 15 langkah, berhenti saat persetujuan, lanjut setelah keputusan, menangani error *tool* | Buat `FakeLLM` yang mengembalikan urutan panggilan *tool* yang sudah ditulis, lalu jalankan loop sungguhan | Setiap *commit* (Vitest) |
 | 2. *Guard* | *Tool* aksi ditolak tanpa token, token kedaluwarsa ditolak, token dipakai dua kali ditolak, masukan salah format ditolak | Tes Vitest langsung ke fungsi *guard* | Setiap *commit* |
 | 3. Kontrak *tool* | Setiap deklarasi di *registry* sesuai skema Zod, nama unik, deskripsi tidak kosong | Satu tes yang memeriksa semua *tool* sekaligus | Setiap *commit* |
-| 4. Coba manual | Percakapan nyata dengan Gemini: skenario kedai kopi, permintaan ambigu, user mengubah pikiran | Skrip `pnpm agent:chat` di terminal yang mencetak setiap panggilan *tool* | Setiap ganti *prompt* atau tambah *tool* |
+| 4. Coba manual | Percakapan nyata dengan Gemini: skenario kedai kopi, permintaan ambigu, user mengubah pikiran | Skrip `npm run agent:chat` di terminal yang mencetak setiap panggilan *tool* | Setiap ganti *prompt* atau tambah *tool* |
 
 **Daftar kasus yang wajib dicoba manual sebelum rekaman video:**
 
@@ -94,7 +94,7 @@ Evaluasi menjawab satu pertanyaan: **seberapa sering agen bekerja benar?** Hasil
 
 **Cara menjalankan:**
 
-- [ ] Tulis *runner* `pnpm eval` yang menjalankan setiap skenario dengan agen sungguhan dan menilai jejak `agent_messages`-nya secara otomatis
+- [ ] Tulis *runner* `npm run eval` yang menjalankan setiap skenario dengan agen sungguhan dan menilai jejak `agent_messages`-nya secara otomatis
 - [ ] Pakai database uji terpisah yang di-*reset* sebelum setiap skenario, supaya hasil tidak saling mempengaruhi
 - [ ] Jalankan setiap skenario **3 kali**, karena jawaban LLM bisa berbeda-beda. Laporkan rata-ratanya
 - [ ] Simpan laporan per versi *prompt* di `packages/evals/reports/v1.md`, `v2.md`, dan seterusnya: tabel metrik + daftar skenario yang gagal + dugaan penyebabnya
@@ -121,7 +121,7 @@ Evaluasi menjawab satu pertanyaan: **seberapa sering agen bekerja benar?** Hasil
 
 **Minggu 3 (27 Des–2 Jan): evaluasi dan perbaikan**
 
-- [ ] *Runner* `pnpm eval` dan laporan v1
+- [ ] *Runner* `npm run eval` dan laporan v1
 - [ ] Dua putaran perbaikan berdasarkan hasil evaluasi (laporan v2, v3)
 - [ ] *Tool* urutan 4 dan `parse_shopping_list`
 - [ ] Target **2 Jan**: skenario utama berjalan dari awal sampai bayar di server *deploy*

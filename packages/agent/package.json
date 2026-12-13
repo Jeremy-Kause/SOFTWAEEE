@@ -1,0 +1,19 @@
+{
+  "name": "@buywaee/agent",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "chat": "tsx --env-file=../../.env src/chat.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@buywaee/contracts": "*",
+    "@buywaee/core": "*",
+    "@buywaee/db": "*",
+    "@google/genai": "^3.9.0",
+    "zod": "^4"
+  }
+}

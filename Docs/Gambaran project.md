@@ -86,7 +86,7 @@ Ada 10 serah terima yang menentukan apakah orang lain bisa lanjut bekerja. Kalau
 
 | Tanggal target | Dari | Ke | Yang diserahkan |
 | --- | --- | --- | --- |
-| 14 Des | BE1 | Semua | Repositori monorepo jalan (`pnpm dev`), `.env.example`, akses Supabase |
+| 14 Des | BE1 | Semua | Repositori monorepo jalan (`npm run dev`), `.env.example`, akses Supabase |
 | 15 Des | BE1 + FE | Semua | Kontrak API katalog di `packages/contracts` (skema Zod + contoh JSON) |
 | 16 Des | BE1 | BE2, LLM | Skema database final dan sudah di-migrasi |
 | 17 Des | BE2 | FE, LLM | Data sintetis versi awal di `packages/db/data/generated/` |
@@ -132,7 +132,7 @@ Tim memakai satu papan tugas (GitHub Projects) yang diisi dari daftar tugas di t
 **Satu tugas dianggap selesai kalau:**
 
 - [ ] Kodenya sudah masuk `main` lewat *pull request*
-- [ ] `pnpm typecheck` dan `pnpm test` lulus
+- [ ] `npm run typecheck` dan `npm test` lulus
 - [ ] Fiturnya berjalan di aplikasi yang ter-*deploy*, bukan hanya di laptop sendiri
 - [ ] Sudah dicoba oleh satu anggota lain
 - [ ] Kalau mengubah bentuk data atau perilaku agen, dokumen rancangan dan skenario evaluasi ikut diperbarui

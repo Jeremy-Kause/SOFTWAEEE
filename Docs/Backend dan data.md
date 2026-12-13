@@ -8,7 +8,7 @@ Dua orang memegang database, data sintetis, API, dan *tools* untuk LLM. Pekerjaa
 | --- | --- | --- |
 | Inti pekerjaan | Skema database, migrasi, *seed*, login, API, keranjang, checkout, persetujuan, endpoint PIN, *deploy* | Data dasar, generator data sintetis, jebakan demo, rumus skor, voucher, ongkir, optimasi |
 | *Tools* LLM | `get_cart`, `get_wallet_summary`, `create_shopping_list`, `update_shopping_list_item`, `request_list_approval`, `update_cart`, `request_checkout_approval`, `track_order`, `parse_shopping_list` (bagian berkas) | `search_and_rank`, `get_product_detail`, `find_same_product`, `get_price_history`, `get_review_summary`, `get_user_vouchers`, `get_shipping_quote`, `optimize_checkout` |
-| Folder milik | `packages/db/src/schema`, `packages/db/scripts/seed.ts`, `packages/contracts`, `apps/web/app/api`, `packages/core/src/{cart,checkout,wallet,approvals,orders}` | `packages/db/data`, `packages/db/scripts/generate.ts`, `packages/core/src/{catalog,pricing,scoring,vouchers,shipping,optimizer}` |
+| Folder milik | `packages/db/prisma`, `packages/db/scripts/seed.ts`, `packages/contracts`, `apps/web/app/api`, `packages/core/src/{cart,checkout,wallet,approvals,orders}` | `packages/db/data`, `packages/db/scripts/generate.ts`, `packages/core/src/{catalog,pricing,scoring,vouchers,shipping,optimizer}` |
 | Tugas dokumen | README 9 bagian, bagian arsitektur dan data di proposal | Bagian rumus dan optimasi di proposal, data demo siap rekam |
 
 ## Skema database
@@ -16,8 +16,8 @@ Dua orang memegang database, data sintetis, API, dan *tools* untuk LLM. Pekerjaa
 Pemegang: **Backend 1**. Target: skema final dan ter-migrasi **16 Desember**, karena data sintetis, API, dan *tools* semuanya menunggu skema ini. Acuannya adalah 32 tabel di tab Kamus data pada dokumen rancangan.
 
 - [ ] Buat project Supabase: satu untuk dev, satu untuk demo. Database uji untuk evaluasi bisa memakai Postgres lokal atau project ketiga
-- [ ] Tulis skema Drizzle di `packages/db/src/schema/`, satu file per kelompok: `catalog.ts`, `stores.ts`, `promo.ts`, `users.ts`, `agent.ts`, `orders.ts`
-- [ ] Jalankan `drizzle-kit generate` lalu `drizzle-kit migrate`. Jangan mencampur dengan migrasi Supabase CLI
+- [ ] Tulis skema Prisma di `packages/db/prisma/schema.prisma`, dikelompokkan per bagian: katalog, toko, promo, pengguna, agen, pesanan
+- [ ] Jalankan `npm run db:migrate` (Prisma Migrate). Jangan mencampur dengan migrasi Supabase CLI
 - [ ] Tambahkan index dari bagian "Index dan catatan" di Kamus data
 - [ ] Matikan Data API Supabase atau aktifkan RLS tanpa *policy*, supaya tabel tidak bisa dibaca langsung dari browser
 - [ ] Ekspor tipe hasil skema supaya bisa dipakai `core` dan `contracts`
@@ -130,7 +130,7 @@ Target kontrak: katalog **15 Des**, keranjang dan agen **22 Des**, persetujuan d
 *Backend 1*
 
 - [ ] Siapkan monorepo, `.env.example`, dan project Supabase (14 Des)
-- [ ] Skema Drizzle semua tabel + migrasi (16 Des)
+- [ ] Skema Prisma semua tabel + migrasi (16 Des)
 - [ ] `seed.ts` dan login akun demo
 - [ ] Kontrak API katalog bersama frontend (15 Des)
 
@@ -186,5 +186,5 @@ Selain aturan bersama di tab Gambaran project:
 - [ ] Setiap fungsi `core` yang menghitung uang punya tes Vitest, termasuk kasus tepi (stok habis, voucher kedaluwarsa, minimal belanja tidak tercapai)
 - [ ] Endpoint sesuai kontrak di `packages/contracts` dan sudah dicoba frontend
 - [ ] Tidak ada rahasia (kunci API, *connection string*) di kode atau di log
-- [ ] `pnpm db:seed` di database kosong menghasilkan data yang sama persis setiap kali dijalankan
+- [ ] `npm run db:seed` di database kosong menghasilkan data yang sama persis setiap kali dijalankan
 - [ ] Endpoint PIN tidak bisa membayar dua kali untuk persetujuan yang sama, dan tidak bisa dipanggil lewat *tool* LLM
