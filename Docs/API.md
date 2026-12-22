@@ -1,787 +1,544 @@
-# Kontrak API dan tools TRAVELWAEEE
+# Kontrak API TRAVELWAEEE
 
-Dec 17, 2026 · @Septyo
+Kesepakatan antara frontend, backend, dan AI: 20 endpoint beserta request dan responsnya. Susunan datanya ada di [ERD.md](./ERD.md), cara membangunnya di [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-Kontrak antara frontend dan backend. Setiap tool agen memanggil fungsi yang sama dengan salah satu endpoint di sini, jadi daftar tools di bagian akhir diturunkan langsung dari kontrak ini.
+Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Zod di `packages/contracts`. Kalau kontrak berubah, ubah berkas ini dan skemanya, lalu jalankan `npm run openapi`. Test gagal kalau ketiganya tidak cocok.
+
+**Status:** draf, menunggu persetujuan tim. Setelah disetujui, perubahan dibicarakan dulu lalu dicatat di berkas ini.
+
+| Peran | Nama | Setuju |
+| --- | --- | --- |
+| Frontend | | [ ] |
+| Backend 1 | | [ ] |
+| Backend 2 | | [ ] |
+| AI | | [ ] |
 
 ## Aturan umum
 
-Semua endpoint menjawab dengan tiga kunci yang sama: `status`, `message`, dan `data`. Tidak ada `meta` atau pembungkus lain.
-
-**Berhasil:**
+Semua respons punya bentuk yang sama:
 
 ```json
-{
-  "status": "success",
-  "message": "Ditemukan 12 perjalanan",
-  "data": { "...": "..." }
-}
+{ "status": "success", "message": "Rencana ditemukan", "data": {} }
 ```
-
-**Gagal:** `data` berisi `code` untuk dibaca frontend dan agen, ditambah info tambahan bila ada.
 
 ```json
-{
-  "status": "error",
-  "message": "PIN salah. Sisa 2 percobaan.",
-  "data": { "code": "PIN_WRONG", "attemptsLeft": 2 }
-}
+{ "status": "error", "message": "Kursi sudah habis", "data": { "code": "NOT_AVAILABLE" } }
 ```
 
-**Konvensi:**
+- **Login** memakai Better Auth lewat `/api/auth/*` dengan akun demo dari seed; pendaftaran ditutup. Server membaca pengguna dari cookie sesi, jadi `userId` tidak pernah dikirim.
+- Endpoint yang butuh login menjawab `401 UNAUTHORIZED` tanpa sesi. Rencana atau percakapan milik akun lain dijawab `404 NOT_FOUND`.
+- **Uang** berupa rupiah bulat: `1400000`.
+- **Tanggal** `2027-02-05`. **Waktu** `2027-02-05T08:00:00+07:00`.
+- **Contoh ID** di dokumen ini disingkat (`p1`, `i1`). ID aslinya UUID, kecuali data katalog.
+- Contoh respons di bawah hanya menulis isi `data`.
 
-- Base URL `/api`. Body dan respons JSON, nama kolom `camelCase`.
-- Uang selalu rupiah bulat (`number`, tanpa desimal). Contoh: `1050000`.
-- Tanggal `YYYY-MM-DD`. Waktu ISO 8601 lengkap dengan zona: `2027-02-05T06:10:00+07:00`.
-- ID data induk berupa teks berawalan (`cty_`, `hub_`, `htl_`, `atr_`). ID transaksi berupa UUID.
-- Daftar dikirim utuh, tanpa halaman. Pencarian mengembalikan maksimal 30 hasil yang sudah diurutkan.
-- Login memakai Better Auth lewat `/api/auth/*`, di luar daftar endpoint di bawah. Sesi dibaca dari cookie di server, dan `userId` **tidak pernah** dikirim di body atau query.
-- Semua masukan divalidasi dengan skema Zod di `packages/contracts`.
-
-**Kode error:**
-
-| HTTP | `data.code` | Kapan |
+| HTTP | `code` | Kapan |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Masukan tidak sesuai skema. `data.fields` berisi kolom yang salah |
+| 400 | `VALIDATION_ERROR` | Isi request salah |
 | 401 | `UNAUTHORIZED` | Belum login |
-| 403 | `FORBIDDEN` | Data milik user lain, atau kunci admin salah |
-| 404 | `NOT_FOUND` | Data tidak ada |
-| 409 | `NOT_AVAILABLE` | Kursi, kamar, atau kuota tidak cukup saat ditahan. `data.items` berisi item yang habis |
-| 409 | `PRICE_CHANGED` | Harga berubah sejak disetujui. `data.newTotal` berisi total baru |
-| 409 | `INSUFFICIENT_BALANCE` | Saldo kurang. `data.shortfall` berisi kekurangannya |
-| 409 | `APPROVAL_INVALID` | Persetujuan sudah dipakai, ditolak, atau isinya berubah |
-| 410 | `APPROVAL_EXPIRED` | Persetujuan lewat 5 menit |
-| 410 | `HOLD_EXPIRED` | Tahanan lewat 15 menit |
-| 401 | `PIN_WRONG` | PIN salah. `data.attemptsLeft` berisi sisa percobaan |
-| 423 | `PIN_LOCKED` | Salah PIN 3 kali. `data.lockedUntil` berisi waktu buka kunci |
-| 422 | `BUDGET_NOT_MET` | Tidak ada bundle di bawah budget. `data.cheapestTotal` dan `data.suggestions` diisi |
-| 500 | `INTERNAL_ERROR` | Kesalahan server. Pesan tidak membocorkan detail database |
+| 401 | `PIN_WRONG` | PIN salah |
+| 404 | `NOT_FOUND` | Data tidak ada, atau milik pengguna lain |
+| 409 | `NOT_AVAILABLE` | Kursi atau kamar habis |
+| 409 | `PRICE_CHANGED` | Total berubah sejak dilihat pengguna |
+| 409 | `INSUFFICIENT_BALANCE` | Saldo kurang |
+| 409 | `INVALID_STATUS` | Aksi tidak cocok dengan status sekarang, misalnya rencana sudah dibayar |
+| 410 | `OPTION_EXPIRED` | Pilihan perbaikan lewat 15 menit |
+| 422 | `BUDGET_NOT_MET` | Tidak ada bundle yang masuk budget |
+| 422 | `NO_OPTION` | Tidak ada pengganti yang layak |
+| 423 | `PIN_LOCKED` | Salah PIN 3 kali, terkunci 15 menit |
+| 500 | `INTERNAL_ERROR` | Kesalahan server |
 
 ## Daftar endpoint
 
-35 endpoint, 19 di antaranya juga menjadi tool agen. Dua endpoint sengaja **bukan tool**: keputusan persetujuan dan konfirmasi PIN, karena hanya boleh dilakukan user dari tampilan.
+Kolom **Tool agen** berarti agen memakai fungsi yang sama dengan endpoint itu.
 
-| # | Method dan path | Kegunaan | Login | Tool agen | Prioritas |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `GET /api/health` | Cek aplikasi dan koneksi database | Tidak | – | P0 |
-| 2 | `GET /api/locations` | Cari kota, bandara, stasiun, terminal, area untuk isian asal dan tujuan | Tidak | `find_location` | P0 |
-| 3 | `GET /api/cities/:cityId/areas` | Area menginap di satu kota beserta jarak ke titik penting | Tidak | `get_area_recommendations` | P0 |
-| 4 | `GET /api/routes/search` | Cari pesawat, kereta, bus pada satu tanggal | Tidak | `search_routes` | P0 |
-| 5 | `GET /api/routes/options/:optionId` | Detail satu pilihan perjalanan | Tidak | `get_route_detail` | P0 |
-| 6 | `GET /api/hotels/search` | Cari hotel yang tersedia untuk semua malam | Tidak | `search_hotels` | P0 |
-| 7 | `GET /api/hotels/:hotelId` | Detail hotel, tipe kamar, dan paket yang tersedia | Tidak | `get_hotel_detail` | P0 |
-| 8 | `GET /api/hotels/:hotelId/reviews` | Daftar ulasan hotel | Tidak | – | P1 |
-| 9 | `GET /api/attractions/search` | Cari tempat wisata yang buka pada tanggal tertentu | Tidak | `search_attractions` | P1 |
-| 10 | `GET /api/attractions/:attractionId` | Detail tempat wisata dan jenis tiketnya | Tidak | `get_attraction_detail` | P1 |
-| 11 | `GET /api/me` | Profil dan saldo | Ya | – | P0 |
-| 12 | `GET /api/travelers` | Traveler tersimpan | Ya | `list_travelers` | P0 |
-| 13 | `POST /api/travelers` | Tambah traveler | Ya | – | P1 |
-| 14 | `GET /api/wallet` | Saldo, dan cukup atau tidak untuk jumlah tertentu | Ya | `get_wallet_summary` | P0 |
-| 15 | `POST /api/trip-briefs` | Simpan ringkasan perjalanan | Ya | `save_trip_brief` | P0 |
-| 16 | `POST /api/trip-briefs/:briefId/bundles` | Susun 3 bundle dari ringkasan | Ya | `build_bundles` | P0 |
-| 17 | `POST /api/plans` | Buat rencana perjalanan kosong (pesan manual) | Ya | – | P0 |
-| 18 | `GET /api/plans/:planId` | Isi rencana perjalanan, total, catatan jadwal | Ya | `get_plan` | P0 |
-| 19 | `POST /api/plans/:planId/items` | Tambah item ke rencana | Ya | – | P0 |
-| 20 | `DELETE /api/plans/:planId/items/:itemId` | Hapus item dari rencana | Ya | – | P0 |
-| 21 | `POST /api/plans/:planId/replace-item` | Ganti satu komponen dengan batasan baru | Ya | `modify_bundle` | P0 |
-| 22 | `PUT /api/plans/:planId/passengers` | Isi penumpang dari traveler tersimpan | Ya | `set_plan_passengers` | P0 |
-| 23 | `POST /api/plans/:planId/approvals` | Minta persetujuan rencana | Ya | `request_plan_approval` | P0 |
-| 24 | `GET /api/approvals/:approvalId` | Isi kartu persetujuan | Ya | – | P0 |
-| 25 | `POST /api/approvals/:approvalId/decision` | User menyetujui atau menolak | Ya | **Bukan tool** | P0 |
-| 26 | `POST /api/plans/:planId/hold` | Cek ulang dan tahan 15 menit | Ya | `hold_plan` | P0 |
-| 27 | `POST /api/plans/:planId/payment-request` | Siapkan kartu pembayaran | Ya | `request_payment` | P0 |
-| 28 | `POST /api/payments/confirm` | Bayar dengan PIN | Ya | **Bukan tool** | P0 |
-| 29 | `GET /api/bookings` | Daftar pesanan | Ya | – | P0 |
-| 30 | `GET /api/bookings/:bookingId` | Detail pesanan dan e-tiket | Ya | `get_booking` | P0 |
-| 31 | `POST /api/agent/sessions` | Mulai percakapan | Ya | – | P0 |
-| 32 | `GET /api/agent/sessions/:sessionId` | Riwayat percakapan | Ya | – | P0 |
-| 33 | `POST /api/agent/sessions/:sessionId/messages` | Kirim pesan, jawaban streaming | Ya | – | P0 |
-| 34 | `POST /api/dev/reset` | Kembalikan data demo | Admin | – | P1 |
-| 35 | `POST /api/dev/scenarios/:name` | Jalankan skenario demo, mis. `kursi-habis` | Admin | – | P0 |
+| # | Endpoint | Kegunaan | Login | Tool agen |
+| --- | --- | --- | --- | --- |
+| 1 | `GET /api/health` | Cek aplikasi berjalan | Tidak | – |
+| 2 | `GET /api/me` | Nama dan saldo | Ya | – |
+| 3 | `GET /api/cities` | Daftar kota | Ya | `list_cities` |
+| 4 | `GET /api/transports` | Cari kereta, bus, pesawat | Ya | `search_transports` |
+| 5 | `GET /api/hotels` | Cari kamar hotel | Ya | `search_hotels` |
+| 6 | `GET /api/attractions` | Cari tempat wisata | Ya | `search_attractions` |
+| 7 | `POST /api/plans/bundle` | Susun 1 bundle dari kebutuhan | Ya | `create_bundle` |
+| 8 | `POST /api/plans` | Buat rencana dari pilihan sendiri | Ya | – |
+| 9 | `GET /api/plans` | Daftar rencana | Ya | – |
+| 10 | `GET /api/plans/:planId` | Isi rencana, gangguan, dan pilihan perbaikan | Ya | `get_plan` |
+| 11 | `PUT /api/plans/:planId` | Ubah isi rencana yang belum dibayar | Ya | `update_plan` |
+| 12 | `POST /api/plans/:planId/pay` | Setujui dan bayar bundle | Ya | **Bukan tool** |
+| 13 | `POST /api/plans/:planId/repairs` | Susun pilihan perbaikan | Ya | `create_repairs` |
+| 14 | `POST /api/repairs/:optionId/approve` | Setujui satu perbaikan | Ya | **Bukan tool** |
+| 15 | `POST /api/plans/:planId/repairs/reject` | Tolak semua pilihan | Ya | **Bukan tool** |
+| 16 | `POST /api/plans/:planId/refund` | Kembalikan dana pesanan yang terganggu | Ya | **Bukan tool** |
+| 17 | `POST /api/chat` | Kirim pesan ke agen | Ya | – |
+| 18 | `GET /api/chats/:chatId` | Riwayat percakapan | Ya | – |
+| 19 | `POST /api/demo/disrupt` | Simulasikan gangguan | Ya | – |
+| 20 | `POST /api/demo/reset` | Ulangi demo dari awal | Ya | – |
 
-**Pesan manual memakai jalur yang sama dengan agen.** Saat user menekan “Pesan sekarang” di halaman manual, frontend memanggil #23 lalu #25 dengan keputusan setuju, kemudian #26, #27, dan #28. Jadi tidak ada jalur pemesanan khusus untuk agen.
+Endpoint 12, 14, 15, dan 16 hanya bisa dipanggil dari tombol di layar. Karena itu agen tidak bisa menyetujui atau membayar sendiri.
 
-## Lokasi dan transportasi
+## Umum dan pencarian
 
-### `GET /api/locations`
-
-Query: `q` (wajib, min. 2 huruf), `types` (opsional: `city,hub,area`).
+### 1. `GET /api/health`
 
 ```json
-{
-  "status": "success",
-  "message": "Ditemukan 3 lokasi",
-  "data": {
-    "items": [
-      { "id": "cty_yogyakarta", "type": "city", "name": "Yogyakarta", "cityId": "cty_yogyakarta" },
-      { "id": "hub_yk", "type": "hub", "hubType": "stasiun", "code": "YK", "name": "Stasiun Tugu", "cityId": "cty_yogyakarta" },
-      { "id": "area_malioboro", "type": "area", "name": "Malioboro", "cityId": "cty_yogyakarta" }
-    ]
+{ "database": "ok" }
+```
+
+### 2. `GET /api/me`
+
+```json
+{ "fullName": "Rina Wulandari", "balance": 10000000 }
+```
+
+### 3. `GET /api/cities`
+
+```json
+[{ "id": "jakarta", "name": "Jakarta" }, { "id": "yogyakarta", "name": "Yogyakarta" }]
+```
+
+### 4. `GET /api/transports`
+
+Query: `from`, `to`, `date`, `people` (wajib), `mode` (opsional: `TRAIN`, `BUS`, `PLANE`).
+
+`people` adalah jumlah orang berusia 3 tahun ke atas. Hasilnya hanya yang kursinya cukup, diurutkan dari termurah.
+
+```json
+[
+  {
+    "id": "trn-kn72-20270205",
+    "mode": "TRAIN",
+    "operator": "Kereta Nusa",
+    "code": "KN 72",
+    "class": "Ekonomi",
+    "from": "Stasiun Pasar Senen",
+    "to": "Stasiun Lempuyangan",
+    "departAt": "2027-02-05T08:00:00+07:00",
+    "arriveAt": "2027-02-05T15:00:00+07:00",
+    "price": 350000,
+    "totalPrice": 1400000,
+    "seatsLeft": 24
   }
-}
+]
 ```
 
-### `GET /api/cities/:cityId/areas`
+### 5. `GET /api/hotels`
+
+Query: `city`, `checkIn`, `checkOut`, `people` (semua wajib). Hasilnya satu baris per tipe kamar.
 
 ```json
-{
-  "status": "success",
-  "message": "3 area menginap di Yogyakarta",
-  "data": {
-    "city": { "id": "cty_yogyakarta", "name": "Yogyakarta" },
-    "areas": [
-      {
-        "id": "area_malioboro",
-        "name": "Malioboro",
-        "description": "Pusat belanja dan kuliner, dekat Stasiun Tugu",
-        "tags": ["belanja", "kuliner", "ramah keluarga"],
-        "landmarks": [
-          { "name": "Stasiun Tugu", "distanceKm": 0.8, "minutes": 6 },
-          { "name": "Bandara YIA", "distanceKm": 45.2, "minutes": 60 }
-        ],
-        "hotelPriceFrom": 350000
-      }
-    ]
+[
+  {
+    "roomId": "room-griya-family",
+    "hotel": "Griya Malioboro",
+    "room": "Family Room",
+    "area": "Malioboro",
+    "stars": 3,
+    "facilities": ["Wi-Fi", "Sarapan"],
+    "checkInTime": "14:00",
+    "checkOutTime": "12:00",
+    "roomsNeeded": 1,
+    "roomsLeft": 3,
+    "totalPrice": 1500000
   }
-}
+]
 ```
 
-### `GET /api/routes/search`
+### 6. `GET /api/attractions`
 
-| Query | Tipe | Wajib | Keterangan |
-| --- | --- | --- | --- |
-| `from`, `to` | string | Ya | ID kota atau ID simpul |
-| `date` | `YYYY-MM-DD` | Ya | Tanggal berangkat |
-| `adults` | number | Ya | Minimal 1 |
-| `childAges` | string | Tidak | Usia anak dipisah koma, mis. `8,5` |
-| `infants` | number | Tidak | Jumlah bayi, default 0 |
-| `modes` | string | Tidak | `pesawat,kereta,bus`. Default semua |
-| `class` | string | Tidak | `ekonomi`, `bisnis`, `eksekutif` |
-| `directOnly` | boolean | Tidak | Default `false` |
-| `departAfter`, `departBefore` | `HH:mm` | Tidak | Batas jam berangkat |
-| `sort` | string | Tidak | `termurah` (default), `tercepat`, `paling_pagi` |
-
-`optionId` adalah kunci yang dibuat backend dari perjalanan dan kelas. Kunci ini dipakai untuk melihat detail dan menambah ke rencana.
+Query: `city`, `date`, `people` (semua wajib). Hasilnya hanya tempat yang buka di tanggal itu.
 
 ```json
-{
-  "status": "success",
-  "message": "Ditemukan 14 pilihan perjalanan",
-  "data": {
-    "passengers": { "adult": 2, "child": 2, "infant": 0 },
-    "options": [
-      {
-        "optionId": "opt.trp_ka72_20270205.eksekutif",
-        "mode": "kereta",
-        "legs": [
-          {
-            "tripId": "trp_ka72_20270205",
-            "operator": { "id": "op_keretanusa", "name": "Kereta Nusa", "logoUrl": "/img/op_keretanusa.png" },
-            "number": "KA 72",
-            "from": { "hubId": "hub_gmr", "code": "GMR", "name": "Stasiun Gambir", "city": "Jakarta" },
-            "to": { "hubId": "hub_yk", "code": "YK", "name": "Stasiun Tugu", "city": "Yogyakarta" },
-            "departAt": "2027-02-05T06:45:00+07:00",
-            "arriveAt": "2027-02-05T13:10:00+07:00",
-            "durationMinutes": 385,
-            "class": "eksekutif"
-          }
-        ],
-        "transits": [],
-        "totalDurationMinutes": 385,
-        "baggage": { "cabinKg": 20, "checkedKg": 0 },
-        "pricePerPax": { "adult": 620000, "child": 620000, "infant": 0 },
-        "totalPrice": 2480000,
-        "seatsLeft": 3,
-        "flags": ["seats_low"]
-      }
-    ]
+[
+  {
+    "id": "atr-taman-sari",
+    "name": "Taman Sari",
+    "description": "Bekas taman istana dengan kolam dan lorong bawah tanah.",
+    "openTime": "09:00",
+    "closeTime": "15:00",
+    "price": 100000,
+    "totalPrice": 400000
   }
-}
+]
 ```
 
-### `GET /api/routes/options/:optionId`
+## Rencana
 
-Query penumpang sama seperti pencarian. `data` berisi satu `option` seperti di atas, ditambah:
+### Bentuk `Plan`
+
+Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama, sehingga frontend cukup membuat satu tampilan rencana.
 
 ```json
 {
-  "fareRules": { "refundable": true, "refundFeePercent": 25, "reschedulable": true, "rescheduleFee": 50000, "mealIncluded": false },
-  "facilities": ["AC", "colokan", "toilet"],
-  "passengerRules": [
-    { "type": "infant", "maxAge": 2, "pricePercent": 0, "getsSeat": false },
-    { "type": "child", "minAge": 3, "maxAge": 11, "pricePercent": 100, "getsSeat": true }
-  ]
-}
-```
-
-## Hotel dan tempat wisata
-
-### `GET /api/hotels/search`
-
-| Query | Tipe | Wajib | Keterangan |
-| --- | --- | --- | --- |
-| `cityId` atau `areaId` | string | Salah satu | Lokasi pencarian |
-| `checkIn`, `checkOut` | `YYYY-MM-DD` | Ya | `checkOut` harus setelah `checkIn` |
-| `adults` | number | Ya | Minimal 1 |
-| `childAges` | string | Tidak | Mis. `8,5` |
-| `rooms` | number | Tidak | Kosong = dihitung otomatis dari kapasitas |
-| `minStar` | number | Tidak | 1–5 |
-| `maxPricePerNight` | number | Tidak | Rupiah per kamar per malam |
-| `facilities` | string | Tidak | Mis. `kolam_renang,parkir` |
-| `breakfast` | boolean | Tidak | Hanya paket dengan sarapan |
-| `near` | string | Tidak | ID simpul atau tempat wisata untuk menghitung jarak |
-| `sort` | string | Tidak | `termurah` (default), `rating`, `terdekat` |
-
-```json
-{
-  "status": "success",
-  "message": "Ditemukan 6 hotel tersedia untuk 2 malam",
-  "data": {
-    "nights": 2,
-    "hotels": [
-      {
-        "hotelId": "htl_griya_malioboro",
-        "name": "Griya Malioboro Hotel",
-        "type": "hotel",
-        "star": 3,
-        "area": { "id": "area_malioboro", "name": "Malioboro" },
-        "photoUrl": "/img/htl_griya_malioboro_1.jpg",
-        "rating": { "score": 8.6, "count": 1520 },
-        "distance": { "to": "Stasiun Tugu", "km": 1.2, "minutes": 10 },
-        "facilities": ["wifi", "kolam_renang", "parkir"],
-        "cheapest": {
-          "rateId": "rate_griya_family_bf",
-          "roomName": "Family Room",
-          "roomsNeeded": 1,
-          "breakfast": true,
-          "pricePerNight": 685000,
-          "totalPrice": 1370000,
-          "roomsLeft": 2,
-          "freeCancelUntil": "2027-02-02"
-        },
-        "flags": ["rooms_low"]
-      }
-    ]
-  }
-}
-```
-
-### `GET /api/hotels/:hotelId`
-
-Query: `checkIn`, `checkOut`, `adults`, `childAges`.
-
-```json
-{
-  "status": "success",
-  "message": "Detail hotel",
-  "data": {
-    "hotel": {
-      "hotelId": "htl_griya_malioboro",
-      "name": "Griya Malioboro Hotel",
-      "star": 3,
-      "address": "Jl. Fiktif No. 12, Malioboro",
-      "photos": ["/img/htl_griya_malioboro_1.jpg"],
-      "description": "Hotel keluarga 5 menit berjalan kaki dari Malioboro.",
-      "facilities": ["wifi", "kolam_renang", "parkir", "restoran"],
-      "policies": { "checkIn": "14:00", "checkOut": "12:00", "children": "Anak di bawah 6 tahun gratis tanpa kasur tambahan" }
-    },
-    "rooms": [
-      {
-        "roomId": "rm_griya_family",
-        "name": "Family Room",
-        "beds": "1 king + 1 single",
-        "maxAdults": 2,
-        "maxChildren": 2,
-        "sizeM2": 32,
-        "rates": [
-          {
-            "rateId": "rate_griya_family_bf",
-            "name": "Dengan sarapan",
-            "breakfast": true,
-            "refundable": true,
-            "freeCancelUntil": "2027-02-02",
-            "nightlyPrices": [{ "date": "2027-02-05", "price": 685000 }, { "date": "2027-02-06", "price": 685000 }],
-            "roomsNeeded": 1,
-            "totalPrice": 1370000,
-            "roomsLeft": 2
-          }
-        ]
-      }
-    ],
-    "reviewSummary": {
-      "score": 8.6,
-      "count": 1520,
-      "latest": [{ "score": 9, "text": "Bersih dan dekat Malioboro", "guestType": "keluarga", "alias": "R***a" }]
-    }
-  }
-}
-```
-
-### `GET /api/hotels/:hotelId/reviews` (P1)
-
-Query: `guestType` opsional. `data.reviews` berisi daftar seperti `reviewSummary.latest`.
-
-### `GET /api/attractions/search` (P1)
-
-Query: `cityId` (wajib), `date` (wajib), `adults`, `childAges`, `category`, `near` (ID hotel).
-
-```json
-{
-  "status": "success",
-  "message": "8 tempat wisata buka pada 6 Februari",
-  "data": {
-    "attractions": [
-      {
-        "attractionId": "atr_tamansari",
-        "name": "Taman Sari",
-        "category": "sejarah",
-        "area": { "id": "area_kraton", "name": "Kraton" },
-        "openHours": { "open": "09:00", "close": "15:00" },
-        "durationMinutes": 90,
-        "distance": { "to": "Griya Malioboro Hotel", "km": 2.1, "minutes": 12 },
-        "priceFrom": { "adult": 30000, "child": 15000 },
-        "totalPrice": 90000,
-        "quotaLeft": 120
-      }
-    ]
-  }
-}
-```
-
-### `GET /api/attractions/:attractionId` (P1)
-
-Query: `date`. `data` berisi detail atraksi seperti di atas, ditambah `tickets`: `ticketId`, `name`, `priceAdult`, `priceChild`, `childAgeRange`, `sessions`, `quotaLeft`, `entryInstructions`, `refundable`.
-
-## Rencana perjalanan, persetujuan, pembayaran, dan pesanan
-
-Bundle dari agen dan keranjang manual memakai objek yang sama: **Plan**. Semua endpoint di bagian ini mengembalikan Plan dalam bentuk berikut.
-
-```json
-{
-  "planId": "5b1c…",
-  "source": "agent",
-  "label": "Seimbang",
-  "status": "draft",
-  "passengers": {
-    "adult": 2, "child": 2, "infant": 0,
-    "list": [{ "travelerId": "9a2e…", "name": "Rina Wulandari", "type": "adult", "age": 34 }]
-  },
-  "items": [
-    { "itemId": "i1", "type": "transport", "optionId": "opt.trp_ka72_20270205.eksekutif", "summary": "KA 72 Gambir → Tugu, eksekutif", "startAt": "2027-02-05T06:45:00+07:00", "endAt": "2027-02-05T13:10:00+07:00", "quantity": 4, "subtotal": 2480000 },
-    { "itemId": "i2", "type": "hotel", "rateId": "rate_griya_family_bf", "summary": "Griya Malioboro, Family Room, sarapan", "checkIn": "2027-02-05", "checkOut": "2027-02-07", "rooms": 1, "nights": 2, "subtotal": 1370000 },
-    { "itemId": "i3", "type": "transport", "optionId": "opt.trp_ka73_20270207.eksekutif", "summary": "KA 73 Tugu → Gambir, eksekutif", "startAt": "2027-02-07T15:00:00+07:00", "endAt": "2027-02-07T21:25:00+07:00", "quantity": 4, "subtotal": 1560000 }
-  ],
-  "pricing": { "transport": 4040000, "hotel": 1370000, "attraction": 0, "serviceFee": 10000, "total": 5420000, "perPerson": 1355000, "budget": 6000000, "budgetLeft": 580000 },
-  "notes": [{ "code": "arrive_before_checkin", "text": "Tiba 13.10, check-in mulai 14.00", "severity": "info" }],
-  "feasible": true,
-  "heldUntil": null,
-  "reason": "Kereta pagi tiba sebelum check-in dan hotel 10 menit dari stasiun."
-}
-```
-
-`status`: `draft` → `approved` → `held` → `paid`, atau `expired`. Semua angka di `pricing` dan `notes` dihitung backend. `reason` hanya diisi untuk bundle dari agen.
-
-### `POST /api/trip-briefs`
-
-Body:
-
-```json
-{
-  "purpose": "liburan",
-  "originId": "cty_jakarta",
-  "destinationId": "cty_yogyakarta",
-  "departDate": "2027-02-05",
-  "tripType": "pulang_pergi",
-  "returnDate": "2027-02-07",
+  "id": "p1",
+  "title": "Jakarta–Yogyakarta, 5–7 Februari",
+  "status": "ACTIVE",
+  "from": "Jakarta",
+  "to": "Yogyakarta",
+  "startDate": "2027-02-05",
+  "endDate": "2027-02-07",
   "adults": 2,
   "childAges": [8, 5],
-  "infants": 0,
-  "modes": ["pesawat", "kereta", "bus"],
-  "needHotel": true,
-  "areaId": "area_malioboro",
-  "requiredFacilities": [],
   "budget": 6000000,
-  "priority": "seimbang"
-}
-```
-
-`data`: `{ "briefId": "…", "brief": { … }, "missingFields": [] }`. Kolom yang kosong boleh dikirim sebagai `null`, dan namanya muncul di `missingFields`.
-
-### `POST /api/trip-briefs/:briefId/bundles`
-
-Body kosong. Berhasil: `data.bundles` berisi 3 Plan berlabel Hemat, Seimbang, Nyaman. Bila tidak ada yang masuk budget, status `error` dengan `BUDGET_NOT_MET`:
-
-```json
-{
-  "status": "error",
-  "message": "Tidak ada kombinasi di bawah Rp6.000.000",
-  "data": {
-    "code": "BUDGET_NOT_MET",
-    "cheapestTotal": 6480000,
-    "suggestions": [
-      { "type": "change_dates", "text": "Berangkat Kamis 4 Februari, total Rp5.750.000" },
-      { "type": "change_mode", "text": "Bus malam pulang-pergi, total Rp5.200.000" }
-    ]
-  }
-}
-```
-
-### `POST /api/plans`
-
-Body: `{ "adults": 2, "childAges": [8, 5], "infants": 0, "budget": null }`. `data.plan` berisi Plan kosong dengan `source: "manual"`.
-
-### `GET /api/plans/:planId`
-
-`data.plan`.
-
-### `POST /api/plans/:planId/items`
-
-Body salah satu dari:
-
-```json
-{ "type": "transport", "optionId": "opt.trp_ka72_20270205.eksekutif" }
-{ "type": "hotel", "rateId": "rate_griya_family_bf", "checkIn": "2027-02-05", "checkOut": "2027-02-07", "rooms": 1 }
-{ "type": "attraction", "ticketId": "tkt_tamansari_reguler", "date": "2027-02-06" }
-```
-
-Jumlah kursi dan tiket mengikuti `plan.passengers`. `data.plan` berisi Plan terbaru, termasuk `notes` bila jadwal antar item tidak cocok.
-
-### `DELETE /api/plans/:planId/items/:itemId`
-
-`data.plan`.
-
-### `POST /api/plans/:planId/replace-item`
-
-Body:
-
-```json
-{
-  "itemId": "i3",
-  "constraints": { "departAfter": "15:00", "modes": ["kereta"], "class": null, "minStar": null, "facilities": [], "breakfast": null, "maxPrice": null, "areaId": null }
-}
-```
-
-Backend mencari pengganti terbaik yang tetap lolos aturan kelayakan. `data`: `{ "plan": { … }, "replaced": { "before": "KA 73 15.00", "after": "KA 77 17.30" }, "priceDifference": 120000 }`.
-
-### `PUT /api/plans/:planId/passengers`
-
-Body: `{ "passengers": [{ "travelerId": "9a2e…" }, { "fullName": "Budi Santoso", "title": "Tn", "birthDate": "1990-03-14" }] }`. Jumlah dan tipe (dihitung dari usia pada tanggal berangkat) harus cocok dengan `plan.passengers`. `data.plan`.
-
-### `POST /api/plans/:planId/approvals`
-
-Body kosong. `data`: `{ "approvalId": "…", "kind": "plan", "status": "pending", "expiresAt": "…", "plan": { … } }`.
-
-### `GET /api/approvals/:approvalId`
-
-`data`: approval beserta salinan Plan yang diminta disetujui.
-
-### `POST /api/approvals/:approvalId/decision`
-
-Body: `{ "decision": "approve" }` atau `{ "decision": "reject", "note": "pulangnya sore saja" }`. `data`: `{ "status": "approved" }`. **Hanya dari tampilan, bukan tool.**
-
-### `POST /api/plans/:planId/hold`
-
-Body: `{ "approvalId": "…" }`. Backend memeriksa persetujuan, kelengkapan penumpang, ketersediaan, dan harga, lalu menahan semua item 15 menit. `data`: `{ "plan": { …, "status": "held" }, "heldUntil": "…" }`. Bila ada yang habis:
-
-```json
-{
-  "status": "error",
-  "message": "Kursi KA 72 eksekutif tinggal 2, kurang 2",
-  "data": {
-    "code": "NOT_AVAILABLE",
-    "items": [{ "itemId": "i1", "needed": 4, "left": 2 }],
-    "replacements": [{ "itemId": "i1", "optionId": "opt.trp_ka74_20270205.eksekutif", "summary": "KA 74 08.15", "priceDifference": 0 }]
-  }
-}
-```
-
-### `POST /api/plans/:planId/payment-request`
-
-Body kosong. Plan harus berstatus `held`. `data`: `{ "approvalId": "…", "kind": "payment", "amount": 5420000, "balance": 8000000, "enough": true, "expiresAt": "…" }`.
-
-### `POST /api/payments/confirm`
-
-Body: `{ "approvalId": "…", "pin": "123456", "idempotencyKey": "…" }`. Dijalankan dalam satu transaksi database. Panggilan ulang dengan `idempotencyKey` yang sama mengembalikan hasil yang sama tanpa memotong saldo lagi. **Hanya dari tampilan, bukan tool.**
-
-`data`: `{ "bookingId": "…", "planId": "…", "balanceAfter": 2580000 }`.
-
-### `GET /api/bookings` dan `GET /api/bookings/:bookingId`
-
-Daftar: `data.bookings` berisi `bookingId`, `title`, `startDate`, `total`, `status`. Detail:
-
-```json
-{
-  "bookingId": "…",
-  "status": "confirmed",
-  "total": 5420000,
-  "paidAt": "2027-01-10T10:09:00+07:00",
+  "total": 4700000,
+  "summary": "Kereta pagi dipilih supaya anak tidak tiba terlalu malam.",
   "items": [
     {
-      "type": "transport",
-      "code": "TWX7K2P",
-      "status": "confirmed",
-      "summary": "KA 72 Gambir → Tugu, eksekutif",
-      "startAt": "2027-02-05T06:45:00+07:00",
-      "passengers": ["Rina Wulandari", "Budi Santoso", "Dimas", "Laras"],
-      "qrData": "TWX7K2P-…",
-      "instructions": "Datang 60 menit sebelum keberangkatan"
+      "id": "i1",
+      "type": "TRANSPORT",
+      "refId": "trn-kn72-20270205",
+      "title": "KN 72 Jakarta–Yogyakarta",
+      "startAt": "2027-02-05T08:00:00+07:00",
+      "endAt": "2027-02-05T15:00:00+07:00",
+      "quantity": 4,
+      "price": 1400000,
+      "status": "ACTIVE",
+      "statusReason": null,
+      "dependsOnItemId": null,
+      "bookingCode": "TWX7K2"
+    },
+    {
+      "id": "i2",
+      "type": "HOTEL",
+      "refId": "room-griya-family",
+      "title": "Griya Malioboro, Family Room",
+      "startAt": "2027-02-05T14:00:00+07:00",
+      "endAt": "2027-02-07T12:00:00+07:00",
+      "quantity": 1,
+      "price": 1500000,
+      "status": "ACTIVE",
+      "statusReason": null,
+      "dependsOnItemId": "i1",
+      "bookingCode": "TWH3M9"
+    },
+    {
+      "id": "i3",
+      "type": "ATTRACTION",
+      "refId": "atr-taman-sari",
+      "title": "Taman Sari",
+      "startAt": "2027-02-06T09:00:00+07:00",
+      "endAt": "2027-02-06T11:00:00+07:00",
+      "quantity": 4,
+      "price": 400000,
+      "status": "ACTIVE",
+      "statusReason": null,
+      "dependsOnItemId": "i1",
+      "bookingCode": "TWA8P4"
+    },
+    {
+      "id": "i4",
+      "type": "TRANSPORT",
+      "refId": "trn-kn73-20270207",
+      "title": "KN 73 Yogyakarta–Jakarta",
+      "startAt": "2027-02-07T16:00:00+07:00",
+      "endAt": "2027-02-07T23:00:00+07:00",
+      "quantity": 4,
+      "price": 1400000,
+      "status": "ACTIVE",
+      "statusReason": null,
+      "dependsOnItemId": "i1",
+      "bookingCode": "TWR5D1"
+    }
+  ],
+  "passengers": [
+    { "fullName": "Rina Wulandari", "age": 34 },
+    { "fullName": "Budi Santoso", "age": 36 },
+    { "fullName": "Dimas Santoso", "age": 8 },
+    { "fullName": "Sari Santoso", "age": 5 }
+  ],
+  "disruption": null,
+  "repairOptions": [],
+  "history": [
+    { "actor": "USER", "message": "Bundle disetujui dan dibayar", "createdAt": "2027-01-10T10:09:00+07:00" }
+  ]
+}
+```
+
+- `refId` adalah ID dari hasil pencarian (keberangkatan, tipe kamar, atau tempat wisata).
+- `bookingCode` bernilai `null` dan `passengers` kosong sampai rencana dibayar.
+- `items` memuat pesanan lama yang berstatus `REPLACED` atau `CANCELED` sebagai riwayat. `total` tidak menghitungnya.
+
+### 7. `POST /api/plans/bundle`
+
+`budget` adalah total untuk semua orang. Kolom lain semuanya wajib, kecuali `modes`, `hotelArea`, dan `notes`. `hotelArea` membatasi hotel ke area itu (kolom `area` di hotel); `notes` hanya dibaca agen. Bundle yang dipilih adalah yang termurah dengan jadwal cocok (ERD.md, aturan 12).
+
+```json
+{
+  "from": "jakarta",
+  "to": "yogyakarta",
+  "startDate": "2027-02-05",
+  "endDate": "2027-02-07",
+  "adults": 2,
+  "childAges": [8, 5],
+  "budget": 6000000,
+  "modes": ["TRAIN", "BUS"],
+  "hotelArea": "Malioboro",
+  "notes": "anak gampang mabuk perjalanan"
+}
+```
+
+Respons `201`: satu `Plan` berstatus `DRAFT`.
+
+Kalau budget kurang, misalnya hanya Rp3.000.000 (`422`):
+
+```json
+{
+  "code": "BUDGET_NOT_MET",
+  "cheapestTotal": 4100000,
+  "suggestions": ["Kurangi 1 malam menginap", "Berangkat hari Kamis"]
+}
+```
+
+### 8. `POST /api/plans`
+
+Dipakai saat pengguna memilih sendiri lewat halaman Cari dan Pesan.
+
+```json
+{
+  "from": "jakarta",
+  "to": "yogyakarta",
+  "startDate": "2027-02-05",
+  "endDate": "2027-02-07",
+  "adults": 2,
+  "childAges": [8, 5],
+  "budget": null,
+  "items": [
+    { "type": "TRANSPORT", "refId": "trn-kn72-20270205" },
+    { "type": "HOTEL", "refId": "room-griya-family", "checkIn": "2027-02-05", "checkOut": "2027-02-07" },
+    { "type": "ATTRACTION", "refId": "atr-taman-sari", "date": "2027-02-06" }
+  ]
+}
+```
+
+Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung backend. Kalau jadwalnya bentrok, respons `400 VALIDATION_ERROR` dengan `message` yang menjelaskan bagian mana.
+
+### 9. `GET /api/plans`
+
+```json
+[
+  {
+    "id": "p1",
+    "title": "Jakarta–Yogyakarta, 5–7 Februari",
+    "status": "ACTIVE",
+    "startDate": "2027-02-05",
+    "endDate": "2027-02-07",
+    "total": 4700000
+  }
+]
+```
+
+### 10. `GET /api/plans/:planId`
+
+Respons: satu `Plan`.
+
+### 11. `PUT /api/plans/:planId`
+
+Hanya untuk rencana `DRAFT`. Kirim daftar `items` yang lengkap, dan daftar lama akan diganti seluruhnya.
+
+```json
+{
+  "items": [
+    { "type": "TRANSPORT", "refId": "trn-kn72-20270205" },
+    { "type": "HOTEL", "refId": "room-griya-family", "checkIn": "2027-02-05", "checkOut": "2027-02-07" },
+    { "type": "TRANSPORT", "refId": "trn-kn79-20270207" }
+  ]
+}
+```
+
+Respons: `Plan` terbaru.
+
+### 12. `POST /api/plans/:planId/pay`
+
+Menyetujui dan membayar sekaligus, hanya untuk rencana `DRAFT` (selain itu `INVALID_STATUS`). `expectedTotal` adalah total yang sedang dilihat pengguna. Kalau berbeda dengan hitungan backend, pembayaran ditolak dengan `PRICE_CHANGED`.
+
+```json
+{
+  "expectedTotal": 4700000,
+  "pin": "123456",
+  "passengers": [
+    { "fullName": "Rina Wulandari", "age": 34 },
+    { "fullName": "Budi Santoso", "age": 36 },
+    { "fullName": "Dimas Santoso", "age": 8 },
+    { "fullName": "Sari Santoso", "age": 5 }
+  ]
+}
+```
+
+Respons: `Plan` berstatus `ACTIVE`, lengkap dengan `bookingCode`. Mulai saat ini rencananya dijaga.
+
+## Penjaga rencana
+
+Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
+
+- `status` menjadi `DISRUPTED`.
+- `status` dan `statusReason` pada setiap item yang terganggu atau terdampak ikut berubah.
+- `disruption` terisi.
+- `repairOptions` terisi setelah endpoint 13 dipanggil.
+
+```json
+{
+  "disruption": {
+    "id": "d1",
+    "itemId": "i1",
+    "type": "CANCELED",
+    "delayMinutes": null,
+    "reason": "Banjir di jalur Jakarta"
+  },
+  "repairOptions": [
+    {
+      "id": "o1",
+      "label": "CHEAPEST",
+      "isRecommended": true,
+      "reason": "Wisata hari Sabtu tetap jalan dan biayanya tidak bertambah.",
+      "notes": ["Check-in hotel mundur ke malam"],
+      "priceDiff": -200000,
+      "newTotal": 4500000,
+      "expiresAt": "2027-02-05T06:45:00+07:00",
+      "changes": [
+        {
+          "itemId": "i1",
+          "action": "REPLACE",
+          "before": "KN 72, 08.00–15.00",
+          "after": "Bus Sinar Lintas, 11.00–20.00",
+          "newPrice": 1200000,
+          "fee": 0
+        }
+      ]
+    },
+    {
+      "id": "o3",
+      "label": "COMFORTABLE",
+      "isRecommended": false,
+      "reason": "Keretanya sekelas dan anak tidak tiba malam.",
+      "notes": ["Menginap berkurang 1 malam"],
+      "priceDiff": 250000,
+      "newTotal": 4950000,
+      "expiresAt": "2027-02-05T06:45:00+07:00",
+      "changes": [
+        {
+          "itemId": "i1",
+          "action": "REPLACE",
+          "before": "KN 72, Jumat 08.00",
+          "after": "KN 72, Sabtu 08.00",
+          "newPrice": 1400000,
+          "fee": 0
+        },
+        {
+          "itemId": "i2",
+          "action": "UPDATE",
+          "before": "Check-in Jumat",
+          "after": "Check-in Sabtu",
+          "newPrice": 1500000,
+          "fee": 250000
+        },
+        {
+          "itemId": "i3",
+          "action": "UPDATE",
+          "before": "Sabtu 09.00",
+          "after": "Minggu 09.00",
+          "newPrice": 400000,
+          "fee": 0
+        }
+      ]
     }
   ]
 }
 ```
 
-## Akun, agen, dan demo
+`priceDiff` minus berarti uang kembali ke saldo.
 
-### `GET /api/health`
+### 13. `POST /api/plans/:planId/repairs`
 
-`data`: `{ "database": "ok" }`. Bila database tidak terjangkau, jawabannya `500 INTERNAL_ERROR`.
+Menyusun 1 rekomendasi dan sampai 2 alternatif. Pilihan sebelumnya otomatis tidak berlaku. Semua kolom opsional.
 
-### `GET /api/me`
+```json
+{ "avoidModes": ["BUS"], "departAfter": "2027-02-05T10:00:00+07:00", "transportId": null }
+```
 
-`data`: `{ "userId": "…", "fullName": "Rina Wulandari", "email": "rina@demo.travelwaeee.id", "balance": 8000000 }`.
+`transportId` diisi kalau pengguna memilih penggantinya sendiri dari hasil pencarian. Hasilnya satu pilihan berlabel `MANUAL`.
 
-### `GET /api/travelers` dan `POST /api/travelers`
+Kalau transportasi terlambat tetapi tidak ada pesanan yang terdampak, hasilnya satu pilihan berlabel `KEEP` dengan `changes` kosong dan `priceDiff` 0. Menyetujuinya menutup gangguan.
 
-`data.travelers`: `[{ "travelerId": "…", "title": "Ny", "fullName": "Rina Wulandari", "birthDate": "1992-07-03", "relation": "diri sendiri" }]`. Body `POST` berisi satu traveler tanpa `travelerId`.
+Respons `201`: `Plan` dengan `repairOptions` terisi. Kalau tidak ada yang layak: `422 NO_OPTION`, dan frontend menawarkan pengembalian dana.
 
-### `GET /api/wallet`
+### 14. `POST /api/repairs/:optionId/approve`
 
-Query: `amount` opsional. `data`: `{ "balance": 8000000, "amount": 5420000, "enough": true, "shortfall": 0 }`.
+```json
+{ "pin": "123456" }
+```
 
-### `POST /api/agent/sessions`
+Respons: `Plan` yang sudah diperbarui dan kembali `ACTIVE`. Semua perubahan pada pilihan itu berhasil bersama atau batal bersama.
 
-Body kosong. `data`: `{ "sessionId": "…" }`.
+### 15. `POST /api/plans/:planId/repairs/reject`
 
-### `GET /api/agent/sessions/:sessionId`
+Tanpa body. Respons: `Plan` yang tetap `DISRUPTED` dengan `repairOptions` kosong. Pesanan tidak berubah.
 
-`data`: `{ "sessionId": "…", "messages": [ … ] }`. `messages` memakai format pesan AI SDK, sehingga bisa langsung dipakai `useChat` sebagai pesan awal.
+### 16. `POST /api/plans/:planId/refund`
 
-### `POST /api/agent/sessions/:sessionId/messages`
+Membatalkan pesanan yang terganggu saja dan mengembalikan uangnya 100%. Pesanan lain tetap ada.
 
-**Satu-satunya pengecualian format respons.** Endpoint ini mengirim stream protokol AI SDK, bukan `status/message/data`. Error yang terjadi sebelum stream dimulai (belum login, sesi tidak ada, body salah) tetap memakai format biasa.
+```json
+{ "pin": "123456" }
+```
 
-Body:
+Respons: `Plan` kembali `ACTIVE`, dengan pesanan itu berstatus `CANCELED`.
+
+## Agen
+
+### 17. `POST /api/chat`
+
+Satu-satunya endpoint yang responsnya berupa streaming (format Vercel AI SDK), bukan `status`/`message`/`data`. Error sebelum streaming dimulai tetap memakai bentuk biasa.
+
+`chatId` dibuat frontend. `planId` diisi kalau percakapan membahas rencana yang sudah ada.
 
 ```json
 {
-  "message": { "role": "user", "parts": [{ "type": "text", "text": "Liburan keluarga ke Jogja 5–7 Februari, budget 6 juta" }] },
-  "resume": null
+  "chatId": "c1",
+  "planId": null,
+  "message": "Liburan ke Jogja 5–7 Februari berempat, anak 8 dan 5 tahun, budget 6 juta"
 }
 ```
 
-`resume` diisi `{ "approvalId": "…" }` setelah user memutuskan persetujuan atau setelah pembayaran berhasil, supaya agen melanjutkan pekerjaannya.
+Isi streaming yang ditampilkan frontend:
 
-| Bagian stream | Isi | Tampilan di frontend |
-| --- | --- | --- |
-| `text` | Jawaban agen, bertahap | Gelembung chat |
-| `tool-<nama>` | Panggilan tool dan statusnya: berjalan, selesai, error | Baris jejak kerja |
-| `data-brief` | Ringkasan perjalanan terbaru | Panel ringkasan terisi |
-| `data-bundles` | Daftar `planId` bundle | 3 kartu bundle (detail diambil dari `GET /api/plans/:planId`) |
-| `data-approval` | `{ approvalId, kind }` | Kartu persetujuan atau kartu pembayaran |
+| Bagian | Tampilan |
+| --- | --- |
+| `text` | Jawaban agen |
+| `tool-<nama>` | Satu baris langkah kerja, misalnya "Mencari kereta…" |
+| `data-plan` berisi `{ "planId": "p1" }` | Ambil ulang endpoint 10, lalu tampilkan bundle atau pilihan perbaikan |
 
-### `POST /api/dev/reset` dan `POST /api/dev/scenarios/:name`
+### 18. `GET /api/chats/:chatId`
 
-Hanya aktif kalau `DEMO_MODE=true` dan header `x-admin-secret` berisi `ADMIN_SECRET`. Skenario yang disiapkan: `kursi-habis` (kursi kereta pilihan bundle Seimbang tinggal 2), `harga-naik` (harga hotel naik setelah persetujuan). `data`: `{ "applied": "kursi-habis" }`.
+`messages` memakai format pesan AI SDK, jadi bisa langsung dipakai sebagai pesan awal `useChat`.
 
-## Daftar tools LLM
-
-Setiap tool memanggil fungsi `packages/core` yang sama dengan endpointnya, dan mengembalikan format yang sama: `status`, `message`, `data`. Bedanya hanya isi `data` yang diringkas untuk agen: maksimal 5 pilihan per pencarian dan tanpa kolom tampilan seperti URL foto. `userId` diambil dari sesi, tidak pernah dari masukan tool.
-
-Kolom **Deskripsi** ditulis apa adanya ke deklarasi tool untuk Gemini.
-
-| # | Tool | Deskripsi | Endpoint | Jenis |
-| --- | --- | --- | --- | --- |
-| 1 | `find_location` | Cari ID kota, bandara, stasiun, terminal, atau area dari nama yang disebut user, misalnya “Jogja” atau “Gambir”. Panggil ini sebelum tool lain yang membutuhkan ID lokasi. | `GET /api/locations` | Baca |
-| 2 | `get_area_recommendations` | Daftar area menginap di kota tujuan beserta jarak ke stasiun, bandara, dan tempat penting. Pakai saat user belum memilih area atau meminta saran lokasi. | `GET /api/cities/:cityId/areas` | Baca |
-| 3 | `search_routes` | Cari pesawat, kereta, dan bus antara dua lokasi pada satu tanggal untuk jumlah penumpang tertentu. Mengembalikan maksimal 5 pilihan beserta harga total untuk semua penumpang. | `GET /api/routes/search` | Baca |
-| 4 | `get_route_detail` | Detail satu pilihan perjalanan: bagasi, aturan refund dan reschedule, serta aturan tiket anak dan bayi. | `GET /api/routes/options/:optionId` | Baca |
-| 5 | `search_hotels` | Cari hotel yang kamarnya tersedia untuk semua malam di kota atau area tertentu. Jumlah kamar dihitung otomatis dari jumlah tamu. Mengembalikan maksimal 5 hotel. | `GET /api/hotels/search` | Baca |
-| 6 | `get_hotel_detail` | Detail hotel: tipe kamar, paket (sarapan, bisa refund), jam check-in dan check-out, kebijakan anak, dan ringkasan ulasan. | `GET /api/hotels/:hotelId` | Baca |
-| 7 | `search_attractions` | Cari tempat wisata yang buka pada tanggal tertentu di kota tujuan, dengan harga tiket untuk seluruh rombongan. (P1) | `GET /api/attractions/search` | Baca |
-| 8 | `get_attraction_detail` | Detail tempat wisata dan jenis tiketnya pada tanggal tertentu. (P1) | `GET /api/attractions/:attractionId` | Baca |
-| 9 | `list_travelers` | Daftar traveler tersimpan milik user, berisi nama dan tanggal lahir. Pakai untuk mengisi penumpang tanpa bertanya ulang. | `GET /api/travelers` | Baca |
-| 10 | `get_wallet_summary` | Saldo user dan apakah cukup untuk jumlah tertentu. | `GET /api/wallet` | Baca |
-| 11 | `save_trip_brief` | Simpan ringkasan perjalanan dari percakapan. Hasilnya berisi `missingFields`: tanyakan kolom itu ke user, maksimal 2 pertanyaan sekaligus. | `POST /api/trip-briefs` | Tulis draf |
-| 12 | `build_bundles` | Susun 3 bundle siap pesan (Hemat, Seimbang, Nyaman) dari ringkasan perjalanan yang lengkap. Semua harga dan kecocokan jadwal dihitung backend. Bila hasilnya `BUDGET_NOT_MET`, sampaikan saran dari hasil tool apa adanya. | `POST /api/trip-briefs/:briefId/bundles` | Tulis draf |
-| 13 | `get_plan` | Isi satu bundle atau rencana perjalanan: item, total, biaya per orang, sisa budget, dan catatan jadwal. | `GET /api/plans/:planId` | Baca |
-| 14 | `modify_bundle` | Ganti satu komponen bundle (misalnya kereta pulang atau hotel) sesuai batasan baru dari user. Total dihitung ulang dan persetujuan sebelumnya menjadi tidak berlaku. | `POST /api/plans/:planId/replace-item` | Tulis draf |
-| 15 | `set_plan_passengers` | Isi penumpang rencana dari traveler tersimpan atau data yang diberikan user. Tipe dewasa, anak, dan bayi dihitung backend dari tanggal lahir. | `PUT /api/plans/:planId/passengers` | Tulis draf |
-| 16 | `request_plan_approval` | Minta user menyetujui bundle yang dipilih. Setelah memanggil ini, berhenti dan tunggu keputusan user. Jangan menganggap bundle disetujui sebelum ada lanjutan dengan `approvalId`. | `POST /api/plans/:planId/approvals` | Butuh persetujuan |
-| 17 | `hold_plan` | Cek ulang ketersediaan lalu tahan kursi dan kamar selama 15 menit. Hanya berhasil dengan `approvalId` yang sudah disetujui user. Bila ada yang habis, tawarkan pengganti dari hasil tool lalu minta persetujuan ulang. | `POST /api/plans/:planId/hold` | Butuh persetujuan |
-| 18 | `request_payment` | Tampilkan kartu pembayaran untuk rencana yang sudah ditahan. User memasukkan PIN sendiri di kartu itu. Jangan pernah meminta atau menerima PIN di chat. | `POST /api/plans/:planId/payment-request` | Butuh persetujuan |
-| 19 | `get_booking` | Status pesanan dan kode e-tiket setelah pembayaran berhasil. | `GET /api/bookings/:bookingId` | Baca |
-
-**Bukan tool:** `POST /api/approvals/:approvalId/decision` dan `POST /api/payments/confirm`. Keduanya hanya bisa dipanggil dari tombol di tampilan, sehingga agen tidak pernah bisa menyetujui atau membayar atas nama user.
-
-**Jenis:** *Baca* langsung dijalankan. *Tulis draf* menulis data yang belum mengikat uang. *Butuh persetujuan* membuat permintaan persetujuan, atau hanya berhasil dengan persetujuan yang sah.
-
-## Payload setiap tool
-
-Payload ditulis sebagai skema Zod, sehingga bisa langsung disalin ke `packages/contracts/src/tools.ts`. Kolom tanpa `.optional()` atau `.nullable()` wajib diisi. Teks di `.describe()` ikut dikirim ke Gemini sebagai penjelasan setiap kolom. Endpoint yang setara memakai skema yang sama untuk query atau body-nya.
-
-```ts
-import { z } from "zod";
-
-const Id = z.string();
-const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const Time = z.string().regex(/^\d{2}:\d{2}$/);
-
-const passengers = {
-  adults: z.number().int().min(1).describe("Jumlah penumpang dewasa"),
-  childAges: z.array(z.number().int().min(0).max(17)).default([])
-    .describe("Usia setiap anak dalam tahun, mis. [8, 5]"),
-  infants: z.number().int().min(0).default(0).describe("Jumlah bayi yang dipangku"),
-};
-
-// 1
-export const findLocation = z.object({
-  query: z.string().min(2).describe("Nama tempat sesuai ucapan user, mis. 'Jogja' atau 'Gambir'"),
-  types: z.array(z.enum(["city", "hub", "area"])).optional().describe("Batasi jenis lokasi"),
-});
-
-// 2
-export const getAreaRecommendations = z.object({
-  cityId: Id.describe("ID kota dari find_location, mis. 'cty_yogyakarta'"),
-});
-
-// 3
-export const searchRoutes = z.object({
-  from: Id.describe("ID kota atau simpul asal"),
-  to: Id.describe("ID kota atau simpul tujuan"),
-  date: DateStr.describe("Tanggal berangkat"),
-  ...passengers,
-  modes: z.array(z.enum(["pesawat", "kereta", "bus"])).optional().describe("Kosongkan untuk semua moda"),
-  class: z.enum(["ekonomi", "bisnis", "eksekutif"]).optional(),
-  directOnly: z.boolean().optional().describe("true = tanpa transit"),
-  departAfter: Time.optional().describe("Jam berangkat paling awal"),
-  departBefore: Time.optional().describe("Jam berangkat paling akhir"),
-  sort: z.enum(["termurah", "tercepat", "paling_pagi"]).optional(),
-});
-
-// 4
-export const getRouteDetail = z.object({
-  optionId: Id.describe("optionId dari hasil search_routes"),
-  ...passengers,
-});
-
-// 5
-export const searchHotels = z.object({
-  cityId: Id.optional().describe("Isi cityId atau areaId"),
-  areaId: Id.optional().describe("Isi cityId atau areaId"),
-  checkIn: DateStr,
-  checkOut: DateStr.describe("Harus setelah checkIn"),
-  ...passengers,
-  rooms: z.number().int().min(1).optional().describe("Kosongkan agar dihitung otomatis"),
-  minStar: z.number().int().min(1).max(5).optional(),
-  maxPricePerNight: z.number().int().optional().describe("Rupiah per kamar per malam"),
-  facilities: z.array(z.string()).optional().describe("Mis. ['kolam_renang', 'parkir']"),
-  breakfast: z.boolean().optional().describe("true = hanya paket dengan sarapan"),
-  near: Id.optional().describe("ID simpul atau tempat wisata untuk menghitung jarak"),
-  sort: z.enum(["termurah", "rating", "terdekat"]).optional(),
-}).refine((v) => v.cityId || v.areaId, "Isi cityId atau areaId");
-
-// 6
-export const getHotelDetail = z.object({
-  hotelId: Id,
-  checkIn: DateStr,
-  checkOut: DateStr,
-  ...passengers,
-});
-
-// 7 (P1)
-export const searchAttractions = z.object({
-  cityId: Id,
-  date: DateStr.describe("Tanggal kunjungan"),
-  ...passengers,
-  category: z.enum(["sejarah", "alam", "taman_bermain", "museum", "kuliner"]).optional(),
-  near: Id.optional().describe("ID hotel untuk menghitung jarak"),
-});
-
-// 8 (P1)
-export const getAttractionDetail = z.object({
-  attractionId: Id,
-  date: DateStr,
-});
-
-// 9
-export const listTravelers = z.object({});
-
-// 10
-export const getWalletSummary = z.object({
-  amount: z.number().int().min(0).optional().describe("Jumlah yang ingin dicek, mis. total bundle"),
-});
-
-// 11
-export const saveTripBrief = z.object({
-  purpose: z.enum(["liburan", "pekerjaan", "pulang_kampung"]).nullable(),
-  originId: Id.nullable().describe("ID kota asal dari find_location"),
-  destinationId: Id.nullable().describe("ID kota tujuan dari find_location"),
-  tripType: z.enum(["pulang_pergi", "sekali_jalan"]).nullable(),
-  departDate: DateStr.nullable(),
-  returnDate: DateStr.nullable().describe("Kosongkan bila sekali jalan"),
-  adults: z.number().int().min(1).nullable(),
-  childAges: z.array(z.number().int().min(0).max(17)).default([]),
-  infants: z.number().int().min(0).default(0),
-  modes: z.array(z.enum(["pesawat", "kereta", "bus"])).default([]).describe("Kosong = semua moda"),
-  needHotel: z.boolean().nullable(),
-  areaId: Id.nullable().describe("Area menginap pilihan user"),
-  requiredFacilities: z.array(z.string()).default([]),
-  budget: z.number().int().min(0).nullable().describe("Total budget dalam rupiah untuk semua orang"),
-  priority: z.enum(["hemat", "seimbang", "cepat"]).nullable(),
-});
-
-// 12
-export const buildBundles = z.object({
-  briefId: Id.describe("briefId dari save_trip_brief yang missingFields-nya kosong"),
-});
-
-// 13
-export const getPlan = z.object({ planId: Id });
-
-// 14
-export const modifyBundle = z.object({
-  planId: Id,
-  itemId: Id.describe("Item yang diganti, dari get_plan"),
-  constraints: z.object({
-    departAfter: Time.optional(),
-    departBefore: Time.optional(),
-    modes: z.array(z.enum(["pesawat", "kereta", "bus"])).optional(),
-    class: z.enum(["ekonomi", "bisnis", "eksekutif"]).optional(),
-    minStar: z.number().int().min(1).max(5).optional(),
-    facilities: z.array(z.string()).optional(),
-    breakfast: z.boolean().optional(),
-    maxPrice: z.number().int().optional().describe("Batas harga item pengganti"),
-    areaId: Id.optional(),
-  }).describe("Batasan baru dari user. Isi hanya yang disebut user"),
-});
-
-// 15
-export const setPlanPassengers = z.object({
-  planId: Id,
-  passengers: z.array(z.union([
-    z.object({ travelerId: Id.describe("ID dari list_travelers") }),
-    z.object({
-      title: z.enum(["Tn", "Ny", "Nn", "An"]),
-      fullName: z.string().min(2),
-      birthDate: DateStr,
-    }),
-  ])).min(1),
-});
-
-// 16
-export const requestPlanApproval = z.object({ planId: Id });
-
-// 17
-export const holdPlan = z.object({
-  planId: Id,
-  approvalId: Id.describe("approvalId yang sudah disetujui user"),
-});
-
-// 18
-export const requestPayment = z.object({ planId: Id });
-
-// 19
-export const getBooking = z.object({ bookingId: Id });
+```json
+{ "id": "c1", "planId": "p1", "messages": [] }
 ```
 
-`POST /api/trip-briefs` memakai skema `saveTripBrief` yang sama, termasuk kolom `tripType`.
+## Demo
+
+### 19. `POST /api/demo/disrupt`
+
+`itemId` harus pesanan transportasi pada rencana `ACTIVE`. `delayMinutes` wajib untuk `DELAYED`.
+
+```json
+{ "itemId": "i1", "type": "CANCELED", "delayMinutes": null }
+```
+
+Respons: `Plan` dengan `disruption` dan pesanan terdampak yang sudah ditandai. Frontend lalu memanggil endpoint 17 dengan `planId` supaya agen mulai bekerja.
+
+### 20. `POST /api/demo/reset`
+
+Tanpa body. Tersedia 3–5 akun demo supaya juri tidak saling menimpa. Menghapus rencana milik akun yang sedang login, mengembalikan stok dan saldo, lalu membuat ulang satu rencana contoh. Akun lain tidak terpengaruh.
+
+```json
+{ "planId": "p1" }
+```
+
+## Urutan pemakaian
+
+1. **Pesan lewat agen:** 17 → agen memanggil 7 → 10 → 12.
+2. **Pesan sendiri:** 4, 5, 6 → 8 → 12.
+3. **Ada gangguan:** 19 → 17 → agen memanggil 13 → 10 → 14.
+4. **Cari pengganti sendiri:** 4 → 13 dengan `transportId` → 14.
+5. **Tidak ada yang cocok:** 15, lalu 16 bila ingin uangnya kembali.

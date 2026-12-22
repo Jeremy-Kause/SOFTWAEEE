@@ -31,8 +31,17 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `index.ts` | `apiSuccessSchema`, `errorStatus`, `ErrorCode`, `errorCodeSchema`, `apiErrorSchema`, `ApiError`, `healthSchema`, `Health` | Semua endpoint menjawab { status, message, data } (Docs/API.md). |
-| `tools.ts` | `findLocation`, `getAreaRecommendations`, `searchRoutes`, `getRouteDetail`, `searchHotels`, `getHotelDetail`, `searchAttractions`, `getAttractionDetail`, `listTravelers`, `getWalletSummary`, `saveTripBrief`, `buildBundles`, `getPlan`, `modifyBundle`, `setPlanPassengers`, `requestPlanApproval`, `holdPlan`, `requestPayment`, `getBooking`, `toolInputSchemas` | Masukan 19 tool agen. Endpoint yang setara memakai skema yang sama untuk query atau body-nya. |
+| `account.ts` | `healthSchema`, `Health`, `meSchema`, `Me` | – |
+| `catalog.ts` | `citySchema`, `citiesSchema`, `transportQuerySchema`, `transportSchema`, `transportsSchema`, `Transport`, `hotelQuerySchema`, `roomSchema`, `roomsSchema`, `Room`, `attractionQuerySchema`, `attractionSchema`, `attractionsSchema`, `Attraction` | – |
+| `chat.ts` | `chatRequestSchema`, `chatSchema` | Bentuk pesan mengikuti UIMessage milik AI SDK, jadi tidak dirinci di kontrak |
+| `demo.ts` | `disruptRequestSchema` | – |
+| `endpoints.ts` | `Endpoint`, `endpoints` | Urutannya sama dengan tabel di Docs/API.md; openapi.yml dibuat dari daftar ini |
+| `fields.ts` | `idSchema`, `dateSchema`, `dateTimeSchema`, `clockSchema`, `rupiahSchema`, `pinSchema`, `travelModeSchema`, `adultsSchema`, `childAgesSchema`, `peopleSchema` | Jenis kolom yang dipakai lintas endpoint. Teks di .describe() ikut ke openapi.yml dan ke model. |
+| `openapi.ts` | `buildOpenApi` | Buang bawaan konverter yang tidak berguna di OpenAPI; `$id` bahkan mengubah arah `$ref` |
+| `plan.ts` | `planStatusSchema`, `itemTypeSchema`, `itemStatusSchema`, `planItemSchema`, `PlanItem`, `passengerSchema`, `planEventSchema`, `planSchema`, `Plan`, `planSummarySchema`, `planSummariesSchema`, `planItemInputSchema`, `bundleRequestSchema`, `createPlanRequestSchema`, `updatePlanRequestSchema`, `payRequestSchema`, `budgetNotMetSchema`, `planRefSchema` | – |
+| `repair.ts` | `disruptionTypeSchema`, `disruptionSchema`, `repairChangeSchema`, `repairOptionSchema`, `RepairOption`, `repairRequestSchema`, `pinRequestSchema` | Dipakai endpoint yang membayar atau membatalkan: setujui perbaikan dan refund |
+| `response.ts` | `apiSuccessSchema`, `errorStatus`, `ErrorCode`, `errorCodeSchema`, `apiErrorSchema`, `ApiError` | Semua endpoint menjawab { status, message, data } (Docs/API.md), kecuali stream pesan agen. |
+| `tools.ts` | `toolInputSchemas`, `ToolName` | Masukan 8 tool agen, memakai skema yang sama dengan endpoint setaranya. |
 
 ## packages/core/src
 

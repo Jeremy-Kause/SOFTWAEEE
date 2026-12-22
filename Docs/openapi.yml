@@ -1,0 +1,2053 @@
+# Dibuat oleh `npm run openapi` dari packages/contracts. Jangan diedit dengan tangan.
+openapi: "3.1.0"
+info:
+  title: "TRAVELWAEEE API"
+  version: "0.1.0"
+  description: "Login lewat POST /api/auth/sign-in/email (Better Auth), lalu kirim cookie sesinya. Di HTTPS nama cookie berawalan __Secure-. Penjelasan tiap endpoint ada di Docs/API.md."
+servers:
+  -
+    url: "http://localhost:3000"
+security:
+  -
+    cookieAuth: []
+paths:
+  "/api/health":
+    get:
+      operationId: "getHealth"
+      summary: "Cek aplikasi berjalan"
+      security: []
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Health"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/me":
+    get:
+      operationId: "getMe"
+      summary: "Nama dan saldo"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Me"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/cities":
+    get:
+      operationId: "listCities"
+      summary: "Daftar kota"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Cities"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/transports":
+    get:
+      operationId: "searchTransports"
+      summary: "Cari kereta, bus, pesawat"
+      parameters:
+        -
+          name: "from"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+            description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        -
+          name: "to"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+            description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        -
+          name: "date"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+            description: "Tanggal berangkat"
+        -
+          name: "people"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            description: "Jumlah orang berusia 3 tahun ke atas"
+        -
+          name: "mode"
+          in: "query"
+          required: false
+          schema:
+            description: "Kosongkan untuk semua moda"
+            type: "string"
+            enum:
+              - "TRAIN"
+              - "BUS"
+              - "PLANE"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Transports"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/hotels":
+    get:
+      operationId: "searchHotels"
+      summary: "Cari kamar hotel"
+      parameters:
+        -
+          name: "city"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+            description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        -
+          name: "checkIn"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "checkOut"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "people"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            description: "Jumlah orang berusia 3 tahun ke atas"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Rooms"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/attractions":
+    get:
+      operationId: "searchAttractions"
+      summary: "Cari tempat wisata"
+      parameters:
+        -
+          name: "city"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 1
+            description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        -
+          name: "date"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+            description: "Tanggal kunjungan"
+        -
+          name: "people"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            description: "Jumlah orang berusia 3 tahun ke atas"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Attractions"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/bundle":
+    post:
+      operationId: "createBundle"
+      summary: "Susun 1 bundle dari kebutuhan"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/BundleRequest"
+      responses:
+        "201":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: "BUDGET_NOT_MET"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans":
+    post:
+      operationId: "createPlan"
+      summary: "Buat rencana dari pilihan sendiri"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/CreatePlanRequest"
+      responses:
+        "201":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "NOT_AVAILABLE"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    get:
+      operationId: "listPlans"
+      summary: "Daftar rencana"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/PlanSummaries"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/{planId}":
+    get:
+      operationId: "getPlan"
+      summary: "Isi rencana, gangguan, dan pilihan perbaikan"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      operationId: "updatePlan"
+      summary: "Ubah isi rencana yang belum dibayar"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/UpdatePlanRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS, NOT_AVAILABLE"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/{planId}/pay":
+    post:
+      operationId: "payPlan"
+      summary: "Setujui dan bayar bundle"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/PayRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED, PIN_WRONG"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS, PRICE_CHANGED, NOT_AVAILABLE, INSUFFICIENT_BALANCE"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "423":
+          description: "PIN_LOCKED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/{planId}/repairs":
+    post:
+      operationId: "createRepairs"
+      summary: "Susun pilihan perbaikan"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/RepairRequest"
+      responses:
+        "201":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS, NOT_AVAILABLE"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "422":
+          description: "NO_OPTION"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/repairs/{optionId}/approve":
+    post:
+      operationId: "approveRepair"
+      summary: "Setujui satu perbaikan"
+      parameters:
+        -
+          name: "optionId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/PinRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED, PIN_WRONG"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS, NOT_AVAILABLE, INSUFFICIENT_BALANCE"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "410":
+          description: "OPTION_EXPIRED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "423":
+          description: "PIN_LOCKED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/{planId}/repairs/reject":
+    post:
+      operationId: "rejectRepairs"
+      summary: "Tolak semua pilihan"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/plans/{planId}/refund":
+    post:
+      operationId: "refundPlan"
+      summary: "Kembalikan dana pesanan yang terganggu"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/PinRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED, PIN_WRONG"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "423":
+          description: "PIN_LOCKED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/chat":
+    post:
+      operationId: "sendChatMessage"
+      summary: "Kirim pesan ke agen"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "text/event-stream":
+              schema:
+                type: "string"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/chats/{chatId}":
+    get:
+      operationId: "getChat"
+      summary: "Riwayat percakapan"
+      parameters:
+        -
+          name: "chatId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Chat"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/demo/disrupt":
+    post:
+      operationId: "disrupt"
+      summary: "Simulasikan gangguan"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/DisruptRequest"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/Plan"
+        "400":
+          description: "VALIDATION_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  "/api/demo/reset":
+    post:
+      operationId: "resetDemo"
+      summary: "Ulangi demo dari awal"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/PlanRef"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  securitySchemes:
+    cookieAuth:
+      type: "apiKey"
+      in: "cookie"
+      name: "better-auth.session_token"
+  schemas:
+    ApiError:
+      type: "object"
+      properties:
+        status:
+          type: "string"
+          const: "error"
+        message:
+          type: "string"
+        data:
+          type: "object"
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+          required:
+            - "code"
+          additionalProperties: {}
+      required:
+        - "status"
+        - "message"
+        - "data"
+    AttractionQuery:
+      type: "object"
+      properties:
+        city:
+          type: "string"
+          minLength: 1
+          description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        date:
+          type: "string"
+          format: "date"
+          description: "Tanggal kunjungan"
+        people:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang berusia 3 tahun ke atas"
+      required:
+        - "city"
+        - "date"
+        - "people"
+    Attraction:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        name:
+          type: "string"
+        description:
+          type: "string"
+        openTime:
+          type: "string"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        closeTime:
+          type: "string"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        price:
+          type: "integer"
+          minimum: 0
+          description: "Harga per orang"
+        totalPrice:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+      required:
+        - "id"
+        - "name"
+        - "description"
+        - "openTime"
+        - "closeTime"
+        - "price"
+        - "totalPrice"
+    Attractions:
+      type: "array"
+      items:
+        $ref: "#/components/schemas/Attraction"
+    BudgetNotMet:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+          const: "BUDGET_NOT_MET"
+        cheapestTotal:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        suggestions:
+          type: "array"
+          items:
+            type: "string"
+      required:
+        - "code"
+        - "cheapestTotal"
+        - "suggestions"
+    BundleRequest:
+      type: "object"
+      properties:
+        from:
+          type: "string"
+          minLength: 1
+          description: "ID kota asal"
+        to:
+          type: "string"
+          minLength: 1
+          description: "ID kota tujuan"
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+          description: "Tanggal pulang"
+        adults:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang dewasa"
+        childAges:
+          type: "array"
+          items:
+            type: "integer"
+            minimum: 0
+            maximum: 17
+          description: "Usia setiap anak, mis. [8, 5]"
+        budget:
+          type: "integer"
+          minimum: 0
+          description: "Total untuk semua orang"
+        modes:
+          description: "Kosongkan untuk semua moda"
+          minItems: 1
+          type: "array"
+          items:
+            type: "string"
+            enum:
+              - "TRAIN"
+              - "BUS"
+              - "PLANE"
+        hotelArea:
+          description: "Area menginap, mis. 'Malioboro'"
+          type: "string"
+          minLength: 1
+        notes:
+          description: "Keinginan lain dalam kalimat bebas"
+          type: "string"
+          maxLength: 500
+      required:
+        - "from"
+        - "to"
+        - "startDate"
+        - "endDate"
+        - "adults"
+        - "childAges"
+        - "budget"
+    ChatRequest:
+      type: "object"
+      properties:
+        chatId:
+          type: "string"
+          minLength: 1
+          description: "Dibuat frontend"
+        planId:
+          anyOf:
+            -
+              type: "string"
+              minLength: 1
+            -
+              type: "null"
+          description: "Diisi kalau membahas rencana yang sudah ada"
+        message:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+      required:
+        - "chatId"
+        - "planId"
+        - "message"
+    Chat:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        planId:
+          anyOf:
+            -
+              type: "string"
+              minLength: 1
+            -
+              type: "null"
+        messages:
+          type: "array"
+          items:
+            type: "object"
+            propertyNames:
+              type: "string"
+            additionalProperties: {}
+      required:
+        - "id"
+        - "planId"
+        - "messages"
+    Cities:
+      type: "array"
+      items:
+        $ref: "#/components/schemas/City"
+    City:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
+    CreatePlanRequest:
+      type: "object"
+      properties:
+        from:
+          type: "string"
+          minLength: 1
+          description: "ID kota asal"
+        to:
+          type: "string"
+          minLength: 1
+          description: "ID kota tujuan"
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+          description: "Tanggal pulang"
+        adults:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang dewasa"
+        childAges:
+          type: "array"
+          items:
+            type: "integer"
+            minimum: 0
+            maximum: 17
+          description: "Usia setiap anak, mis. [8, 5]"
+        budget:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+              description: "Rupiah bulat"
+            -
+              type: "null"
+        items:
+          minItems: 1
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PlanItemInput"
+      required:
+        - "from"
+        - "to"
+        - "startDate"
+        - "endDate"
+        - "adults"
+        - "childAges"
+        - "budget"
+        - "items"
+    DisruptRequest:
+      type: "object"
+      properties:
+        itemId:
+          type: "string"
+          minLength: 1
+          description: "Pesanan transportasi pada rencana ACTIVE"
+        type:
+          $ref: "#/components/schemas/DisruptionType"
+        delayMinutes:
+          description: "Wajib untuk DELAYED"
+          anyOf:
+            -
+              type: "integer"
+              minimum: 1
+            -
+              type: "null"
+      required:
+        - "itemId"
+        - "type"
+    Disruption:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        itemId:
+          type: "string"
+          minLength: 1
+        type:
+          $ref: "#/components/schemas/DisruptionType"
+        delayMinutes:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 1
+            -
+              type: "null"
+        reason:
+          type: "string"
+      required:
+        - "id"
+        - "itemId"
+        - "type"
+        - "delayMinutes"
+        - "reason"
+    DisruptionType:
+      type: "string"
+      enum:
+        - "CANCELED"
+        - "DELAYED"
+    ErrorCode:
+      type: "string"
+      enum:
+        - "VALIDATION_ERROR"
+        - "UNAUTHORIZED"
+        - "PIN_WRONG"
+        - "NOT_FOUND"
+        - "NOT_AVAILABLE"
+        - "PRICE_CHANGED"
+        - "INSUFFICIENT_BALANCE"
+        - "INVALID_STATUS"
+        - "OPTION_EXPIRED"
+        - "BUDGET_NOT_MET"
+        - "NO_OPTION"
+        - "PIN_LOCKED"
+        - "INTERNAL_ERROR"
+    Health:
+      type: "object"
+      properties:
+        database:
+          type: "string"
+          const: "ok"
+      required:
+        - "database"
+    HotelQuery:
+      type: "object"
+      properties:
+        city:
+          type: "string"
+          minLength: 1
+          description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        checkIn:
+          type: "string"
+          format: "date"
+        checkOut:
+          type: "string"
+          format: "date"
+        people:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang berusia 3 tahun ke atas"
+      required:
+        - "city"
+        - "checkIn"
+        - "checkOut"
+        - "people"
+    ItemStatus:
+      type: "string"
+      enum:
+        - "ACTIVE"
+        - "DISRUPTED"
+        - "AFFECTED"
+        - "REPLACED"
+        - "CANCELED"
+    ItemType:
+      type: "string"
+      enum:
+        - "TRANSPORT"
+        - "HOTEL"
+        - "ATTRACTION"
+    Me:
+      type: "object"
+      properties:
+        fullName:
+          type: "string"
+        balance:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+      required:
+        - "fullName"
+        - "balance"
+    Passenger:
+      type: "object"
+      properties:
+        fullName:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+        age:
+          type: "integer"
+          minimum: 0
+          maximum: 120
+          description: "Usia saat berangkat"
+      required:
+        - "fullName"
+        - "age"
+    PayRequest:
+      type: "object"
+      properties:
+        expectedTotal:
+          type: "integer"
+          minimum: 0
+          description: "Total yang sedang dilihat pengguna"
+        pin:
+          type: "string"
+          pattern: "^\\d{6}$"
+          description: "PIN 6 angka"
+        passengers:
+          minItems: 1
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Passenger"
+      required:
+        - "expectedTotal"
+        - "pin"
+        - "passengers"
+    PinRequest:
+      type: "object"
+      properties:
+        pin:
+          type: "string"
+          pattern: "^\\d{6}$"
+          description: "PIN 6 angka"
+      required:
+        - "pin"
+    PlanEvent:
+      type: "object"
+      properties:
+        actor:
+          type: "string"
+          enum:
+            - "USER"
+            - "AGENT"
+            - "SYSTEM"
+        message:
+          type: "string"
+        createdAt:
+          type: "string"
+          format: "date-time"
+      required:
+        - "actor"
+        - "message"
+        - "createdAt"
+    PlanItemInput:
+      oneOf:
+        -
+          type: "object"
+          properties:
+            type:
+              type: "string"
+              const: "TRANSPORT"
+            refId:
+              type: "string"
+              minLength: 1
+          required:
+            - "type"
+            - "refId"
+        -
+          type: "object"
+          properties:
+            type:
+              type: "string"
+              const: "HOTEL"
+            refId:
+              type: "string"
+              minLength: 1
+            checkIn:
+              type: "string"
+              format: "date"
+            checkOut:
+              type: "string"
+              format: "date"
+          required:
+            - "type"
+            - "refId"
+            - "checkIn"
+            - "checkOut"
+        -
+          type: "object"
+          properties:
+            type:
+              type: "string"
+              const: "ATTRACTION"
+            refId:
+              type: "string"
+              minLength: 1
+            date:
+              type: "string"
+              format: "date"
+          required:
+            - "type"
+            - "refId"
+            - "date"
+    PlanItem:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        type:
+          $ref: "#/components/schemas/ItemType"
+        refId:
+          type: "string"
+          minLength: 1
+          description: "ID keberangkatan, tipe kamar, atau tempat wisata"
+        title:
+          type: "string"
+        startAt:
+          type: "string"
+          format: "date-time"
+        endAt:
+          type: "string"
+          format: "date-time"
+        quantity:
+          type: "integer"
+          minimum: 1
+        price:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        status:
+          $ref: "#/components/schemas/ItemStatus"
+        statusReason:
+          type:
+            - "string"
+            - "null"
+        dependsOnItemId:
+          anyOf:
+            -
+              type: "string"
+              minLength: 1
+            -
+              type: "null"
+        bookingCode:
+          type:
+            - "string"
+            - "null"
+      required:
+        - "id"
+        - "type"
+        - "refId"
+        - "title"
+        - "startAt"
+        - "endAt"
+        - "quantity"
+        - "price"
+        - "status"
+        - "statusReason"
+        - "dependsOnItemId"
+        - "bookingCode"
+    PlanRef:
+      type: "object"
+      properties:
+        planId:
+          type: "string"
+          minLength: 1
+      required:
+        - "planId"
+    Plan:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        title:
+          type: "string"
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        from:
+          type: "string"
+        to:
+          type: "string"
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+        adults:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang dewasa"
+        childAges:
+          type: "array"
+          items:
+            type: "integer"
+            minimum: 0
+            maximum: 17
+          description: "Usia setiap anak, mis. [8, 5]"
+        budget:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+              description: "Rupiah bulat"
+            -
+              type: "null"
+        total:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        summary:
+          type:
+            - "string"
+            - "null"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PlanItem"
+        passengers:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/Passenger"
+        disruption:
+          anyOf:
+            -
+              $ref: "#/components/schemas/Disruption"
+            -
+              type: "null"
+        repairOptions:
+          maxItems: 3
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RepairOption"
+        history:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PlanEvent"
+      required:
+        - "id"
+        - "title"
+        - "status"
+        - "from"
+        - "to"
+        - "startDate"
+        - "endDate"
+        - "adults"
+        - "childAges"
+        - "budget"
+        - "total"
+        - "summary"
+        - "items"
+        - "passengers"
+        - "disruption"
+        - "repairOptions"
+        - "history"
+    PlanStatus:
+      type: "string"
+      enum:
+        - "DRAFT"
+        - "ACTIVE"
+        - "DISRUPTED"
+    PlanSummaries:
+      type: "array"
+      items:
+        $ref: "#/components/schemas/PlanSummary"
+    PlanSummary:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        title:
+          type: "string"
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+        total:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+      required:
+        - "id"
+        - "title"
+        - "status"
+        - "startDate"
+        - "endDate"
+        - "total"
+    RepairChange:
+      type: "object"
+      properties:
+        itemId:
+          type: "string"
+          minLength: 1
+        action:
+          type: "string"
+          enum:
+            - "REPLACE"
+            - "UPDATE"
+        before:
+          type: "string"
+        after:
+          type: "string"
+        newPrice:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        fee:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+      required:
+        - "itemId"
+        - "action"
+        - "before"
+        - "after"
+        - "newPrice"
+        - "fee"
+    RepairOption:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        label:
+          type: "string"
+          enum:
+            - "CHEAPEST"
+            - "FASTEST"
+            - "COMFORTABLE"
+            - "MANUAL"
+            - "KEEP"
+        isRecommended:
+          type: "boolean"
+        reason:
+          type: "string"
+        notes:
+          type: "array"
+          items:
+            type: "string"
+        priceDiff:
+          type: "integer"
+          minimum: -9007199254740991
+          description: "Minus berarti uang kembali ke saldo"
+        newTotal:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        expiresAt:
+          type: "string"
+          format: "date-time"
+        changes:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RepairChange"
+      required:
+        - "id"
+        - "label"
+        - "isRecommended"
+        - "reason"
+        - "notes"
+        - "priceDiff"
+        - "newTotal"
+        - "expiresAt"
+        - "changes"
+    RepairRequest:
+      type: "object"
+      properties:
+        avoidModes:
+          description: "Moda yang ditolak pengguna"
+          type: "array"
+          items:
+            type: "string"
+            enum:
+              - "TRAIN"
+              - "BUS"
+              - "PLANE"
+        departAfter:
+          description: "Jam berangkat paling awal"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        transportId:
+          description: "Pengganti pilihan pengguna sendiri"
+          anyOf:
+            -
+              type: "string"
+              minLength: 1
+            -
+              type: "null"
+    Room:
+      type: "object"
+      properties:
+        roomId:
+          type: "string"
+          minLength: 1
+        hotel:
+          type: "string"
+        room:
+          type: "string"
+        area:
+          type: "string"
+        stars:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        facilities:
+          type: "array"
+          items:
+            type: "string"
+        checkInTime:
+          type: "string"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        checkOutTime:
+          type: "string"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        roomsNeeded:
+          type: "integer"
+          minimum: 1
+        roomsLeft:
+          type: "integer"
+          minimum: 0
+        totalPrice:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+      required:
+        - "roomId"
+        - "hotel"
+        - "room"
+        - "area"
+        - "stars"
+        - "facilities"
+        - "checkInTime"
+        - "checkOutTime"
+        - "roomsNeeded"
+        - "roomsLeft"
+        - "totalPrice"
+    Rooms:
+      type: "array"
+      items:
+        $ref: "#/components/schemas/Room"
+    TransportQuery:
+      type: "object"
+      properties:
+        from:
+          type: "string"
+          minLength: 1
+          description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        to:
+          type: "string"
+          minLength: 1
+          description: "ID kota dari daftar kota, mis. 'yogyakarta'"
+        date:
+          type: "string"
+          format: "date"
+          description: "Tanggal berangkat"
+        people:
+          type: "integer"
+          minimum: 1
+          description: "Jumlah orang berusia 3 tahun ke atas"
+        mode:
+          description: "Kosongkan untuk semua moda"
+          type: "string"
+          enum:
+            - "TRAIN"
+            - "BUS"
+            - "PLANE"
+      required:
+        - "from"
+        - "to"
+        - "date"
+        - "people"
+    Transport:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          minLength: 1
+        mode:
+          type: "string"
+          enum:
+            - "TRAIN"
+            - "BUS"
+            - "PLANE"
+        operator:
+          type: "string"
+        code:
+          type: "string"
+        class:
+          type: "string"
+        from:
+          type: "string"
+        to:
+          type: "string"
+        departAt:
+          type: "string"
+          format: "date-time"
+        arriveAt:
+          type: "string"
+          format: "date-time"
+        price:
+          type: "integer"
+          minimum: 0
+          description: "Harga per orang"
+        totalPrice:
+          type: "integer"
+          minimum: 0
+          description: "Rupiah bulat"
+        seatsLeft:
+          type: "integer"
+          minimum: 0
+      required:
+        - "id"
+        - "mode"
+        - "operator"
+        - "code"
+        - "class"
+        - "from"
+        - "to"
+        - "departAt"
+        - "arriveAt"
+        - "price"
+        - "totalPrice"
+        - "seatsLeft"
+    Transports:
+      type: "array"
+      items:
+        $ref: "#/components/schemas/Transport"
+    UpdatePlanRequest:
+      type: "object"
+      properties:
+        items:
+          minItems: 1
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PlanItemInput"
+          description: "Daftar lengkap; daftar lama diganti seluruhnya"
+      required:
+        - "items"

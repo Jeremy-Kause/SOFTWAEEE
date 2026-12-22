@@ -16,9 +16,12 @@ TRAVELWAEEE menyusun 1 bundle liburan keluarga (transportasi, hotel, tiket wisat
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Folder, teknologi, alur agen, pembayaran, deploy | Mulai mengerjakan fitur |
 | [Docs/MAP.md](./Docs/MAP.md) | Komponen, hook, dan fungsi yang sudah ada | Sebelum menambah kode |
 | [tests/README.md](./tests/README.md) | Letak dan format test | Sebelum menulis test |
-| [Docs/API.md](./Docs/API.md), [SCHEMA.md](./Docs/SCHEMA.md), [DATA.md](./Docs/DATA.md) | Rincian endpoint, tabel, dan data (draf) | Menyentuh bagian itu |
+| [Docs/API.md](./Docs/API.md) | 20 endpoint beserta request dan response | Menyentuh endpoint atau tool |
+| [Docs/ERD.md](./Docs/ERD.md) | Tabel, aturan data, dan data awal | Menyentuh database atau `core` |
+| [Docs/openapi.yml](./Docs/openapi.yml) | Kontrak API yang dibaca mesin, dibuat dari `packages/contracts` | Menguji endpoint |
+| [templates/](./templates/) | Contoh awal route, tool, dan test | Membuat file baru |
 | [Docs/BACKLOG.md](./Docs/BACKLOG.md) | Tugas dan jadwal | Memilih tugas |
-| [apps/web/AGENTS.md](./apps/web/AGENTS.md) | Catatan Next.js versi ini | Sebelum mengubah `apps/web` |
+| `node_modules/next/dist/docs` | Next.js versi yang terpasang; API-nya bisa berbeda dari yang kamu ingat | Sebelum mengubah `apps/web` |
 | `node_modules/ai/docs` | AI SDK versi yang terpasang | Sebelum mengubah `packages/agent` |
 
 Kalau isinya berbeda, yang berlaku berurutan: PRD, SPEC, ARCHITECTURE, lalu dokumen lain. Yang belum selaras dengan PRD dicatat di SPEC bagian 8.
@@ -28,8 +31,8 @@ Kalau isinya berbeda, yang berlaku berurutan: PRD, SPEC, ARCHITECTURE, lalu doku
 | Peran | Folder |
 |---|---|
 | Frontend | `apps/web/app` (kecuali `api`), `apps/web/components`, `apps/web/hooks`, `apps/web/lib` (kecuali bagian login) |
-| Backend 1 | `apps/web/app/api`, bagian login (`apps/web/lib/auth.ts`), `packages/contracts`, `packages/db/prisma`, `packages/db/scripts/seed.ts`, `packages/core/src/{plans,approvals,checkout,wallet,bookings,clock.ts}` |
-| Backend 2 | `packages/db/data`, `packages/db/scripts/generate.ts`, `packages/core/src/{locations,routes,hotels,attractions,pricing,feasibility,scoring,bundles}` |
+| Backend 1 | `apps/web/app/api`, bagian login (`apps/web/lib/auth.ts`), `packages/contracts`, `packages/db/prisma`, `packages/db/scripts/seed.ts`, `packages/core/src/{plans,payments,demo,clock.ts}` |
+| Backend 2 | `packages/db/data`, `packages/db/scripts/generate.ts`, `packages/core/src/{catalog,pricing,bundles,guard,repairs}` |
 | LLM | `packages/agent`, `packages/evals` |
 
 Test di `tests/<area>` mengikuti pemilik kode yang diuji. Untuk mengubah folder peran lain, termasuk `packages/contracts` yang dipakai bersama, **tanya dulu**, lalu sebutkan perubahan itu supaya dicantumkan di deskripsi pull request.
@@ -55,6 +58,7 @@ Jalankan dari root repo.
 | `npm run dev` | Jalankan web di `http://localhost:3000` |
 | `npm run check` | Lint, cek tipe, dan semua test |
 | `npm run map` | Perbarui `Docs/MAP.md` |
+| `npm run openapi` | Perbarui `Docs/openapi.yml` setelah kontrak berubah |
 | `npm test` | Semua test. Satu area: `npm test -- tests/api` |
 | `npm run typecheck` | Cek tipe semua paket |
 | `npm run lint -w web` | Lint aplikasi web |

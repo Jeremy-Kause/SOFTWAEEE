@@ -111,8 +111,8 @@ Pengamanan di sisi server:
 | Bagian | Teknologi |
 | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, AI SDK UI |
-| Backend | Next.js Route Handlers, Zod, bcryptjs |
-| Database | Postgres, Prisma 7 (lokal lewat Docker, demo di Neon) |
+| Backend | Next.js Route Handlers, Zod |
+| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 |
 | Autentikasi | Better Auth |
 | Agen AI | Gemini Flash via Google AI Studio, Vercel AI SDK (`ai`, `@ai-sdk/google`) |
 | Pengujian | Vitest (logika), Evalite (evaluasi agen) |
@@ -126,16 +126,17 @@ travelwaeee/
 ├─ apps/
 │  └─ web/              Next.js: halaman (frontend) + app/api (backend)
 ├─ packages/
-│  ├─ contracts/        Skema Zod: bentuk jawaban API, kode error, masukan 19 tool
+│  ├─ contracts/        Skema Zod: bentuk jawaban API, kode error, masukan 8 tool, OpenAPI
 │  ├─ core/             Logika murni: pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran
 │  ├─ db/               Skema Prisma, generator data sintetis, seed
 │  ├─ agent/            Tools, loop agen, system prompt
 │  └─ evals/            Skenario dan evaluasi agen
 ├─ tests/               Test otomatis, dipisah menurut bagian yang diuji
+├─ templates/           Contoh awal route, tool, dan test
 └─ scripts/             Pembuat peta kode
 ```
 
-Dokumen: [Docs/PRD.md](./Docs/PRD.md) (masalah, fitur, cakupan), [SPEC.md](./SPEC.md) (perilaku yang diuji dan kriteria selesai), [ARCHITECTURE.md](./ARCHITECTURE.md) (bagaimana), [AGENTS.md](./AGENTS.md) dan [RULE.md](./RULE.md) (cara kerja dan aturan untuk asisten AI), [Docs/MAP.md](./Docs/MAP.md) (peta kode), serta [Docs/DATA.md](./Docs/DATA.md), [Docs/SCHEMA.md](./Docs/SCHEMA.md), dan [Docs/API.md](./Docs/API.md) (data, tabel, dan kontrak endpoint).
+Dokumen: [Docs/PRD.md](./Docs/PRD.md) (masalah, fitur, cakupan), [SPEC.md](./SPEC.md) (perilaku yang diuji dan kriteria selesai), [ARCHITECTURE.md](./ARCHITECTURE.md) (bagaimana), [AGENTS.md](./AGENTS.md) dan [RULE.md](./RULE.md) (cara kerja dan aturan untuk asisten AI), [Docs/MAP.md](./Docs/MAP.md) (peta kode), serta [Docs/API.md](./Docs/API.md) dan [Docs/ERD.md](./Docs/ERD.md) (kontrak endpoint dan tabel), dengan versi OpenAPI di [Docs/openapi.yml](./Docs/openapi.yml).
 
 Arah dependensi hanya satu: `web` memakai semua paket, `agent` memakai `core`, `db`, dan `contracts`, sedangkan `core` tidak bergantung pada paket lain. Dengan begitu, semua rumus harga dan aturan jadwal bisa dites tanpa menjalankan aplikasi atau memanggil AI.
 

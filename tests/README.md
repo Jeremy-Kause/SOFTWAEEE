@@ -25,6 +25,8 @@ Folder yang belum ada dibuat saat test pertamanya ditulis.
 
 ## Format
 
+Mulai dari [templates/](../templates/README.md).
+
 ```ts
 import { planTotal } from "@buywaee/core";
 import { describe, expect, it } from "vitest";
@@ -55,7 +57,9 @@ Setiap endpoint punya satu file di `tests/api/`, kecuali `/api/auth/*` milik Bet
 1. **Berhasil:** status HTTP benar dan jawabannya lolos `apiSuccessSchema(...)`.
 2. **Gagal:** status HTTP dan `code` benar, dan jawabannya lolos `apiErrorSchema`.
 
-Kalau bentuk jawaban berubah, ubah skema di `packages/contracts`, `Docs/API.md`, dan test-nya bersamaan.
+Kalau bentuk jawaban berubah, ubah skema di `packages/contracts`, `Docs/API.md`, dan test-nya bersamaan, lalu jalankan `npm run openapi`.
+
+`tests/contracts/` menjaga kontraknya tetap cocok: contoh JSON di `API.md` harus lolos skema Zod (termasuk tidak ada kolom lebih), daftar endpoint dan kode error harus sama, dan `Docs/openapi.yml` harus sesuai skema.
 
 ## Di luar folder ini
 

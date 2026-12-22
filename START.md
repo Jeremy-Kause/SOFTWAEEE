@@ -86,6 +86,36 @@ Buka di browser:
 | `npm run build` | Uji build produksi `apps/web` |
 | `npm run agent:chat` | Uji chat agen Gemini di terminal (memakai kuota API) |
 
+## 7. Skill untuk asisten AI
+
+Repo ini memakai [Superpowers](https://github.com/obra/superpowers) (alur kerja: rencana, TDD, debugging) dan [Ponytail](https://github.com/DietrichGebert/ponytail) (kode sesederhana mungkin). Keduanya sudah diaktifkan di `.claude/settings.json`, tetapi tiap anggota tetap memasangnya sekali.
+
+**Claude Code**, dari root repo:
+
+```powershell
+claude plugin marketplace add DietrichGebert/ponytail
+```
+
+```powershell
+claude plugin install ponytail@ponytail --scope project
+```
+
+```powershell
+claude plugin install superpowers@claude-plugins-official --scope project
+```
+
+Setelah itu mulai sesi baru.
+
+**Antigravity:**
+
+```powershell
+agy plugin install https://github.com/obra/superpowers
+```
+
+```powershell
+agy plugin install https://github.com/DietrichGebert/ponytail
+```
+
 ## Sebelum Mulai Coding
 
 1. Baca [AGENTS.md](./AGENTS.md) untuk batas folder tiap peran (`Frontend`, `Backend 1`, `Backend 2`, `LLM`) dan [RULE.md](./RULE.md) untuk aturan kode dan Git.

@@ -18,8 +18,8 @@ Aturan yang wajib dipatuhi asisten AI di repo ini. Pintu masuk dan alur kerja ad
 | Web | Next.js 16 App Router, TypeScript | Pages Router, framework lain |
 | Tampilan | Tailwind CSS 4, shadcn/ui | Library komponen lain |
 | Validasi | Zod 4 | Joi, Yup |
-| Database | Postgres, Prisma 7 | ORM lain, Prisma 8 |
-| Login | Better Auth | NextAuth, Clerk |
+| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 | Supabase, ORM lain, Prisma 8 |
+| Login | Better Auth | NextAuth, Clerk, Supabase Auth |
 | Agen | AI SDK 7 dengan Gemini Flash (`GEMINI_MODEL`) | LangChain, model lain |
 | Test | Vitest | Jest |
 | Paket | npm workspaces | pnpm, yarn, bun |
@@ -47,7 +47,8 @@ Fitur dipecah menurut fungsinya supaya satu file tidak membengkak.
 | Test | `tests/<area>/` | Satu file per unit yang diuji |
 
 - Halaman mengambil data lewat `/api`; tidak mengimpor `db` atau `agent`.
-- Route dan tool tidak punya rumus sendiri. `core` tidak bergantung pada paket lain.
+- Route dan tool tidak punya rumus atau query sendiri; keduanya memanggil fungsi `core` yang sama.
+- `core` hanya bergantung pada `db` dan `contracts`. Hitungan murni ditulis terpisah dari query.
 - File yang melewati sekitar 200 baris dicek: kalau isinya lebih dari satu urusan, pecah.
 
 ## 4. Cek dulu, baru buat
@@ -55,21 +56,21 @@ Fitur dipecah menurut fungsinya supaya satu file tidak membengkak.
 1. Cari di [Docs/MAP.md](./Docs/MAP.md): apakah komponen, hook, fungsi, atau skema serupa sudah ada?
 2. Cari juga dengan kata kunci di kode, karena peta hanya memuat yang diekspor.
 3. Sudah ada: pakai. Kurang sedikit: perluas yang ada, dan cek semua pemakainya supaya tidak rusak.
-4. Belum ada: buat di tempat yang sesuai bagian 3, dengan komentar satu baris tentang kegunaannya. Komentar itu muncul di peta.
+4. Belum ada: buat di tempat yang sesuai bagian 3, mulai dari [templates/](./templates/) kalau ada contohnya. Beri komentar satu baris tentang kegunaannya; komentar itu muncul di peta.
 5. Kode yang sama dibutuhkan di dua tempat: pindahkan ke satu tempat bersama, jangan disalin.
 6. Setiap menambah, memindahkan, mengganti nama, atau menghapus file maupun export: jalankan `npm run map`. Jangan mengedit `Docs/MAP.md` dengan tangan; kalau konflik saat merge, jalankan perintah itu lagi. Test gagal kalau petanya tertinggal.
 
 ## 5. Test
 
 - Perilaku baru dan perbaikan bug selalu disertai test, dengan format di [tests/README.md](./tests/README.md).
-- Endpoint baru atau yang berubah punya test kontrak di `tests/api/`.
+- Endpoint baru atau yang berubah punya test kontrak di `tests/api/`. Kalau kontraknya berubah, ubah `Docs/API.md` dan skema Zod, lalu jalankan `npm run openapi`.
 - Test tidak memanggil Gemini, jaringan, atau database sungguhan.
 - Jangan menghapus, melewati, atau melonggarkan test supaya lulus. Perbaiki penyebabnya.
 - Jangan menyatakan selesai sebelum `npm run check` lulus. Kalau ada yang gagal atau belum dicek, katakan.
 
 ## 6. Gaya kode
 
-- Nama variabel, fungsi, file, dan tabel memakai bahasa Inggris. Komentar dan teks untuk pengguna memakai bahasa Indonesia. Istilah kontrak seperti `hemat` dan `pulang_pergi` tetap.
+- Nama variabel, fungsi, file, dan tabel memakai bahasa Inggris. Komentar dan teks untuk pengguna memakai bahasa Indonesia. Nilai kontrak seperti `TRAIN` dan `DRAFT` ditulis persis seperti di API.md.
 - Komentar menjelaskan alasan, bukan mengulang isi kode.
 - Uang berupa integer rupiah.
 

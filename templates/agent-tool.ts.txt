@@ -1,0 +1,15 @@
+import { tool } from "ai";
+import { z } from "zod";
+
+// <Kegunaan tool ini dalam satu baris>
+// userId diberikan server dari sesi, bukan diisi model
+export const <namaTool> = (userId: string) =>
+  tool({
+    description: "<Kapan model memakai tool ini dan apa hasilnya>",
+    // Ganti dengan skema dari @buywaee/contracts
+    inputSchema: z.object({ planId: z.string() }),
+    execute: async ({ planId }) => {
+      // Ganti dengan satu fungsi dari @buywaee/core
+      return { planId, userId };
+    },
+  });

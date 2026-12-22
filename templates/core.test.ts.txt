@@ -1,0 +1,16 @@
+import { <namaFungsi> } from "@buywaee/core";
+import { describe, expect, it } from "vitest";
+
+describe("<namaFungsi>", () => {
+  it("<hasil yang diharapkan untuk kasus biasa>", () => {
+    const input = {};
+
+    const result = <namaFungsi>(input);
+
+    expect(result).toEqual({});
+  });
+
+  it("<hasil di batas, mis. kursi terakhir>", () => {});
+
+  it("<kegagalan yang harus ditangani>", () => {});
+});

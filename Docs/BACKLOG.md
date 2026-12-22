@@ -7,7 +7,7 @@ Disusun dari dokumen proyek:
 - [SPEC 17 Desember](./archive/SPEC-2026-12-17.md)
 - [ARCHITECTURE.md](../ARCHITECTURE.md)
 - [API.md](./API.md)
-- [SCHEMA.md](./SCHEMA.md)
+- [ERD.md](./ERD.md)
 - [DATA.md](./DATA.md)
 
 **Repositori:** [Jeremy-Kause/SOFTWAEEE](https://github.com/Jeremy-Kause/SOFTWAEEE)  
@@ -65,7 +65,7 @@ Setiap tugas punya satu penanggung jawab (tugas yang melibatkan semua orang dita
 | # | Target | Dari | Ke | Serah Terima | Item Backlog |
 | --- | --- | --- | --- | --- | --- |
 | H1 | 18 Des | BE1 | Semua | URL deploy pertama dan akses Neon | [`T1-01` (#51)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) |
-| H2 | 18 Des | BE1 | BE2, LLM, FE | Skema final dan migrasi (Docs/SCHEMA.md) | [`T1-02` (#52)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) |
+| H2 | 18 Des | BE1 | BE2, LLM, FE | Skema final dan migrasi (Docs/ERD.md) | [`T1-02` (#52)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) |
 | H3 | 21 Des | BE2 | FE, LLM, BE1 | Data sintetis P0 di packages/db/data/generated/ | [`T2-02` (#55)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/55) |
 | H4 | 22 Des | BE2 | LLM | Daftar fungsi core beserta masukan dan hasil (dasar tool) | [`T2-05` (#58)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) |
 | H5 | 23 Des | LLM | FE | Format stream agen dan contoh rekaman | [`T3-05` (#67)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/67) |

@@ -1,18 +1,38 @@
+# dependency
 node_modules/
+
+# build dan output
 .next/
 out/
+build/
+dist/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
 
-# rahasia
+# log debug
+*.log
+npm-debug.log*
+
+# rahasia dan sertifikat
 .env
 .env.*
 !.env.example
+*.pem
 
 # client Prisma hasil generate (packages/db/data/generated tetap di-commit)
 packages/db/src/generated/
+
+# sistem operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# pengaturan editor pribadi
+.vscode/*
+!.vscode/extensions.json
+.idea/
 
 # claude code: pengaturan pribadi dan salinan kerja
 .claude/settings.local.json

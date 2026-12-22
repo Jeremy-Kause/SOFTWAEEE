@@ -1,6 +1,6 @@
 # SPEC TRAVELWAEEE
 
-Perilaku yang bisa diuji, angka tetap, dan kapan dianggap selesai. Masalah, fitur, dan cakupan ada di [Docs/PRD.md](./Docs/PRD.md). Cara membangunnya ada di [ARCHITECTURE.md](./ARCHITECTURE.md).
+Perilaku yang bisa diuji, angka tetap, dan kapan dianggap selesai. Masalah, fitur, dan cakupan ada di [Docs/PRD.md](./Docs/PRD.md). Cara membangunnya ada di [ARCHITECTURE.md](./ARCHITECTURE.md), rincian endpoint di [Docs/API.md](./Docs/API.md), dan aturan data di [Docs/ERD.md](./Docs/ERD.md).
 
 | Tenggat | Isi |
 |---|---|
@@ -17,11 +17,10 @@ Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu per
 | Informasi | Kalau tidak disebut |
 |---|---|
 | Kota asal dan tujuan | Wajib, agen bertanya |
-| Tanggal pergi dan pulang | Wajib, agen bertanya; sekali jalan hanya kalau pengguna menyebutnya |
+| Tanggal pergi dan pulang | Wajib, agen bertanya (perjalanan selalu pulang pergi) |
 | Jumlah orang dan usia setiap anak | Wajib, agen bertanya (usia menentukan harga dan aturan tiket) |
 | Budget total | Wajib, agen bertanya |
-| Moda, area menginap, fasilitas hotel | Tidak dibatasi |
-| Prioritas: hemat, seimbang, atau cepat | Seimbang |
+| Moda dan area menginap | Tidak dibatasi |
 
 ## 2. Skenario demo
 
@@ -55,36 +54,29 @@ Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu per
 
 ## 3. Hubungan antar pesanan
 
-Dipakai untuk menandai pesanan yang terdampak. Tabel ini turunan dari contoh di PRD; batas pastinya, misalnya jeda minimum, ditentukan di `packages/core`.
-
-| Pesanan | Bergantung pada | Terdampak kalau |
-|---|---|---|
-| Hotel | Waktu tiba di kota tujuan | Tiba setelah batas check-in atau di hari lain |
-| Tiket wisata | Waktu tiba dan waktu pulang | Keluarga belum tiba atau sudah pulang saat jadwal kunjungan |
-| Transportasi pulang | Waktu tiba di kota tujuan | Keluarga baru tiba setelah jadwal pulang |
+Hotel, tiket wisata, dan transportasi pulang bergantung pada transportasi pergi. Kapan pesanan dianggap terdampak, dan status apa yang dipakai, ada di [Docs/ERD.md](./Docs/ERD.md#aturan-data).
 
 ## 4. Angka tetap
 
 | Aturan | Nilai |
 |---|---|
-| Kursi dan kamar ditahan | 15 menit |
-| Persetujuan berlaku | 5 menit, sekali pakai |
-| Salah PIN | Maksimal 3 kali, lalu terkunci |
+| Kursi pada pilihan perbaikan ditahan | 15 menit |
+| Salah PIN | 3 kali, lalu terkunci 15 menit |
 | Pertanyaan agen | Maksimal 2 |
 | Langkah agen per giliran | Maksimal 15 |
 | Pilihan perbaikan | 1 rekomendasi dan maksimal 2 alternatif |
 | Bundle atau perbaikan tampil | Maksimal 30 detik setelah agen mulai bekerja |
 
-Batas tahan, persetujuan, dan kunci PIN memakai jam server, bukan `DEMO_NOW`.
+Batas tahan, kunci PIN, dan sesi memakai jam server, bukan `DEMO_NOW`.
 
 ## 5. Aturan bisnis dan keamanan
 
 **Persetujuan dan PIN**
 
-- Dua titik henti: persetujuan, lalu PIN. Tanpa keduanya tidak ada pesanan yang dibuat, diubah, atau dibatalkan.
-- Persetujuan terikat pada isi dan harga yang disetujui. Kalau salah satunya berubah, minta persetujuan ulang.
+- Pengguna menyetujui di halaman Konfirmasi: memeriksa isi dan total, lalu memasukkan PIN. Tanpa itu tidak ada pesanan yang dibayar, diubah, atau dibatalkan.
+- Persetujuan terikat pada isi dan harga yang dilihat. Kalau berubah, pengguna harus memeriksa ulang.
 - PIN hanya diisi di halaman Konfirmasi. Kalau pengguna mengetiknya di percakapan, agen menolak dan mengarahkan ke halaman itu.
-- Keputusan persetujuan dan konfirmasi PIN bukan tool agen. Satu persetujuan tidak bisa membayar dua kali.
+- Bayar, setujui perbaikan, tolak, dan pengembalian dana bukan tool agen. Dua klik tidak boleh membayar dua kali.
 
 **Perubahan rencana**
 
@@ -97,7 +89,8 @@ Batas tahan, persetujuan, dan kunci PIN memakai jam server, bukan `DEMO_NOW`.
 - Harga, selisih biaya, dampak, dan kelayakan jadwal dihitung kode. Agen tidak menulis angka yang bukan dari hasil tool.
 - Teks dari hotel, tempat wisata, dan ulasan adalah data, bukan perintah.
 - Pengguna hanya bisa melihat dan mengubah pesanannya sendiri.
-- Akun demo hanya dibuat oleh seed; pendaftaran dari luar ditutup.
+- Akun demo hanya dibuat oleh seed; pendaftaran dari luar ditutup. Ada 3–5 akun supaya juri tidak saling menimpa.
+- Halaman Konfirmasi menampilkan PIN akun demo supaya juri bisa mencoba.
 - Nomor identitas (NIK, paspor) tidak disimpan.
 
 **Kegagalan yang harus ditangani**
@@ -108,6 +101,9 @@ Batas tahan, persetujuan, dan kunci PIN memakai jam server, bukan `DEMO_NOW`.
 | `PRICE_CHANGED` | Harga berubah: tolak pembayaran, lalu minta persetujuan ulang |
 | `INSUFFICIENT_BALANCE` | Saldo kurang: sebutkan kekurangannya dan tawarkan pilihan yang lebih murah |
 | `BUDGET_NOT_MET` | Tidak ada bundle yang masuk budget: beri saran, misalnya geser tanggal atau kurangi malam |
+| `OPTION_EXPIRED` | Pilihan perbaikan lewat 15 menit: susun pilihan baru |
+| `NO_OPTION` | Tidak ada pengganti yang layak: katakan terus terang dan tawarkan pengembalian dana |
+| `INVALID_STATUS` | Aksi tidak cocok dengan status, misalnya rencana sudah dibayar: tolak tanpa mengubah apa pun |
 
 ## 6. Skenario uji agen
 
@@ -142,19 +138,15 @@ Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel
 - Repositori publik dengan README 9 bagian.
 - Video 90 detik sampai 3 menit, satu kali rekam, memperlihatkan alur pengguna, pemanggilan tool, dan titik persetujuan.
 
-## 8. Belum selaras dengan PRD 22 Desember
+## 8. Kode yang belum selaras
 
-Kode dan dokumen lain masih mengikuti [PRD 17 Desember](./Docs/archive/PRD-2026-12-17.md). Untuk hal di tabel ini, PRD baru yang berlaku. Hapus barisnya kalau sudah diselaraskan.
+Dokumen sudah mengikuti PRD 22 Desember, API.md, dan ERD.md. Kode di tabel ini masih versi 17 Desember. Hapus barisnya kalau sudah diganti.
 
-| Bagian | Sekarang | Menurut PRD | Pemilik |
+| Bagian | Sekarang | Seharusnya | Pemilik |
 |---|---|---|---|
-| Bundle | 3 bundle (Hemat, Seimbang, Nyaman) | 1 bundle | Semua |
-| Tiket wisata | Tambahan (P1) | Wajib ada di bundle | Backend 2, LLM |
-| Status perjalanan | `scheduled` dan `cancelled` | Perlu status terlambat | Backend 1 |
-| Rencana | Belum ada hubungan antar pesanan | Hubungan, serta status aman atau terdampak | Backend 1, Backend 2 |
-| Simulasi | Hanya endpoint admin `/api/dev/*` | Tombol gangguan dan ulang simulasi di akun demo | Backend 1, Frontend |
-| Perbaikan | Belum ada tool, endpoint, atau jenis persetujuannya | Cek dampak, cari pengganti, setujui perubahan | Backend 1, Backend 2, LLM |
-| Setelah perubahan | Belum ada | Riwayat perubahan, pengembalian dana, pemberitahuan | Backend 1, Frontend |
-| Penahanan | Hanya setelah disetujui | Agen boleh menahan kursi pengganti sebelum disetujui | Backend 1, LLM |
-| Halaman | Mengikuti alur 3 bundle | 6 halaman di PRD bagian 9 | Frontend |
-| BACKLOG | 45 tugas dengan ID fitur lama, 12 skenario | 8 fitur, 10 skenario | Semua |
+| Skema Prisma dan migrasi | 28 tabel aplikasi | 17 tabel di ERD.md | Backend 1 |
+| Komentar di `schema.prisma` dan `apps/web/lib/auth.ts` | Menunjuk `Docs/SCHEMA.md` yang sudah tidak ada | Menunjuk `Docs/ERD.md` | Backend 1 |
+| Komentar `packages/core/src/index.ts` | `core` tidak bergantung pada paket lain | ARCHITECTURE.md bagian 1 | Backend 1 |
+| `.env.example` | Memuat `ADMIN_SECRET` | Endpoint demo memakai login biasa | Backend 1 |
+| README | Alur 3 bundle | Alur 1 bundle yang dijaga | Semua |
+| [Docs/BACKLOG.md](./Docs/BACKLOG.md) | 45 tugas lama, 12 skenario | 8 fitur, 10 skenario | Semua |

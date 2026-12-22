@@ -1,10 +1,12 @@
 # Analisis data TRAVELWAEEE
 
+> **Tidak berlaku lagi.** Kebutuhan data yang berlaku ada di [ERD.md](./ERD.md). Disimpan sementara sebagai bahan generator data.
+
 Dec 17, 2026 · @Septyo
 
 Daftar data yang dibutuhkan TRAVELWAEEE, disusun dari cara Traveloka dan aplikasi travel lain menampilkan dan memproses pemesanan.
 
-> Dokumen analisis. Nama kolom di sini memakai bahasa Indonesia supaya mudah dibaca; nama tabel dan kolom sebenarnya (bahasa Inggris) ada di [`schema.prisma`](../packages/db/prisma/schema.prisma), dengan pemetaan dan perbedaannya di [SCHEMA.md](./SCHEMA.md).
+> Dokumen analisis. Nama kolom di sini memakai bahasa Indonesia supaya mudah dibaca; nama tabel dan kolom sebenarnya (bahasa Inggris) ada di [`schema.prisma`](../packages/db/prisma/schema.prisma).
 
 ## Gambaran
 

@@ -16,6 +16,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests",
     "check": "npm test && npm run typecheck && npm run lint -w web",
     "map": "tsx scripts/map.ts",
+    "openapi": "tsx scripts/openapi.ts",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "npm run db:generate -w @buywaee/db",
     "db:migrate": "npm run db:migrate -w @buywaee/db",
