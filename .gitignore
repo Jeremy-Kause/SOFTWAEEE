@@ -13,3 +13,7 @@ next-env.d.ts
 
 # client Prisma hasil generate (packages/db/data/generated tetap di-commit)
 packages/db/src/generated/
+
+# claude code: pengaturan pribadi dan salinan kerja
+.claude/settings.local.json
+.claude/worktrees/

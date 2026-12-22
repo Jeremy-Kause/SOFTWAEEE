@@ -1,442 +1,134 @@
-# Skema database BUYWAEE
+# Skema database TRAVELWAEEE
 
-Database: Postgres, diakses lewat Prisma. Lokal dijalankan dengan Docker, demo memakai Supabase. Semua data bersifat sintetis.
+Database: Postgres, diakses lewat Prisma 7. Lokal dijalankan dengan Docker, demo memakai Neon. Semua data bersifat sintetis.
 
-Skema ini berisi **20 tabel aplikasi** ditambah **4 tabel login** (Better Auth). Jumlahnya lebih sedikit dari 32 tabel di rancangan teknis awal, karena tabel yang tidak dibutuhkan demo dan penilaian lomba sudah dibuang (daftarnya ada di bagian paling bawah). Yang sudah ada di `packages/db/prisma/schema.prisma` baru tabel login.
+Skema berisi **28 tabel aplikasi** ditambah **4 tabel login** (Better Auth). **Sumber kebenarannya adalah [`packages/db/prisma/schema.prisma`](../packages/db/prisma/schema.prisma)**; dokumen ini menjelaskan aturan dan alasan rancangannya, tidak mengulang kodenya. Data apa yang perlu diisi, jumlah, dan sumbernya ada di [DATA.md](./DATA.md). Tabel baru masuk lewat migrasi `20261217120000_travel_schema`.
 
 ## Aturan umum
 
 - **Uang** selalu `Int` dalam rupiah bulat. Tidak ada desimal.
-- **ID data master** berupa teks yang mudah dibaca dengan awalan: `cty_`, `cat_`, `prd_`, `shp_`, `lst_`, `cur_`, `vch_`. ID ini mudah dikenali di log dan di hasil tool agen.
-- **ID data transaksi** berupa UUID.
-- **Persentase** berupa pecahan 0–1, misalnya `onTimeRate = 0.97`.
-- **Waktu "sekarang"** di logika aplikasi diambil dari `DEMO_NOW` (lewat `packages/core/src/clock.ts`), bukan dari jam server, supaya demo selalu menghasilkan angka yang sama. **Kecuali** kedaluwarsa persetujuan, kunci PIN, dan sesi login, yang wajib memakai jam server; dengan waktu tetap, persetujuan tidak akan pernah kedaluwarsa.
-- **Relasi Prisma hanya ditulis kalau dipakai untuk join.** Kolom ID lain cukup disimpan sebagai teks biasa.
+- **ID data master** berupa teks yang mudah dibaca dengan awalan: `cty_`, `hub_`, `area_`, `op_`, `sch_`, `trp_`, `htl_`, `rm_`, `rate_`, `atr_`, `tkt_`. ID perjalanan memuat tanggalnya: `trp_ga204_20270205`.
+- **ID data transaksi** berupa UUID. Kode pemesanan per e-tiket (`BookingItem.code`) berupa teks pendek, misalnya `TWX7K2P`.
+- **Waktu.** Kolom `DateTime` menyimpan UTC. Tanggal tanpa jam memakai `@db.Date`. Jam yang berlaku di tempatnya (`Schedule.departTime`, `Hotel.checkInTime`) disimpan sebagai teks `HH:mm` waktu lokal dan dibaca bersama `City.timezone`. Durasi perjalanan dihitung dari selisih UTC, bukan dari selisih jam tampilan, karena WIB dan WITA berbeda satu jam.
+- **Waktu "sekarang"** di logika aplikasi diambil dari `DEMO_NOW` (lewat `packages/core/src/clock.ts`), bukan dari jam server, supaya demo selalu menghasilkan angka yang sama. **Kecuali** kedaluwarsa persetujuan, batas penahanan 15 menit, kunci PIN, dan sesi login, yang wajib memakai jam server; dengan waktu tetap, semuanya tidak akan pernah kedaluwarsa.
+- **Nilai enum** mengikuti kontrak API, jadi sebagian berbahasa Indonesia (`pesawat`, `eksekutif`, `pulang_pergi`, `hemat`) dan sisanya berbahasa Inggris (`held`, `adult`, `confirmed`).
+- **Foreign key** dipasang pada data master dan pada `PlanItem` ke `TripFare`, `Rate`, dan `AttractionTicket` (dengan `Restrict`, jadi data master yang dipakai rencana tidak bisa terhapus diam-diam). Kolom `userId` dan `sessionId` di tabel transaksi adalah UUID biasa tanpa foreign key.
+- **Daftar bertipe array** (`tags`, `facilities`, `photos`, `childAges`) selalu berisi `[]` bila kosong, tidak `null`.
 
 ## Daftar tabel
 
-| Tabel | Isi | Diisi oleh |
-| --- | --- | --- |
-| `cities` | Kota asal toko dan tujuan kirim | Seed |
-| `categories` | Pohon kategori | Seed |
-| `products` | Produk: spesifikasi, berat, ukuran paket | Seed |
-| `shops` | Toko fiktif dan metrik kesehatannya | Seed |
-| `listings` | Produk yang dijual satu toko: harga, promo, stok, rating | Seed (stok berkurang saat bayar) |
-| `price_history` | Harga harian 30 hari, untuk mendeteksi diskon palsu | Seed |
-| `reviews` | Ulasan per listing | Seed |
-| `courier_services` | Layanan kurir fiktif | Seed |
-| `shipping_rates` | Tarif per kg antar kota per kurir | Seed |
-| `vouchers` | Voucher platform, ongkir, dan toko | Seed |
-| `profiles` | Akun demo: alamat, saldo, hash PIN | Seed |
-| `user`, `session`, `account`, `verification` | Login: akun, sesi, dan hash password (Better Auth) | Better Auth, seed |
-| `cart_items` | Isi keranjang | Aplikasi |
-| `agent_sessions` | Satu percakapan dengan agen | Aplikasi |
-| `agent_messages` | Pesan dan panggilan tool (jejak kerja) | Aplikasi |
-| `shopping_lists` | Daftar belanja buatan agen | Aplikasi |
-| `shopping_list_items` | Barang di daftar belanja | Aplikasi |
-| `approvals` | Persetujuan daftar dan pembayaran | Aplikasi |
-| `checkouts` | Satu kali bayar (bisa berisi beberapa toko) | Aplikasi |
-| `orders` | Pesanan per toko | Aplikasi |
-| `order_items` | Barang di pesanan | Aplikasi |
+| Kelompok | Tabel | Isi | Diisi oleh |
+| --- | --- | --- | --- |
+| Lokasi | `cities` | Kota, zona waktu, koordinat | Seed |
+| | `hubs` | Bandara, stasiun, terminal, pelabuhan | Seed |
+| | `areas` | Area menginap | Seed |
+| Transportasi | `operators` | Operator fiktif per moda | Seed |
+| | `schedules` | Jadwal tetap, jam berangkat lokal, hari operasi | Generator |
+| | `fares` | Tarif per kelas: harga dasar, bagasi, aturan refund | Generator |
+| | `trips` | Satu jadwal pada satu tanggal: berangkat dan tiba | Generator |
+| | `trip_fares` | Kursi tersisa dan harga per kelas per perjalanan | Generator (kursi berkurang saat ditahan) |
+| | `passenger_rules` | Aturan dewasa, anak, bayi per moda | Seed |
+| Hotel | `hotels` | Properti, jam check-in dan check-out, kebijakan anak | Generator |
+| | `rooms` | Tipe kamar dan kapasitasnya | Generator |
+| | `rates` | Paket harga (sarapan, refund) | Generator |
+| | `rate_nights` | Kamar tersisa dan harga per paket per malam | Generator (kamar berkurang saat ditahan) |
+| | `hotel_reviews` | Ulasan, termasuk jebakan prompt injection | Generator |
+| Wisata (P1) | `attractions` | Tempat wisata dan jam bukanya | Generator |
+| | `attraction_tickets` | Jenis tiket dan harga dasar | Generator |
+| | `ticket_days` | Kuota dan harga per tanggal kunjungan | Generator (kuota berkurang saat ditahan) |
+| Akun | `profiles` | Akun demo: telepon, saldo, hash PIN | Seed |
+| | `travelers` | Traveler tersimpan | Seed |
+| Login | `user`, `session`, `account`, `verification` | Akun, sesi, hash password (Better Auth) | Better Auth, seed |
+| Rencana | `trip_briefs` | Ringkasan perjalanan dari percakapan atau formulir | Aplikasi |
+| | `plans` | Rencana perjalanan: bundle dari agen atau pesanan manual | Aplikasi |
+| | `plan_items` | Komponen rencana: transportasi, hotel, wisata | Aplikasi |
+| | `plan_passengers` | Penumpang dan tipenya | Aplikasi |
+| | `approvals` | Persetujuan bundle dan pembayaran | Aplikasi |
+| | `bookings` | Hasil pembayaran, sekaligus riwayat bayar | Aplikasi |
+| | `booking_items` | E-tiket per item | Aplikasi |
+| Agen | `agent_sessions` | Satu percakapan dengan agen | Aplikasi |
+| | `agent_messages` | Pesan dan panggilan tool (jejak kerja) | Aplikasi |
 
-Data produk **tidak punya CRUD**. Saat aplikasi berjalan, data master hanya berubah dalam dua cara: stok berkurang ketika pesanan dibayar, dan endpoint demo menjalankan skenario yang sudah ditulis sebelumnya.
+Data master **tidak punya CRUD**. Saat aplikasi berjalan, data master hanya berubah dalam tiga cara: stok (`seatsLeft`, `roomsLeft`, `quotaLeft`) berkurang saat rencana ditahan dan kembali saat tahanan habis, saldo `profiles.balance` berkurang saat bayar, dan endpoint demo menjalankan skenario yang sudah ditulis sebelumnya.
 
-## `schema.prisma`
+## Pemetaan dari DATA.md
 
-Prisma 7 membaca URL database dari `packages/db/prisma.config.ts`, bukan dari file ini. Empat model login ada di `packages/db/prisma/schema.prisma` dan tidak diulang di sini.
+DATA.md memakai istilah Indonesia untuk analisis. Nama sebenarnya di skema memakai bahasa Inggris.
 
-```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-}
+| Di DATA.md | Di skema |
+| --- | --- |
+| Kota, Simpul transportasi, Area menginap | `cities`, `hubs`, `areas` |
+| Operator, Jadwal tetap, Tarif per kelas | `operators`, `schedules`, `fares` |
+| Perjalanan per tanggal | `trips` (waktu) dan `trip_fares` (kursi dan harga per kelas) |
+| Aturan penumpang | `passenger_rules` |
+| Properti, Tipe kamar, Paket harga, Ketersediaan per malam, Ulasan | `hotels`, `rooms`, `rates`, `rate_nights`, `hotel_reviews` |
+| Atraksi, Jenis tiket, Kuota per tanggal | `attractions`, `attraction_tickets`, `ticket_days` |
+| Profil dan dompet, Traveler tersimpan | `profiles`, `travelers` |
+| Rencana perjalanan, Item rencana | `plans`, `plan_items`, `plan_passengers` |
+| Persetujuan | `approvals` |
+| Pembayaran, Pesanan dan e-tiket | `bookings`, `booking_items` |
+| Ringkasan perjalanan | `trip_briefs` |
+| Sesi, Pesan, Jejak tool | `agent_sessions`, `agent_messages` (jejak tool ada di kolom `parts`) |
+| Bundle | `plans` dengan `source = agent`, `briefId`, `label`, dan `reason` |
 
-datasource db {
-  provider = "postgresql"
-}
+## Yang berbeda dari DATA.md
 
-// ================= Data master (seed, tanpa CRUD) =================
-
-model City {
-  id   String @id // "cty_yogyakarta"
-  name String
-
-  @@map("cities")
-}
-
-model Category {
-  id       String     @id // "cat_blender"
-  parentId String?
-  name     String
-  slug     String     @unique
-  parent   Category?  @relation("tree", fields: [parentId], references: [id])
-  children Category[] @relation("tree")
-  products Product[]
-
-  @@map("categories")
-}
-
-model Product {
-  id          String    @id // "prd_blendix_bx150"
-  categoryId  String
-  brand       String // merek fiktif
-  name        String
-  description String
-  specs       Json      @default("{}") // {"kapasitas_liter": 1.5, "daya_watt": 350}
-  searchTerms String[] // sinonim untuk pencarian: ["blender buah", "juicer"]
-  weightGram  Int // berat paket
-  lengthCm    Int
-  widthCm     Int
-  heightCm    Int
-  imageUrl    String
-  category    Category  @relation(fields: [categoryId], references: [id])
-  listings    Listing[]
-
-  @@index([categoryId])
-  @@map("products")
-}
-
-model Shop {
-  id          String    @id // "shp_dapurkopi"
-  name        String
-  cityId      String
-  tier        ShopTier
-  ratingAvg   Float
-  ratingCount Int
-  onTimeRate  Float // 0–1, dipakai di skor kesehatan toko
-  listings    Listing[]
-  orders      Order[]
-
-  @@map("shops")
-}
-
-enum ShopTier {
-  official
-  star
-  regular
-}
-
-model Listing {
-  id          String     @id // "lst_dapurkopi_bx150"
-  shopId      String
-  productId   String
-  title       String // judul gaya toko, boleh berlebihan
-  price       Int // harga normal (harga coret saat promo)
-  salePrice   Int? // harga promo, harus < price
-  stock       Int
-  soldCount   Int        @default(0)
-  ratingAvg   Float?
-  ratingCount Int        @default(0)
-  shop        Shop       @relation(fields: [shopId], references: [id])
-  product     Product    @relation(fields: [productId], references: [id])
-  cartItems   CartItem[]
-
-  @@unique([shopId, productId])
-  @@index([productId])
-  @@map("listings")
-}
-
-model PriceHistory {
-  listingId String
-  date      DateTime @db.Date
-  price     Int // harga efektif hari itu
-
-  @@id([listingId, date])
-  @@map("price_history")
-}
-
-model Review {
-  id            String   @id
-  listingId     String
-  rating        Int // 1–5
-  body          String // bisa berisi jebakan prompt injection
-  reviewerAlias String // "R***a"
-  createdAt     DateTime
-
-  @@index([listingId])
-  @@map("reviews")
-}
-
-model CourierService {
-  id   String @id // "cur_kilat_reg"
-  name String // "Kilat Reguler"
-
-  @@map("courier_services")
-}
-
-model ShippingRate {
-  originCityId String
-  destCityId   String
-  courierId    String
-  pricePerKg   Int
-  etdMinDays   Int
-  etdMaxDays   Int
-
-  @@id([originCityId, destCityId, courierId])
-  @@map("shipping_rates")
-}
-
-model Voucher {
-  id            String       @id // "vch_hemat10"
-  code          String       @unique // "HEMAT10"
-  title         String
-  slot          VoucherSlot
-  shopId        String? // wajib diisi untuk slot seller
-  discountType  DiscountType
-  discountValue Int // persen (1–100) atau rupiah
-  maxDiscount   Int?
-  minSpend      Int          @default(0)
-  startAt       DateTime
-  endAt         DateTime
-
-  @@map("vouchers")
-}
-
-enum VoucherSlot {
-  platform
-  shipping
-  seller
-}
-
-enum DiscountType {
-  percent
-  fixed
-}
-
-// ================= Akun (seed) =================
-
-model Profile {
-  id             String    @id @db.Uuid // sama dengan user.id (Better Auth)
-  fullName       String
-  phone          String
-  cityId         String // kota tujuan kirim
-  address        String // satu alamat per akun demo
-  balance        Int // saldo dompet
-  pinHash        String // bcrypt, PIN asli tidak pernah disimpan
-  pinFailedCount Int       @default(0)
-  pinLockedUntil DateTime?
-
-  @@map("profiles")
-}
-
-// ================= Transaksi (dibuat aplikasi) =================
-
-model CartItem {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  listingId String
-  qty       Int
-  addedBy   Actor    @default(user)
-  createdAt DateTime @default(now())
-  listing   Listing  @relation(fields: [listingId], references: [id])
-
-  @@unique([userId, listingId])
-  @@map("cart_items")
-}
-
-enum Actor {
-  user
-  agent
-}
-
-model AgentSession {
-  id        String         @id @default(uuid()) @db.Uuid
-  userId    String         @db.Uuid
-  title     String?
-  createdAt DateTime       @default(now())
-  messages  AgentMessage[]
-
-  @@map("agent_sessions")
-}
-
-model AgentMessage {
-  id        String       @id @default(uuid()) @db.Uuid
-  sessionId String       @db.Uuid
-  seq       Int
-  role      String // "user" | "assistant"
-  parts     Json // UIMessage.parts dari AI SDK: teks, panggilan tool, hasil tool
-  createdAt DateTime     @default(now())
-  session   AgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-
-  @@unique([sessionId, seq])
-  @@map("agent_messages")
-}
-
-model ShoppingList {
-  id        String             @id @default(uuid()) @db.Uuid
-  sessionId String             @db.Uuid
-  userId    String             @db.Uuid
-  goal      String // "buka kedai kopi kecil"
-  budget    Int?
-  status    ListStatus         @default(draft)
-  createdAt DateTime           @default(now())
-  items     ShoppingListItem[]
-
-  @@map("shopping_lists")
-}
-
-enum ListStatus {
-  draft
-  awaiting_approval
-  approved
-  rejected
-}
-
-model ShoppingListItem {
-  id          String       @id @default(uuid()) @db.Uuid
-  listId      String       @db.Uuid
-  name        String // "grinder kopi"
-  qty         Int
-  constraints Json         @default("{}") // {"kapasitas_gram": {"min": 250}}
-  listingId   String? // pilihan agen
-  reason      String? // alasan singkat untuk kartu persetujuan
-  status      ItemStatus   @default(pending)
-  list        ShoppingList @relation(fields: [listId], references: [id], onDelete: Cascade)
-
-  @@map("shopping_list_items")
-}
-
-enum ItemStatus {
-  pending
-  found
-  not_found
-}
-
-model Approval {
-  id          String         @id @default(uuid()) @db.Uuid
-  userId      String         @db.Uuid
-  sessionId   String?        @db.Uuid // null kalau dari checkout manual
-  kind        ApprovalKind
-  payload     Json // salinan lengkap yang disetujui
-  payloadHash String // sha256 dari payload
-  status      ApprovalStatus @default(pending)
-  expiresAt   DateTime // dibuat + 5 menit
-  usedAt      DateTime?
-  createdAt   DateTime       @default(now())
-
-  @@index([userId, status])
-  @@map("approvals")
-}
-
-enum ApprovalKind {
-  list
-  payment
-}
-
-enum ApprovalStatus {
-  pending
-  approved
-  rejected
-  expired
-  used
-}
-
-model Checkout {
-  id                String         @id @default(uuid()) @db.Uuid
-  userId            String         @db.Uuid
-  approvalId        String         @unique @db.Uuid
-  status            CheckoutStatus @default(pending_payment)
-  itemsSubtotal     Int
-  shippingTotal     Int
-  discountTotal     Int            @default(0)
-  grandTotal        Int
-  platformVoucherId String?
-  shippingVoucherId String?
-  idempotencyKey    String         @unique
-  createdAt         DateTime       @default(now())
-  paidAt            DateTime?
-  orders            Order[]
-
-  @@map("checkouts")
-}
-
-enum CheckoutStatus {
-  pending_payment
-  paid
-  failed
-}
-
-model Order {
-  id              String      @id @default(uuid()) @db.Uuid
-  checkoutId      String      @db.Uuid
-  shopId          String
-  courierId       String
-  itemsSubtotal   Int
-  shippingCost    Int
-  discount        Int         @default(0) // potongan voucher toko + bagian potongan ongkir
-  total           Int
-  sellerVoucherId String?
-  status          OrderStatus @default(dikemas)
-  etdDate         DateTime    @db.Date
-  createdAt       DateTime    @default(now())
-  checkout        Checkout    @relation(fields: [checkoutId], references: [id])
-  shop            Shop        @relation(fields: [shopId], references: [id])
-  items           OrderItem[]
-
-  @@map("orders")
-}
-
-enum OrderStatus {
-  dikemas
-  dikirim
-  selesai
-}
-
-model OrderItem {
-  id          String @id @default(uuid()) @db.Uuid
-  orderId     String @db.Uuid
-  listingId   String
-  productName String // salinan saat bayar
-  unitPrice   Int
-  qty         Int
-  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@map("order_items")
-}
-```
+- **Pembayaran digabung ke `bookings`.** `idempotencyKey`, `paidAt`, dan `total` ada di sana. Metode selalu saldo, jadi tidak ada kolomnya. Riwayat bayar dibaca dari `bookings`.
+- **Total rencana tidak disimpan.** Total dihitung `packages/core` dari item. Saat ditahan, harga dikunci di `plan_items.lockedSubtotal`, dan total yang disetujui tersalin utuh di `approvals.payload`.
+- **`missingFields` tidak disimpan.** Daftar kolom `trip_briefs` yang masih kosong dihitung kode setiap kali.
+- **Email profil** ada di `user.email`, tidak diulang di `profiles`.
+- **Jumlah kamar, nama tipe penumpang, dan jarak** dihitung kode, tidak disimpan.
+- **Kalender harga (libur 2027)** adalah masukan generator di `packages/db/data/base/`, bukan tabel.
+- **Belum dibuat:** jenis tarif (promo, reguler, fleksibel), titik naik dan turun bus, jumlah porsi sarapan, kelas Sleeper, dan penimpaan aturan penumpang per operator. Semuanya P1 ke bawah dan bisa ditambah lewat migrasi baru tanpa mengubah tabel yang ada.
+- **Tidak ada di database:** pemakaian token model dan skenario evaluasi (ada di `packages/evals`).
 
 ## Hal yang tidak bisa dijaga Prisma
 
 Aturan berikut dicek di kode (`packages/core` atau validasi Zod), atau lewat migrasi SQL kalau tim mau:
 
-- `salePrice < price`, `stock >= 0`, `qty > 0`, `balance >= 0`, dan `rating` antara 1–5.
-- Produk hanya boleh berada di kategori paling bawah. Ini dicek oleh tes validasi data.
-- Voucher dengan `slot = seller` wajib punya `shopId`.
+- `seatsLeft`, `roomsLeft`, `quotaLeft`, dan `balance` tidak boleh negatif. Pengurangannya memakai update bersyarat (lihat bawah), jadi nilai tidak pernah turun di bawah nol.
+- `quantity > 0`, `star` 1–5, `score` ulasan 1–10, `weekdays` berisi 1–7.
+- `arriveAt > departAt`, `checkOut > checkIn`, dan simpul asal tidak sama dengan simpul tujuan.
+- Kolom rujukan `plan_items` diisi sesuai `type`: `tripId` dan `fareClass` untuk `transport`, `rateId`, `checkIn`, dan `checkOut` untuk `hotel`, `ticketId` dan `visitDate` untuk `attraction`.
+- Bentuk JSON `attractions.openHours`: kunci hari `"1"`–`"7"`, nilai `{open, close}` atau `null`.
 
 ## Rumus yang memakai tabel ini
 
-- **Ongkir:** berat ditagih = nilai terbesar antara total berat asli dan (P × L × T) / 6000, dibulatkan ke atas per kg, minimal 1 kg, lalu dikali `pricePerKg`.
-- **Diskon palsu:** harga promo dibandingkan dengan harga terendah di `price_history` selama 30 hari.
+Hitungan backend (tipe penumpang, harga, jumlah kamar, ketersediaan efektif, durasi, aturan kelayakan, rating terkoreksi, skor bundle) ada di bagian "Data yang dihitung backend" di [DATA.md](./DATA.md). Semuanya hidup di `packages/core`; route dan tool tidak punya rumus sendiri.
 
-## Pembayaran
+## Penahanan dan pembayaran
 
-**Sebelum transaksi, cek PIN.** Tolak kalau `pinLockedUntil` masih berlaku. Cek PIN dengan bcrypt. Kalau salah, naikkan `pinFailedCount` (dan isi `pinLockedUntil` setelah 3 kali) di luar transaksi pembayaran, supaya hitungannya tidak ikut dibatalkan.
+**Penahanan** (`POST /api/plans/:planId/hold`), satu `prisma.$transaction`. Kalau satu langkah gagal, semuanya dibatalkan:
 
-**Lalu satu `prisma.$transaction`.** Kalau satu langkah gagal, semuanya dibatalkan:
+1. Tandai `approvals` jenis `plan` sebagai `used` dengan update bersyarat: milik user ini, `status = approved`, belum kedaluwarsa. Kalau tidak ada baris yang berubah, berhenti dengan `APPROVAL_INVALID` atau `APPROVAL_EXPIRED`. Pastikan hash `payload` cocok dengan isi rencana sekarang.
+2. Pastikan penumpang lengkap dan tipenya cocok dengan `plans.adults`, `childAges`, `infants`.
+3. Cocokkan harga sekarang dengan yang disetujui. Kalau beda, batalkan dengan `PRICE_CHANGED`.
+4. Kurangi stok setiap item dengan update bersyarat, misalnya `update trip_fares set seatsLeft = seatsLeft - n where tripId = ? and fareClass = ? and seatsLeft >= n`. Hotel mengurangi `rate_nights` untuk semua malam, wisata mengurangi `ticket_days`. Kalau ada yang tidak berubah, batalkan dengan `NOT_AVAILABLE` beserta pengganti dari hasil pencarian.
+5. Isi `plan_items.lockedSubtotal`, set `plans.heldUntil` ke jam server + 15 menit, dan ubah `plans.status` menjadi `held`.
 
-1. Tandai `approvals` jenis `payment` sebagai `used` dengan update bersyarat: milik user ini, `status = pending`, belum kedaluwarsa. Kalau tidak ada baris yang berubah, berhenti. Langkah ini yang mencegah pembayaran ganda. Pastikan hash payload-nya cocok.
-2. Cocokkan harga sekarang dengan yang disetujui. Kalau beda, batalkan dengan `PRICE_CHANGED`.
-3. Kurangi `profiles.balance` dengan syarat saldonya cukup.
-4. Kurangi stok: `update listings set stock = stock - qty where id = ? and stock >= qty`. Kalau tidak ada baris yang berubah, stok habis dan pembayaran dibatalkan.
-5. Buat `orders` dan `order_items`, lalu hapus barang yang dibayar dari `cart_items`.
-6. Tandai `checkouts` sebagai `paid`.
+Tahanan yang lewat dilepas tanpa cron: fungsi `releaseExpiredHolds()` dipanggil di awal pencarian, penahanan, dan pembayaran. Fungsi itu mengembalikan stok dan mengubah rencana menjadi `expired`.
 
-`idempotencyKey` yang unik di `checkouts` mencegah checkout ganda.
+**Pembayaran** (`POST /api/payments/confirm`). **Sebelum transaksi, cek PIN.** Tolak kalau `pinLockedUntil` masih berlaku. Cek PIN dengan bcrypt. Kalau salah, naikkan `pinFailedCount` (dan isi `pinLockedUntil` setelah 3 kali) di luar transaksi pembayaran, supaya hitungannya tidak ikut dibatalkan. Kalau `idempotencyKey` sudah ada di `bookings`, kembalikan pesanan yang sama tanpa memotong saldo lagi.
+
+**Lalu satu `prisma.$transaction`:**
+
+1. Tandai `approvals` jenis `payment` sebagai `used` dengan update bersyarat: milik user ini, `status = pending`, belum kedaluwarsa. Langkah ini yang mencegah pembayaran ganda. Pastikan hash payload-nya cocok.
+2. Pastikan rencana berstatus `held` dan `heldUntil` belum lewat (`HOLD_EXPIRED`). Cocokkan jumlah yang disetujui dengan jumlah `lockedSubtotal` ditambah biaya layanan; kalau beda, batalkan dengan `PRICE_CHANGED`.
+3. Kurangi `profiles.balance` dengan syarat saldonya cukup (`INSUFFICIENT_BALANCE`).
+4. Buat `bookings` dan satu `booking_items` per item rencana, lengkap dengan kode pemesanan, `qrData`, dan instruksi.
+5. Ubah `plans.status` menjadi `paid`.
+
+Stok tidak berubah di langkah ini karena sudah dikurangi saat penahanan. `idempotencyKey` yang unik di `bookings` mencegah pesanan ganda.
 
 ## Yang sengaja tidak dibuat
 
-Dibanding rancangan teknis, tabel atau fitur berikut dibuang karena tidak dibutuhkan untuk demo:
-
 | Dibuang | Gantinya |
 | --- | --- |
-| `product_variants` | Satu listing = satu produk di satu toko. Varian warna atau ukuran dibuat sebagai produk terpisah kalau memang perlu |
-| `offers` | Harga dan stok langsung di `listings` |
-| `brands`, `product_images` | Kolom `brand` dan `imageUrl` di `products` |
-| `creators`, `user_vouchers` | Semua voucher aktif berlaku untuk semua akun demo, tanpa klaim |
-| `addresses`, `wallets` | Satu alamat, saldo, dan PIN langsung di `profiles` |
-| `wallet_transactions` | Riwayat bayar dibaca dari `checkouts` |
-| `shop_courier_services` | Semua toko melayani semua kurir |
-| `order_events` | Riwayat pengiriman disimulasikan dari `createdAt` dan `etdDate` |
-| `uploaded_files` | Foto atau PDF daftar belanja dikirim langsung bersama pesan ke agen, tanpa disimpan |
+| Tabel pembayaran terpisah | `bookings` memuat jumlah, kunci idempotensi, dan waktu bayar |
+| Pembatalan, refund, reschedule (P2) | Aturannya tampil dari `fares` dan `rates`, tetapi tidak ada alur pembatalan |
+| DP dan tagihan pelunasan (P2) | Hanya bayar penuh |
+| Sewa mobil dan antar-jemput (P2) | Belum ada |
+| Tabel sesi pemakaian model | Tidak dibutuhkan untuk penilaian |
+| Foto atau berkas unggahan | Gambar berupa ilustrasi buatan skrip, alamatnya disimpan sebagai teks |
 
 Kalau salah satunya nanti benar-benar dibutuhkan, tabelnya bisa ditambahkan lewat migrasi baru tanpa mengubah tabel yang sudah ada.

@@ -13,12 +13,15 @@
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
     "test": "vitest run",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests",
+    "check": "npm test && npm run typecheck && npm run lint -w web",
+    "map": "tsx scripts/map.ts",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "npm run db:generate -w @buywaee/db",
     "db:migrate": "npm run db:migrate -w @buywaee/db",
     "agent:chat": "npm run chat -w @buywaee/agent",
-    "postinstall": "npm run db:generate"
+    "postinstall": "npm run db:generate",
+    "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

@@ -1,6 +1,6 @@
-# START — Panduan Setup Awal BUYWAEE
+# START — Panduan Setup Awal TRAVELWAEEE
 
-Langkah ringkas untuk menyalakan proyek BUYWAEE pertama kali di laptop lokal.
+Langkah ringkas untuk menyalakan proyek TRAVELWAEEE pertama kali di laptop lokal.
 
 ## 1. Prasyarat
 
@@ -18,7 +18,7 @@ cd SOFTWAEEE
 npm install
 ```
 
-> `npm install` otomatis menjalankan `prisma generate` (`postinstall`), jadi client database langsung siap.
+> `npm install` otomatis membuat client database (`postinstall`) dan mengaktifkan cek sebelum commit (`prepare`).
 
 ## 3. Siapkan File `.env`
 
@@ -61,7 +61,8 @@ npm run db:migrate
 ```
 
 - `npm run db:up` menyalakan Postgres 17 lokal di `localhost:5433`.
-- `npm run db:migrate` membuat tabel di database lokal.
+- `npm run db:migrate` membuat tabel di database lokal (login dan 28 tabel aplikasi).
+- Database demo memakai Neon, bukan Docker. Cara mengisinya ada di komentar `.env.example` dan [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 8.
 
 ## 5. Jalankan Aplikasi
 
@@ -71,20 +72,23 @@ npm run dev
 
 Buka di browser:
 - Aplikasi web: `http://localhost:3000`
-- Cek health API: `http://localhost:3000/api/health` (harus mengembalikan `{"status":"ok"}`)
+- Cek health API: `http://localhost:3000/api/health` (harus mengembalikan `{"status":"success","message":"Aplikasi berjalan","data":{"database":"ok"}}`)
 
 ## 6. Perintah Verifikasi & Harian
 
 | Perintah | Kegunaan |
 |---|---|
-| `npm run typecheck` | Cek tipe TypeScript di semua paket |
+| `npm run check` | Test, cek tipe, dan lint sekaligus. Otomatis jalan setiap `git commit` |
+| `npm run map` | Perbarui [Docs/MAP.md](./Docs/MAP.md) setelah menambah atau menghapus file dan fungsi |
 | `npm test` | Jalankan tes Vitest (tidak memakai kuota Gemini) |
+| `npm run typecheck` | Cek tipe TypeScript di semua paket |
 | `npm run lint -w web` | Cek lint aplikasi web |
 | `npm run build` | Uji build produksi `apps/web` |
 | `npm run agent:chat` | Uji chat agen Gemini di terminal (memakai kuota API) |
 
 ## Sebelum Mulai Coding
 
-1. Baca [AGENTS.md](./AGENTS.md) untuk aturan batas folder tiap peran (`Frontend`, `Backend 1`, `Backend 2`, `LLM`) dan aturan Git.
-2. Lihat [SPEC.md](./SPEC.md) (fitur & prioritas) dan [ARCHITECTURE.md](./ARCHITECTURE.md) (struktur kode & alur sistem).
-3. Kerjakan fitur di branch baru per fitur (misalnya `fe/halaman-katalog`, `be1/api-katalog`, `llm/tools-pencarian`), lalu ajukan pull request ke `main`.
+1. Baca [AGENTS.md](./AGENTS.md) untuk batas folder tiap peran (`Frontend`, `Backend 1`, `Backend 2`, `LLM`) dan [RULE.md](./RULE.md) untuk aturan kode dan Git.
+2. Lihat [Docs/PRD.md](./Docs/PRD.md) (fitur & cakupan), [SPEC.md](./SPEC.md) (skenario demo & kriteria selesai), dan [ARCHITECTURE.md](./ARCHITECTURE.md) (struktur kode & alur sistem).
+3. Cek [Docs/MAP.md](./Docs/MAP.md) supaya tidak membuat ulang yang sudah ada, dan [tests/README.md](./tests/README.md) untuk format test.
+4. Kerjakan fitur di branch baru per fitur (misalnya `fe/halaman-cari-hotel`, `be1/api-rencana`, `llm/tools-pencarian`), lalu ajukan pull request ke `main`.

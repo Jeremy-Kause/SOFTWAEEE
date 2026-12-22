@@ -1,2 +1,3 @@
-// Logika murni (skor, ongkir, voucher, optimasi). Tidak bergantung pada paket lain.
+// Logika murni (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran).
+// Tidak bergantung pada paket lain. Daftar modulnya ada di ARCHITECTURE.md bagian 2.
 export {};

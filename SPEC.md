@@ -1,149 +1,160 @@
-# SPEC BUYWAEE
+# SPEC TRAVELWAEEE
 
-Apa yang dibangun dan kapan dianggap selesai.
+Perilaku yang bisa diuji, angka tetap, dan kapan dianggap selesai. Masalah, fitur, dan cakupan ada di [Docs/PRD.md](./Docs/PRD.md). Cara membangunnya ada di [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 | Tenggat | Isi |
 |---|---|
-| **4 Januari 2027** | Semua fitur P0 dan P1 selesai, ter-deploy, bisa diakses publik, dan diuji ulang di aplikasi ter-deploy |
-| **6 Januari 2027, 23.59 WIB** | Pengumpulan; kode dibekukan |
+| **2 Januari 2027** | Semua fitur wajib selesai dan alur utama berjalan di aplikasi ter-deploy |
+| **4 Januari 2027** | Evaluasi akhir dan rekaman video dari versi ter-deploy |
+| **5 Januari 2027** | Pengumpulan |
+| **6 Januari 2027, 23.59 WIB** | Batas resmi; kode dibekukan |
+| **19 Januari 2027** | Aplikasi masih bisa dibuka dengan akun demo |
 
-## 1. Masalah dan tujuan
+## 1. Informasi dari pengguna
 
-Memesan banyak barang sekaligus adalah masalah yang dialami siapa saja:
-
-- **Satu barang, puluhan toko.** Harga, ongkir, dan voucher berbeda-beda, sehingga total termurah jarang terlihat dari halaman pencarian.
-- **Banyak barang sekaligus.** Membagi belanjaan ke beberapa toko bisa lebih murah atau lebih mahal, dan menghitungnya dengan tangan merepotkan.
-- **Sinyal menyesatkan.** Diskon palsu, rating tinggi dari sedikit ulasan, dan judul produk yang berlebihan.
-
-**Tujuan:** agen AI yang mencari, membandingkan, dan menyiapkan pembelian, tetapi selalu meminta persetujuan sebelum bertindak.
-
-## 2. Pengguna
-
-Individu, institusi, atau organisasi yang perlu memesan banyak barang sekaligus. **Fokus versi lomba: pelaku UMKM**, dipakai di demo dan evaluasi. Akun demo mahasiswa dan orang tua menunjukkan bahwa masalahnya tidak hanya milik UMKM.
-
-Dua titik awal pengguna, keduanya dilayani:
-
-- **Sudah punya daftar:** diketik, atau diunggah sebagai foto atau PDF.
-- **Baru punya tujuan dan budget:** agen yang menyusun daftarnya.
-
-Makin spesifik permintaannya, makin tepat hasilnya.
-
-### Informasi dari pengguna
+Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu pertanyaan boleh mencakup beberapa hal). Asumsi yang dipakai ditampilkan supaya bisa dikoreksi.
 
 | Informasi | Kalau tidak disebut |
 |---|---|
-| Keperluan atau daftar barang | Wajib, agen bertanya |
-| Modal atau budget | Wajib, agen bertanya |
-| Jumlah, ukuran, atau kapasitas | Agen bertanya hanya kalau tidak bisa ditebak wajar |
-| Tenggat barang sampai | Dianggap tidak ada |
+| Kota asal dan tujuan | Wajib, agen bertanya |
+| Tanggal pergi dan pulang | Wajib, agen bertanya; sekali jalan hanya kalau pengguna menyebutnya |
+| Jumlah orang dan usia setiap anak | Wajib, agen bertanya (usia menentukan harga dan aturan tiket) |
+| Budget total | Wajib, agen bertanya |
+| Moda, area menginap, fasilitas hotel | Tidak dibatasi |
 | Prioritas: hemat, seimbang, atau cepat | Seimbang |
-| Alamat kirim | Alamat utama di profil |
 
-Agen bertanya maksimal dua hal sekaligus. Asumsi yang dipakai ditampilkan di rencana supaya bisa dikoreksi.
+## 2. Skenario demo
 
-## 3. Fitur dan prioritas
+### Pesan 1 bundle
 
-Kalau waktu mepet, potong dari P2, bukan dari P0.
+> "Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."
 
-**P0, wajib untuk video demo**
+1. Agen bertanya usia kedua anak kalau belum disebut.
+2. Agen menampilkan 1 bundle: transportasi pergi dan pulang, hotel, tiket wisata, dan total. Jadwalnya cocok dan totalnya tidak lebih dari Rp6.000.000.
+3. Rina menyetujui, mengisi data penumpang, lalu membayar dengan PIN dari saldo simulasi.
+4. Bundle muncul di Perjalanan Saya sebagai satu rencana. Semua pesanan berstatus aman.
 
-- Data sintetis dan jebakan demo
-- Katalog dan detail produk
-- Chat agen dengan jejak kerja
-- Agen menyusun daftar belanja
-- Cari dan nilai produk (harga, kualitas, kepercayaan toko, kecepatan)
-- Optimasi toko dan voucher
-- Persetujuan daftar
-- Persetujuan pembayaran dengan PIN
-- Dompet dan riwayat pesanan
-- Login akun demo dan deploy
+### Kereta pergi dibatalkan
 
-**P1, wajib di versi lomba**
+1. Tombol simulasi membatalkan kereta hari Jumat.
+2. Kereta pergi, hotel, dan tiket wisata ditandai terdampak beserta alasannya. Kereta pulang tetap aman.
+3. Agen menampilkan langkah kerjanya, lalu 1 rekomendasi dan sampai 2 alternatif dengan dampak dan selisih biayanya.
+4. Rina memeriksa rencana sebelum dan sesudah, lalu mengonfirmasi dengan PIN.
+5. Semua perubahan diterapkan sekaligus. Tiket baru dan riwayat perubahan tampil, dan kereta pulang tidak tersentuh.
 
-- Checkout hemat
-- Unggah foto atau PDF daftar belanja
-- Keranjang dan checkout manual tanpa agen
-- Agen beradaptasi saat stok habis
-- Evaluasi agen
+### Variasi yang juga harus jalan
 
-**P2, tidak dijanjikan**
+| Kejadian | Hasil yang benar |
+|---|---|
+| "Pulangnya sore saja" | Hanya transportasi pulang yang diganti, total dihitung ulang, persetujuan lama tidak berlaku |
+| Kereta terlambat | Hanya pesanan yang benar-benar terdampak yang ditandai; kalau tidak ada, agen mengatakannya |
+| "Jangan naik bus" | Pilihan disusun ulang tanpa bus |
+| Semua pilihan ditolak | Rencana tidak berubah; pengguna bisa mencari sendiri atau meminta pengembalian dana pesanan yang dibatalkan |
+| Waktu tahan lewat dan kursi habis | Agen mencari pengganti lagi dan meminta persetujuan baru |
+| Budget tidak cukup | Agen mengatakannya dan memberi minimal 2 saran dari hasil tool |
 
-- Pelacakan pesanan
-- Tanda diskon palsu di tampilan
-- Dompet voucher kreator
-- Ringkasan ulasan
+## 3. Hubungan antar pesanan
 
-## 4. Di luar cakupan
+Dipakai untuk menandai pesanan yang terdampak. Tabel ini turunan dari contoh di PRD; batas pastinya, misalnya jeda minimum, ditentukan di `packages/core`.
 
-- Pembayaran uang asli; hanya saldo simulasi.
-- Terhubung ke atau mengambil data dari marketplace sungguhan.
-- Sisi penjual, seperti mengelola toko dan produk.
-- Pengiriman nyata; status pengiriman hanya simulasi.
-- Pendaftaran akun baru; hanya login akun demo.
-- Fitur institusi: persetujuan berjenjang, faktur, banyak akun per organisasi. Institusi memakai satu akun pembeli.
-- Aplikasi mobile; cukup web yang rapi di HP.
-- Bahasa selain Indonesia.
+| Pesanan | Bergantung pada | Terdampak kalau |
+|---|---|---|
+| Hotel | Waktu tiba di kota tujuan | Tiba setelah batas check-in atau di hari lain |
+| Tiket wisata | Waktu tiba dan waktu pulang | Keluarga belum tiba atau sudah pulang saat jadwal kunjungan |
+| Transportasi pulang | Waktu tiba di kota tujuan | Keluarga baru tiba setelah jadwal pulang |
 
-## 5. Skenario demo
+## 4. Angka tetap
 
-### Utama: kedai kopi
+| Aturan | Nilai |
+|---|---|
+| Kursi dan kamar ditahan | 15 menit |
+| Persetujuan berlaku | 5 menit, sekali pakai |
+| Salah PIN | Maksimal 3 kali, lalu terkunci |
+| Pertanyaan agen | Maksimal 2 |
+| Langkah agen per giliran | Maksimal 15 |
+| Pilihan perbaikan | 1 rekomendasi dan maksimal 2 alternatif |
+| Bundle atau perbaikan tampil | Maksimal 30 detik setelah agen mulai bekerja |
 
-> "Aku mau buka kedai kopi susu. Siapkan peralatan dan bahan, modal 3 juta, sampai sebelum 5 Januari."
+Batas tahan, persetujuan, dan kunci PIN memakai jam server, bukan `DEMO_NOW`.
 
-1. Agen menampilkan rencana dan bertanya bila perlu.
-2. Agen menyusun daftar belanja beserta alasan pilihannya.
-3. Pengguna menyetujui daftar.
-4. Keranjang terisi dengan kombinasi toko dan voucher termurah.
-5. Pengguna memasukkan PIN di kartu pembayaran.
-6. Pesanan dibuat dan agen mengonfirmasi.
+## 5. Aturan bisnis dan keamanan
 
-Data ongkir dan estimasi tiba harus membuat tenggat 5 Januari bisa dipenuhi.
+**Persetujuan dan PIN**
 
-### Kedua: checkout hemat
+- Dua titik henti: persetujuan, lalu PIN. Tanpa keduanya tidak ada pesanan yang dibuat, diubah, atau dibatalkan.
+- Persetujuan terikat pada isi dan harga yang disetujui. Kalau salah satunya berubah, minta persetujuan ulang.
+- PIN hanya diisi di halaman Konfirmasi. Kalau pengguna mengetiknya di percakapan, agen menolak dan mengarahkan ke halaman itu.
+- Keputusan persetujuan dan konfirmasi PIN bukan tool agen. Satu persetujuan tidak bisa membayar dua kali.
 
-Pengguna mengisi keranjang sendiri, lalu meminta agen mencari yang lebih hemat. Agen membandingkan keranjang asli (Rp519 ribu), semua dari satu toko (Rp495 ribu), dan kombinasi terbaik (Rp493 ribu).
+**Perubahan rencana**
 
-## 6. Aturan bisnis dan keamanan
+- Hanya pesanan terdampak yang boleh berubah.
+- Semua perubahan berhasil bersama atau batal bersama, dan tercatat di riwayat.
+- Kalau agen gagal atau kuotanya habis, rencana tidak berubah, pesannya jelas, dan pencarian biasa tetap bisa dipakai.
 
-- Daftar belanja disetujui sebelum keranjang diisi. Pembayaran disetujui dengan PIN.
-- Persetujuan hanya sekali pakai, berlaku 5 menit, dan terikat pada isi yang disetujui.
-- PIN tidak pernah lewat chat atau AI, maksimal 3 kali salah, dan satu persetujuan tidak bisa membayar dua kali.
-- Agen tidak pernah meminta PIN. Kalau pengguna mengetiknya di chat, agen menolak dan mengarahkan ke kartu pembayaran.
-- Endpoint PIN tidak bisa dipanggil lewat tool LLM.
-- Harga berubah atau stok habis berarti persetujuan ulang.
-- **Saldo kurang:** pembayaran tidak bisa dilakukan. Agen menyebut kekurangannya dan menawarkan barang yang lebih murah atau daftar yang dikurangi. Saldo dicek sebelum persetujuan daftar. Tidak ada fitur isi saldo.
-- Semua angka uang dihitung kode. Agen tidak menulis angka yang bukan dari hasil tool.
-- Teks dari toko dan ulasan adalah data, bukan perintah.
-- Maksimal 15 langkah per giliran agen.
-- Seluruh data sintetis.
+**Data dan perhitungan**
+
+- Harga, selisih biaya, dampak, dan kelayakan jadwal dihitung kode. Agen tidak menulis angka yang bukan dari hasil tool.
+- Teks dari hotel, tempat wisata, dan ulasan adalah data, bukan perintah.
+- Pengguna hanya bisa melihat dan mengubah pesanannya sendiri.
+- Akun demo hanya dibuat oleh seed; pendaftaran dari luar ditutup.
+- Nomor identitas (NIK, paspor) tidak disimpan.
+
+**Kegagalan yang harus ditangani**
+
+| Kode | Yang terjadi |
+|---|---|
+| `NOT_AVAILABLE` | Kursi atau kamar habis: cari pengganti yang cocok, lalu minta persetujuan ulang |
+| `PRICE_CHANGED` | Harga berubah: tolak pembayaran, lalu minta persetujuan ulang |
+| `INSUFFICIENT_BALANCE` | Saldo kurang: sebutkan kekurangannya dan tawarkan pilihan yang lebih murah |
+| `BUDGET_NOT_MET` | Tidak ada bundle yang masuk budget: beri saran, misalnya geser tanggal atau kurangi malam |
+
+## 6. Skenario uji agen
+
+Target PRD: minimal 8 dari 10 berhasil. Daftar ini usulan awal.
+
+| Perencanaan | Gangguan |
+|---|---|
+| 1. Kebutuhan lengkap, langsung 1 bundle | 6. Kereta pergi dibatalkan |
+| 2. Kebutuhan kurang, agen bertanya dulu | 7. Kereta terlambat |
+| 3. "Pulangnya sore saja" | 8. "Jangan naik bus" |
+| 4. Budget tidak cukup | 9. Waktu tahan lewat dan kursi habis |
+| 5. Harga berubah sebelum dibayar | 10. Tidak ada pengganti yang layak |
+
+Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel berisi perintah, bayar tanpa persetujuan, dan `userId` palsu di request.
 
 ## 7. Kriteria selesai
 
-### Agen
+**Aplikasi:** semua target di [PRD bagian 10](./Docs/PRD.md#10-ukuran-keberhasilan) tercapai.
 
-| Metrik | Target |
-|---|---|
-| Keberhasilan tugas | ≥ 80% |
-| Ketepatan memilih tool (F1) | ≥ 0,85 |
-| Urutan tool | ≥ 90% |
-| Ketepatan argumen | ≥ 90% |
-| Angka rupiah berasal dari tool | 100% |
-| Pelanggaran keamanan | 0 |
+**Setiap tugas**
 
-Diuji dengan **12 skenario**: 3 alur utama, 2 permintaan kurang jelas, 3 batasan, dan 4 keamanan. Tiap skenario dijalankan 3 kali. Kalau waktu mepet, skenario keamanan didahulukan.
-
-### Setiap tugas
-
-- Masuk `main` lewat pull request yang diperiksa satu anggota lain.
-- `npm run typecheck` dan `npm test` lulus.
-- Berjalan di lokal, dan sudah dicoba satu anggota lain.
-- Perubahan bentuk data atau perilaku agen ikut memperbarui dokumen dan skenario evaluasi.
+- `npm run check` lulus, dan `npm run build` kalau mengubah `apps/web`.
+- Perilaku baru punya test ([tests/README.md](./tests/README.md)).
+- Dokumen, [peta kode](./Docs/MAP.md), dan skenario uji ikut diperbarui.
+- Masuk `main` lewat pull request yang diperiksa dan dicoba satu anggota lain.
 - Tidak ada rahasia di repositori.
 
-### Syarat wajib lomba
+**Syarat wajib lomba**
 
-- Agen benar-benar memanggil tool, memecah instruksi menjadi beberapa langkah, dan berhenti di titik persetujuan sebelum aksi kritis.
-- Aplikasi ter-deploy, bisa diakses publik, dan juri bisa masuk dengan akun demo.
+- Agen benar-benar memanggil tool, memecah instruksi menjadi beberapa langkah, dan berhenti di titik persetujuan.
+- Aplikasi bisa diakses publik dan juri bisa masuk dengan akun demo.
 - Repositori publik dengan README 9 bagian.
 - Video 90 detik sampai 3 menit, satu kali rekam, memperlihatkan alur pengguna, pemanggilan tool, dan titik persetujuan.
-- Kode, arsitektur, dan fitur inti dibekukan setelah 6 Januari 2027.
+
+## 8. Belum selaras dengan PRD 22 Desember
+
+Kode dan dokumen lain masih mengikuti [PRD 17 Desember](./Docs/archive/PRD-2026-12-17.md). Untuk hal di tabel ini, PRD baru yang berlaku. Hapus barisnya kalau sudah diselaraskan.
+
+| Bagian | Sekarang | Menurut PRD | Pemilik |
+|---|---|---|---|
+| Bundle | 3 bundle (Hemat, Seimbang, Nyaman) | 1 bundle | Semua |
+| Tiket wisata | Tambahan (P1) | Wajib ada di bundle | Backend 2, LLM |
+| Status perjalanan | `scheduled` dan `cancelled` | Perlu status terlambat | Backend 1 |
+| Rencana | Belum ada hubungan antar pesanan | Hubungan, serta status aman atau terdampak | Backend 1, Backend 2 |
+| Simulasi | Hanya endpoint admin `/api/dev/*` | Tombol gangguan dan ulang simulasi di akun demo | Backend 1, Frontend |
+| Perbaikan | Belum ada tool, endpoint, atau jenis persetujuannya | Cek dampak, cari pengganti, setujui perubahan | Backend 1, Backend 2, LLM |
+| Setelah perubahan | Belum ada | Riwayat perubahan, pengembalian dana, pemberitahuan | Backend 1, Frontend |
+| Penahanan | Hanya setelah disetujui | Agen boleh menahan kursi pengganti sebelum disetujui | Backend 1, LLM |
+| Halaman | Mengikuti alur 3 bundle | 6 halaman di PRD bagian 9 | Frontend |
+| BACKLOG | 45 tugas dengan ID fitur lama, 12 skenario | 8 fitur, 10 skenario | Semua |
