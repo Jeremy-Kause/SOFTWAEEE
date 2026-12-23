@@ -1,200 +1,183 @@
-# Product Backlog — TRAVELWAEEE (Tim SOFTWAEEE)
+# Backlog TRAVELWAEEE (Tim SOFTWAEEE)
 
-> Backlog ini belum disesuaikan dengan [PRD 22 Desember](./PRD.md). ID fitur (B1–B14, A1–A9) dan alur 3 bundle berasal dari PRD 17 Desember; bedanya ada di [SPEC.md](../SPEC.md) bagian 8.
+Rencana kerja 23 Desember 2026 sampai 4 Januari 2027, mengikuti [PRD 22 Desember](./PRD.md). Rincian tiap tugas ada di issue-nya; status terbaru ada di [project board](https://github.com/users/Jeremy-Kause/projects/4).
 
-Disusun dari dokumen proyek:
-- PRD dan SPEC 17 Desember (sudah dihapus dari repo, ada di riwayat git)
-- [ARCHITECTURE.md](../ARCHITECTURE.md)
-- [API.md](./API.md)
-- [ERD.md](./ERD.md)
-- [DATA.md](./DATA.md)
+**Target tim: semua pekerjaan selesai 4 Januari 2027.** Tanggal 5 dan 6 Januari (batas resmi 23.59 WIB) hanya cadangan.
 
-**Repositori:** [Jeremy-Kause/SOFTWAEEE](https://github.com/Jeremy-Kause/SOFTWAEEE)  
-**GitHub Project Board:** [TRAVELWAEEE — Product Backlog (#4)](https://github.com/users/Jeremy-Kause/projects/4)  
-**Issues & Milestones:** [Issues](https://github.com/Jeremy-Kause/SOFTWAEEE/issues) · [Milestones](https://github.com/Jeremy-Kause/SOFTWAEEE/milestones)  
-**Rentang waktu efektif:** 17 Desember 2026 – 6 Januari 2027 pukul 23.59 WIB (7 tonggak)  
-**Tenggat keras:** 2 Januari 2027, semua P0 berjalan dari permintaan sampai e-tiket di aplikasi ter-deploy. Submit 5 Januari; batas resmi 6 Januari 2027 pukul 23.59 WIB.
+## Keadaan 23 Desember
 
-> Issue GitHub sudah dibuat untuk tugas di bawah. Issue lama #1–#49 (`M1-01` sampai `M4-07`) milik backlog BUYWAEE sudah ditutup.
+Yang sudah ada: kerangka monorepo, skema database dan seed, login di sisi server, kontrak 20 endpoint, klien Gemini dengan satu tool contoh, dan CI.
 
----
+Yang belum ada: 19 dari 20 endpoint, semua modul `core`, 8 tool agen, 6 halaman, dan deploy. Jadi hampir semua fitur dibangun dalam 11 hari, dan urutannya menentukan.
 
-## Ringkasan
+**Jalur yang tidak boleh terlambat** adalah satu alur penuh yang diminta PRD bagian 8:
 
-45 tugas: 39 P0 (wajib sebelum 2 Januari), 6 P1 (fitur tambahan, dikerjakan setelah P0 lulus; dipotong lebih dulu kalau waktu mepet). P2 tidak dijadwalkan: B12 bayar DP, B13 refund dan reschedule, B14 sewa mobil dan antar-jemput.
+```mermaid
+flowchart LR
+    A[Kontrak disetujui<br/>24 Des] --> B[Pencarian<br/>26 Des]
+    B --> C[Susun 1 bundle<br/>28 Des]
+    C --> D[Bayar dengan PIN<br/>29 Des]
+    D --> E[Gangguan dan pilihan<br/>30 Des]
+    E --> F[Setujui perbaikan<br/>31 Des]
+    F --> G[Uji 5 kali di deploy<br/>2 Jan]
+    G --> H[Video dan dokumen<br/>4 Jan]
+```
 
-**Sudah ada sebelum backlog ini:** monorepo, `.env.example`, Postgres lokal, login Better Auth, `/api/health`, klien Gemini dengan satu tool contoh, skema Prisma (28 tabel aplikasi dan 4 tabel login) beserta migrasi `20261217120000_travel_schema` yang belum dijalankan di database nyata (T1-02), dan kontrak API beserta skema Zod masukan 19 tool.
+## Tim
 
-### Tim dan penanggung jawab
+| Peran | Nama | Akun GitHub | Tugas | Tanggung jawab |
+|---|---|---|---|---|
+| Frontend | Arya Putra Pratama (Chen) | `chenn19I` | 10 | Semua halaman dan video |
+| Backend 1 | Delvin Laurens | `DelvinLaurens` | 10 | Endpoint, rencana, pembayaran, demo, deploy, README |
+| Backend 2 | Felix Benedicctus Setiawan | `CrowZF01` | 9 | Data, pencarian, bundle, penjaga, perbaikan, poster |
+| LLM | Jeremy Zadrimman Kause | `Jeremy-Kause` | 10 | Agen, prompt, evaluasi, naskah, proposal |
 
-Setiap tugas punya satu penanggung jawab (tugas yang melibatkan semua orang ditandai Semua). Penanggung jawab menjadi *assignee* issue; yang membantu disebut di kolom Dibantu dan di isi issue.
+Dua tugas lain dikerjakan bersama: [T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) dan [T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95). Totalnya 41 tugas.
 
-| Peran | Nama | Akun GitHub | Penanggung jawab | P0 | P1 | Membantu |
-| --- | --- | --- | --- | --- | --- | --- |
-| Frontend | Arya Putra Pratama | `chenn19I` | 13 | 11 | 2 | 2 |
-| Backend 1 | Delvin Laurens | `DelvinLaurens` | 13 | 12 | 1 | 4 |
-| Backend 2 | Felix Benedicctus Setiawan | `CrowZF01` | 12 | 10 | 2 | 7 |
-| LLM | Jeremy Zadrimman Kause | `Jeremy-Kause` | 13 | 12 | 1 | 2 |
+## Tonggak
 
-### Milestone (7 tonggak, dari PRD)
+| Tonggak | Hasil yang harus bisa ditunjukkan |
+|---|---|
+| [T1 (26 Des): Fondasi dan pencarian](https://github.com/Jeremy-Kause/SOFTWAEEE/milestone/5) | Aplikasi terbuka di URL publik, akun demo bisa masuk, pencarian menjawab dari database, dan 8 tool agen lulus test dengan model tiruan. |
+| [T2 (29 Des): Pesan 1 bundle sampai lunas](https://github.com/Jeremy-Kause/SOFTWAEEE/milestone/6) | Rina menulis satu kalimat, menerima 1 bundle yang masuk budget, lalu membayar dengan PIN. |
+| [T3 (31 Des): Gangguan dan perbaikan](https://github.com/Jeremy-Kause/SOFTWAEEE/milestone/7) | Kereta dibatalkan, pesanan terdampak ditandai, agen menyusun perbaikan, dan rencana berubah setelah disetujui dengan PIN. |
+| [T4 (2 Jan): Semua fitur wajib di aplikasi ter-deploy](https://github.com/Jeremy-Kause/SOFTWAEEE/milestone/8) | Delapan fitur PRD jalan di URL publik, dan alur utama berhasil 5 kali berturut-turut. |
+| [T5 (4 Jan): Evaluasi akhir, video, dan dokumen lomba](https://github.com/Jeremy-Kause/SOFTWAEEE/milestone/9) | Evaluasi akhir, video, proposal, poster, dan README selesai; semua siap dikumpulkan. |
 
-| Milestone | Tenggat | Fokus |
-| --- | --- | --- |
-| **T1 (18 Des): Fondasi dan deploy pertama** | 18 Des 2026 | Repositori, setup, skema database di Neon dan lokal, deploy pertama (/api/health), wireframe layar P0. |
-| **T2 (22 Des): Data sintetis dan pencarian** | 22 Des 2026 | Data sintetis terisi, pencarian transportasi dan hotel berjalan di API dan halaman, loop agen dengan FakeLLM. |
-| **T3 (26 Des): Agen menghasilkan 3 bundle** | 26 Des 2026 | Aturan kelayakan, penyusun 3 bundle, rencana perjalanan, stream agen, halaman Asisten, 12 skenario evaluasi. |
-| **T4 (30 Des): Persetujuan, penahanan, pembayaran PIN** | 30 Des 2026 | Persetujuan bundle, penahanan 15 menit, pembayaran PIN, pesanan dan e-tiket, kartu persetujuan dan pembayaran. |
-| **T5 (2 Jan): Flow utama sampai e-tiket di server deploy** | 2 Jan 2027 | Semua P0 berjalan di server deploy, runner evaluasi, uji responsif, waktu 3 bundle di bawah 30 detik. |
-| **T6 (4 Jan): Evaluasi akhir dan video** | 4 Jan 2027 | Fitur P1 bila P0 lulus, naskah dan rekaman video, uji manual 8 kasus, evaluasi akhir di server deploy. |
-| **T7 (5-6 Jan): Pengumpulan** | 6 Jan 2027 | Poster, proposal, README, cek silang, code freeze, submit 5 Januari. Batas resmi 6 Januari 23.59 WIB. |
+## Jadwal per orang
 
-### Konvensi Label
-- **Peran:** `role:FE`, `role:BE1`, `role:BE2`, `role:LLM`, `role:all`
-- **Prioritas:** `priority:P0` (wajib sebelum 2 Januari), `priority:P1` (fitur tambahan setelah P0 lulus)
-- **Tipe:** `type:setup`, `type:feature`, `type:handoff`, `type:testing-eval`, `type:deliverable`
+Tanggal adalah batas selesai (sudah masuk `main`), bukan tanggal mulai. Tidak ada batas selesai pada 25 Desember dan 1 Januari.
 
-### Kolom GitHub Project
-- **Status:** `Backlog`, `Todo`, `In Progress`, `In Review`, `Done`
-- **Custom Fields:** `Role`, `Priority`, `Week` (Minggu 1–4 menurut tanggal target), `Target Date`, `Handoff`
+| Tanggal | Chen (Frontend) | Delvin (Backend 1) | Felix (Backend 2) | Jeremy (LLM) |
+|---|---|---|---|---|
+| Kam, 24 Des | [T1-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/53) Wireframe 6 halaman dan sistem desain | [T1-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) Deploy pertama ke Vercel dan Neon<br/>[T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) Sepakati kontrak API dan ERD bersama tim | [T1-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) core: harga penumpang dan pencarian transportasi | – |
+| Sab, 26 Des | [T1-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/60) Layout, halaman Masuk, dan saldo | [T1-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/57) Endpoint akun dan pencarian (2–6) | [T1-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/59) core: pencarian hotel dan tempat wisata | [T1-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/62) Kerangka agen: 8 tool, batas 15 langkah, dan contoh stream |
+| Min, 27 Des | – | – | [T2-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/63) core: aturan jadwal cocok | [T2-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/67) Percakapan agen: POST /api/chat dan riwayatnya (17–18) |
+| Sen, 28 Des | [T2-09](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/70) Halaman Buat Rencana | [T2-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/66) core dan endpoint rencana (7–11) | [T2-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/64) core: susun 1 bundle termurah yang masuk budget | – |
+| Sel, 29 Des | [T2-10](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/77) Halaman Konfirmasi: data penumpang dan PIN | [T2-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/74) Bayar bundle dengan PIN (endpoint 12) | [T2-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/65) core: saran saat budget tidak cukup<br/>[T3-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/98) core: tandai pesanan terdampak | [T2-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/68) Agen menyusun dan mengubah bundle<br/>[T2-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/69) Tulis 10 skenario uji agen dan kunci jawabannya |
+| Rab, 30 Des | [T3-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/78) Halaman Perjalanan Saya | [T3-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/99) Simulasi gangguan dan ulang demo (19–20) | [T3-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/75) core: susun pilihan perbaikan | – |
+| Kam, 31 Des | [T3-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/101) Halaman Perbaikan<br/>[T3-09](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/102) Konfirmasi perubahan: sebelum dan sesudah | [T3-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/72) Endpoint pilihan perbaikan dan persetujuannya (13–14)<br/>[T3-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/100) Tolak pilihan dan pengembalian dana (15–16) | – | [T3-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/76) Agen menyusun dan menjelaskan perbaikan |
+| Sab, 2 Jan | [T4-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/61) Halaman Cari dan Pesan<br/>[T4-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/81) Rapikan tampilan: memuat, kosong, dan gagal<br/>[T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) Uji alur utama 5 kali berturut-turut di aplikasi ter-deploy | [T4-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/79) Deploy stabil untuk demo dan penjurian<br/>[T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) Uji alur utama 5 kali berturut-turut di aplikasi ter-deploy | [T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) Uji alur utama 5 kali berturut-turut di aplikasi ter-deploy | [T4-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/82) Jalankan evaluasi agen dan perbaiki prompt<br/>[T4-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/83) Bundle dan perbaikan tampil maksimal 30 detik<br/>[T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) Uji alur utama 5 kali berturut-turut di aplikasi ter-deploy |
+| Min, 3 Jan | – | [T5-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/94) README 9 bagian | [T5-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/103) Uji 5 orang: cara manual dan TRAVELWAEEE | [T5-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/89) Naskah video demo<br/>[T5-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/90) Evaluasi akhir di aplikasi ter-deploy |
+| Sen, 4 Jan | [T5-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/91) Latihan dan rekam video demo<br/>[T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) Cek silang akhir, bekukan kode, dan siapkan pengumpulan | [T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) Cek silang akhir, bekukan kode, dan siapkan pengumpulan | [T5-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/92) Poster digital<br/>[T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) Cek silang akhir, bekukan kode, dan siapkan pengumpulan | [T5-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/93) Proposal teknis<br/>[T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) Cek silang akhir, bekukan kode, dan siapkan pengumpulan |
 
----
+## Serah terima
 
-## Peta Titik Koordinasi (Handoff)
+Kalau salah satunya terlambat, kabari hari itu juga. Penerimanya lanjut dengan data tiruan yang bentuknya mengikuti `packages/contracts`.
 
-| # | Target | Dari | Ke | Serah Terima | Item Backlog |
-| --- | --- | --- | --- | --- | --- |
-| H1 | 18 Des | BE1 | Semua | URL deploy pertama dan akses Neon | [`T1-01` (#51)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) |
-| H2 | 18 Des | BE1 | BE2, LLM, FE | Skema final dan migrasi (Docs/ERD.md) | [`T1-02` (#52)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) |
-| H3 | 21 Des | BE2 | FE, LLM, BE1 | Data sintetis P0 di packages/db/data/generated/ | [`T2-02` (#55)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/55) |
-| H4 | 22 Des | BE2 | LLM | Daftar fungsi core beserta masukan dan hasil (dasar tool) | [`T2-05` (#58)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) |
-| H5 | 23 Des | LLM | FE | Format stream agen dan contoh rekaman | [`T3-05` (#67)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/67) |
-| H6 | 26 Des | BE2 | LLM | Kunci jawaban 12 skenario evaluasi | [`T3-07` (#69)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/69) |
-| H7 | 28 Des | BE1 | FE, LLM | Kontrak persetujuan dan pembayaran dengan contoh JSON | [`T4-01` (#72)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/72) |
-| H8 | 1 Jan | BE1 | Semua | URL deploy dan akun demo yang stabil | [`T5-01` (#79)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/79) |
-| H9 | 3 Jan | LLM | FE | Naskah video final | [`T6-06` (#89)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/89) |
+| # | Tanggal | Dari | Untuk | Yang diserahkan | Tugas |
+|---|---|---|---|---|---|
+| H1 | 24 Des | Delvin (BE1) | Semua | URL deploy dan akses Neon | [T1-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) |
+| H2 | 24 Des | Delvin (BE1) | Semua | Kontrak API dan aturan jadwal yang disetujui | [T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) |
+| H3 | 24 Des | Felix (BE2) | BE1, LLM | Fungsi pencarian transportasi dan harga | [T1-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) |
+| H4 | 26 Des | Jeremy (LLM) | FE | Contoh rekaman stream percakapan | [T1-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/62) |
+| H5 | 28 Des | Felix (BE2) | BE1, LLM | Fungsi penyusun bundle | [T2-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/64) |
+| H6 | 28 Des | Delvin (BE1) | FE, LLM | Endpoint dan fungsi rencana | [T2-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/66) |
+| H7 | 30 Des | Felix (BE2) | BE1, LLM | Fungsi penyusun perbaikan | [T3-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/75) |
+| H8 | 2 Jan | Delvin (BE1) | Semua | URL deploy dan akun demo yang stabil | [T4-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/79) |
+| H9 | 3 Jan | Jeremy (LLM) | FE | Naskah video final | [T5-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/89) |
 
----
+## Tugas
 
-## T1 (18 Des): Fondasi dan deploy pertama
+### T1 (26 Des): Fondasi dan pencarian
 
-Repositori, setup, skema database di Neon dan lokal, deploy pertama (/api/health), wireframe layar P0.
+| Tugas | Judul | Penanggung jawab | Dibantu | Target | Menunggu |
+|---|---|---|---|---|---|
+| [T1-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) | Deploy pertama ke Vercel dan Neon | Delvin (BE1) | – | 24 Des | – |
+| [T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) | Sepakati kontrak API dan ERD bersama tim | Delvin (BE1) | Chen, Felix, Jeremy | 24 Des | – |
+| [T1-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/57) | Endpoint akun dan pencarian (2–6) | Delvin (BE1) | – | 26 Des | T1-02, T1-05, T1-06 |
+| [T1-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/53) | Wireframe 6 halaman dan sistem desain | Chen (FE) | – | 24 Des | – |
+| [T1-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) | core: harga penumpang dan pencarian transportasi | Felix (BE2) | – | 24 Des | – |
+| [T1-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/59) | core: pencarian hotel dan tempat wisata | Felix (BE2) | – | 26 Des | T1-05 |
+| [T1-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/60) | Layout, halaman Masuk, dan saldo | Chen (FE) | – | 26 Des | T1-04, T1-03 |
+| [T1-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/62) | Kerangka agen: 8 tool, batas 15 langkah, dan contoh stream | Jeremy (LLM) | – | 26 Des | T1-02, T1-05 |
 
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T1-01` (#51)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/51) | Deploy pertama ke Vercel dan Neon, /api/health berjalan di URL publik | Delvin (BE1) | - | P0 | setup, handoff | 2026-12-18 | - |
-| [`T1-02` (#52)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52) | Terapkan migrasi travel_schema di Neon dan Postgres lokal, lalu review skema bersama | Delvin (BE1) | - | P0 | setup, handoff | 2026-12-18 | - |
-| [`T1-03` (#53)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/53) | Wireframe layar P0 dan sistem desain Tailwind dan shadcn/ui | Arya (Frontend) | - | P0 | setup | 2026-12-18 | B1, B2, B3, B6, B8, B9, B10, A1, A2 |
+### T2 (29 Des): Pesan 1 bundle sampai lunas
 
----
+| Tugas | Judul | Penanggung jawab | Dibantu | Target | Menunggu |
+|---|---|---|---|---|---|
+| [T2-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/63) | core: aturan jadwal cocok | Felix (BE2) | – | 27 Des | T1-02, T1-06 |
+| [T2-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/64) | core: susun 1 bundle termurah yang masuk budget | Felix (BE2) | – | 28 Des | T2-01 |
+| [T2-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/65) | core: saran saat budget tidak cukup | Felix (BE2) | – | 29 Des | T2-02 |
+| [T2-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/66) | core dan endpoint rencana (7–11) | Delvin (BE1) | – | 28 Des | T1-03, T2-01, T2-02 |
+| [T2-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/74) | Bayar bundle dengan PIN (endpoint 12) | Delvin (BE1) | – | 29 Des | T2-04 |
+| [T2-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/67) | Percakapan agen: POST /api/chat dan riwayatnya (17–18) | Jeremy (LLM) | Delvin | 27 Des | T1-08 |
+| [T2-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/68) | Agen menyusun dan mengubah bundle | Jeremy (LLM) | – | 29 Des | T2-02, T2-04, T2-06 |
+| [T2-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/69) | Tulis 10 skenario uji agen dan kunci jawabannya | Jeremy (LLM) | Felix | 29 Des | T1-06 |
+| [T2-09](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/70) | Halaman Buat Rencana | Chen (FE) | – | 28 Des | T1-07, T1-08, T2-06 |
+| [T2-10](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/77) | Halaman Konfirmasi: data penumpang dan PIN | Chen (FE) | – | 29 Des | T2-05, T2-09 |
 
-## T2 (22 Des): Data sintetis dan pencarian
+### T3 (31 Des): Gangguan dan perbaikan
 
-Data sintetis terisi, pencarian transportasi dan hotel berjalan di API dan halaman, loop agen dengan FakeLLM.
+| Tugas | Judul | Penanggung jawab | Dibantu | Target | Menunggu |
+|---|---|---|---|---|---|
+| [T3-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/98) | core: tandai pesanan terdampak | Felix (BE2) | – | 29 Des | T1-02 |
+| [T3-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/75) | core: susun pilihan perbaikan | Felix (BE2) | – | 30 Des | T2-01, T3-01 |
+| [T3-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/99) | Simulasi gangguan dan ulang demo (19–20) | Delvin (BE1) | – | 30 Des | T2-04, T3-01 |
+| [T3-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/72) | Endpoint pilihan perbaikan dan persetujuannya (13–14) | Delvin (BE1) | – | 31 Des | T2-05, T3-02 |
+| [T3-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/100) | Tolak pilihan dan pengembalian dana (15–16) | Delvin (BE1) | – | 31 Des | T2-05, T3-03 |
+| [T3-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/76) | Agen menyusun dan menjelaskan perbaikan | Jeremy (LLM) | – | 31 Des | T2-07, T3-02 |
+| [T3-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/78) | Halaman Perjalanan Saya | Chen (FE) | – | 30 Des | T2-04, T2-09, T3-03 |
+| [T3-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/101) | Halaman Perbaikan | Chen (FE) | – | 31 Des | T3-04, T3-05, T3-06, T3-07 |
+| [T3-09](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/102) | Konfirmasi perubahan: sebelum dan sesudah | Chen (FE) | – | 31 Des | T2-10, T3-04, T3-05 |
 
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T2-01` (#54)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/54) | Kumpulkan acuan harga dan data lokasi secara manual | Felix (BE2) | - | P0 | setup | 2026-12-20 | B2, B3 |
-| [`T2-02` (#55)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/55) | Generator data sintetis P0 dengan seed tetap dan tes validasi data | Felix (BE2) | - | P0 | feature, handoff | 2026-12-21 | B2, B3, B4 |
-| [`T2-03` (#56)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/56) | Seed akun demo dan traveler tersimpan, serta login Better Auth | Delvin (BE1) | - | P0 | feature | 2026-12-21 | B1, B7 |
-| [`T2-04` (#57)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/57) | Endpoint lokasi, area, pencarian dan detail transportasi, pencarian dan detail hotel | Delvin (BE1) | - | P0 | feature | 2026-12-22 | B2, B3, B4 |
-| [`T2-05` (#58)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/58) | core: lokasi, pencarian transportasi (langsung dan 1 transit), dan harga penumpang + tes Vitest | Felix (BE2) | - | P0 | feature, testing-eval, handoff | 2026-12-22 | B2, B4 |
-| [`T2-06` (#59)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/59) | core: pencarian hotel, jumlah kamar, dan rating terkoreksi + tes Vitest | Felix (BE2) | - | P0 | feature, testing-eval | 2026-12-22 | B3, B4 |
-| [`T2-07` (#60)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/60) | Layout utama, navigasi, halaman login, dan akun (saldo di header) | Arya (Frontend) | - | P0 | feature | 2026-12-21 | B1 |
-| [`T2-08` (#61)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/61) | Halaman cari dan detail transportasi serta cari dan detail hotel | Arya (Frontend) | - | P0 | feature | 2026-12-22 | B2, B3, B4 |
-| [`T2-09` (#62)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/62) | Registry tool, loop agen dengan FakeLLM, guard, dan tes lapis 1–3 | Jeremy (LLM) | - | P0 | feature, testing-eval | 2026-12-22 | A6, A9 |
+### T4 (2 Jan): Semua fitur wajib di aplikasi ter-deploy
 
----
+| Tugas | Judul | Penanggung jawab | Dibantu | Target | Menunggu |
+|---|---|---|---|---|---|
+| [T4-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/79) | Deploy stabil untuk demo dan penjurian | Delvin (BE1) | – | 2 Jan | T1-01, T3-03, T3-04, T3-05 |
+| [T4-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/61) | Halaman Cari dan Pesan | Chen (FE) | Felix | 2 Jan | T1-03, T2-04, T2-10, T3-04 |
+| [T4-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/81) | Rapikan tampilan: memuat, kosong, dan gagal | Chen (FE) | – | 2 Jan | T3-08, T3-09 |
+| [T4-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/82) | Jalankan evaluasi agen dan perbaiki prompt | Jeremy (LLM) | Felix | 2 Jan | T2-08, T3-06 |
+| [T4-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/83) | Bundle dan perbaikan tampil maksimal 30 detik | Jeremy (LLM) | Felix | 2 Jan | T4-01, T3-06 |
+| [T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) | Uji alur utama 5 kali berturut-turut di aplikasi ter-deploy | Semua | – | 2 Jan | T4-01, T4-02, T4-03 |
 
-## T3 (26 Des): Agen menghasilkan 3 bundle
+### T5 (4 Jan): Evaluasi akhir, video, dan dokumen lomba
 
-Aturan kelayakan, penyusun 3 bundle, rencana perjalanan, stream agen, halaman Asisten, 12 skenario evaluasi.
+| Tugas | Judul | Penanggung jawab | Dibantu | Target | Menunggu |
+|---|---|---|---|---|---|
+| [T5-01](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/89) | Naskah video demo | Jeremy (LLM) | – | 3 Jan | T4-06 |
+| [T5-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/90) | Evaluasi akhir di aplikasi ter-deploy | Jeremy (LLM) | Delvin, Felix | 3 Jan | T4-04, T4-05, T4-06 |
+| [T5-03](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/103) | Uji 5 orang: cara manual dan TRAVELWAEEE | Felix (BE2) | Chen | 3 Jan | T4-06 |
+| [T5-04](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/94) | README 9 bagian | Delvin (BE1) | Chen, Felix, Jeremy | 3 Jan | T4-06 |
+| [T5-05](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/91) | Latihan dan rekam video demo | Chen (FE) | Jeremy | 4 Jan | T5-01 |
+| [T5-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/93) | Proposal teknis | Jeremy (LLM) | Delvin, Felix, Chen | 4 Jan | T5-02, T5-03 |
+| [T5-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/92) | Poster digital (P1) | Felix (BE2) | Chen, Jeremy | 4 Jan | T1-04, T5-02 |
+| [T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) | Cek silang akhir, bekukan kode, dan siapkan pengumpulan | Semua | – | 4 Jan | T5-02, T5-04, T5-05, T5-06, T5-07 |
 
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T3-01` (#63)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/63) | core: aturan kelayakan jadwal dan catatan jadwal + tes otomatis | Felix (BE2) | - | P0 | feature, testing-eval | 2026-12-24 | A2 |
-| [`T3-02` (#64)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/64) | core: skor dan penyusun 3 bundle (Hemat, Seimbang, Nyaman) | Felix (BE2) | - | P0 | feature, testing-eval | 2026-12-24 | A2 |
-| [`T3-03` (#65)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/65) | core: variasi perjalanan, budget tidak cukup, dan ganti satu komponen | Felix (BE2) | - | P0 | feature, testing-eval | 2026-12-26 | A3, A4, A5 |
-| [`T3-04` (#66)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/66) | core dan endpoint ringkasan perjalanan, rencana perjalanan, dan penumpang | Delvin (BE1) | - | P0 | feature | 2026-12-25 | B6, B7, A1, A2, A3 |
-| [`T3-05` (#67)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/67) | Sesi agen dan stream pesan serta penyimpanan agent_messages | Jeremy (LLM) | Delvin (BE1) | P0 | feature, handoff | 2026-12-23 | A9 |
-| [`T3-06` (#68)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/68) | Tool baca dan tulis draf, system prompt v1, asisten perencana, dan 3 bundle dari percakapan | Jeremy (LLM) | - | P0 | feature | 2026-12-26 | A1, A2, A9 |
-| [`T3-07` (#69)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/69) | Tulis 12 skenario evaluasi dan kunci jawabannya | Jeremy (LLM) | Felix (BE2) | P0 | testing-eval, handoff | 2026-12-26 | A1–A7 |
-| [`T3-08` (#70)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/70) | Halaman Asisten: chat, jejak kerja, panel ringkasan perjalanan, dan 3 kartu bundle | Arya (Frontend) | - | P0 | feature | 2026-12-26 | A1, A2, A9 |
-| [`T3-09` (#71)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/71) | Rencana perjalanan manual: tambah item, penumpang, total, dan catatan jadwal | Arya (Frontend) | - | P0 | feature | 2026-12-26 | B6, B7 |
+## Yang harus diputuskan tim
 
----
+Dibahas di [T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52), paling lambat 24 Desember.
 
-## T4 (30 Des): Persetujuan, penahanan, pembayaran PIN
+1. **Demo tidak menghasilkan kereta.** Aturan 12 di ERD.md memilih kombinasi termurah. Dengan data seed, permintaan Rina menjadi bus pulang-pergi (Rp4.300.000), padahal PRD dan SPEC memakai kereta (Rp4.700.000) yang lalu dibatalkan. Usulan: tambahkan "naik kereta" di kalimat Rina, jadi aturannya tidak perlu diubah.
+2. **Batas "jadwal cocok" belum tertulis.** ERD.md belum menyebut jeda dari tiba ke wisata, atau dari check-out ke transportasi pulang. Penyusun bundle dan penolakan jadwal bentrok membutuhkannya.
 
-Persetujuan bundle, penahanan 15 menit, pembayaran PIN, pesanan dan e-tiket, kartu persetujuan dan pembayaran.
+## Risiko
 
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T4-01` (#72)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/72) | Endpoint persetujuan bundle (token sekali pakai, 5 menit, terikat isi) | Delvin (BE1) | - | P0 | feature, handoff | 2026-12-28 | A6 |
-| [`T4-02` (#73)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/73) | Penahanan: cek ulang, kurangi stok bersyarat, tahan 15 menit, dan pelepasan tahanan | Delvin (BE1) | - | P0 | feature, testing-eval | 2026-12-29 | B8 |
-| [`T4-03` (#74)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/74) | Pembayaran dengan PIN, dompet, pesanan, dan e-tiket | Delvin (BE1) | - | P0 | feature, testing-eval | 2026-12-30 | B9, B10 |
-| [`T4-04` (#75)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/75) | Pengganti saat kursi atau kamar habis dan endpoint skenario demo | Felix (BE2) | Delvin (BE1) | P0 | feature | 2026-12-29 | A7 |
-| [`T4-05` (#76)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/76) | Tool persetujuan dan aksi, pause dan resume, serta penolakan PIN di chat | Jeremy (LLM) | - | P0 | feature, testing-eval | 2026-12-30 | A3, A6, A7 |
-| [`T4-06` (#77)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/77) | Kartu persetujuan bundle, penahanan 15 menit, dan kartu pembayaran dengan PIN | Arya (Frontend) | - | P0 | feature | 2026-12-30 | A6, B8, B9 |
-| [`T4-07` (#78)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/78) | Pesanan dan e-tiket, halaman akun, dan sambungan Asisten ke agen sungguhan | Arya (Frontend) | - | P0 | feature | 2026-12-30 | B1, B10 |
+| Risiko | Tindakan |
+|---|---|
+| Frontend mengerjakan 4 halaman pada 28–31 Desember | Komponen `Plan` dan percakapan dipakai ulang di semua halaman. Kalau tertinggal per 30 Desember, Felix membantu halaman Cari dan Pesan lebih awal |
+| Kuota gratis Gemini habis saat evaluasi | Test memakai model tiruan, tiap anggota memakai project sendiri, dan demo punya API key cadangan |
+| Masalah baru terlihat setelah deploy | Deploy dilakukan sejak 24 Desember, dan setiap merge langsung dicoba di URL publik |
+| Dokumen lomba menumpuk 3–4 Januari | Kerangka proposal selesai 31 Desember; poster dikerjakan Felix, bukan Frontend |
 
----
+**Kalau per 31 Desember alur utama belum utuh,** kerjakan alur utama dulu dengan urutan pengorbanan ini: poster disederhanakan, alternatif perbaikan cukup 1, lalu data demo cukup rute Jakarta–Yogyakarta. Delapan fitur PRD, titik persetujuan, dan PIN tidak dikorbankan.
 
-## T5 (2 Jan): Flow utama sampai e-tiket di server deploy
+## Tidak dijadwalkan
 
-Semua P0 berjalan di server deploy, runner evaluasi, uji responsif, waktu 3 bundle di bawah 30 detik.
+Tiga hal "kalau sempat" di PRD bagian 8 (beberapa bundle sekaligus, gangguan dari hotel, saran wisata pengganti) tidak punya issue. Buat issue baru hanya setelah [T4-06](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) lulus.
 
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T5-01` (#79)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/79) | Deploy stabil: migrasi dan seed di Neon, akun demo, dan mode demo | Delvin (BE1) | - | P0 | setup, handoff | 2027-01-01 | B1 |
-| [`T5-02` (#80)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/80) | Uji flow utama di server deploy, lalu pesan yang sama tanpa AI | Semua | - | P0 | testing-eval | 2027-01-02 | B1–B10, A1–A9 |
-| [`T5-03` (#81)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/81) | State memuat, kosong, dan error di semua layar, uji responsif, dan usability | Arya (Frontend) | - | P0 | testing-eval | 2027-01-02 | - |
-| [`T5-04` (#82)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/82) | Runner evaluasi (npm run eval) dan putaran evaluasi v1 sampai v3 | Jeremy (LLM) | Felix (BE2) | P0 | testing-eval | 2027-01-01 | A1–A9 |
-| [`T5-05` (#83)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/83) | Ukur dan percepat waktu dari Cari sampai 3 bundle (≤ 30 detik) di server deploy | Jeremy (LLM) | Felix (BE2) | P0 | testing-eval | 2027-01-02 | A2 |
+## Cara memakai board
 
----
+- **Status:** `Backlog` (belum waktunya), `Todo` (boleh dimulai), `In Progress`, `In Review` (ada pull request), `Done`.
+- **Label:** `role:*`, `priority:P0` (wajib) dan `priority:P1` (disederhanakan lebih dulu kalau mepet), `type:*`, serta `bug` untuk temuan saat uji.
+- Tulis `Closes #<nomor>` di pull request supaya issue tertutup saat masuk `main`.
+- Rapat 15 menit setiap dua hari: apa yang selesai, berikutnya apa, dan apa yang menghambat.
+- Tugas dianggap selesai kalau memenuhi [SPEC.md](../SPEC.md) bagian 7.
 
-## T6 (4 Jan): Evaluasi akhir dan video
+## Perubahan dari backlog 17 Desember
 
-Fitur P1 bila P0 lulus, naskah dan rekaman video, uji manual 8 kasus, evaluasi akhir di server deploy.
-
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T6-01` (#84)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/84) | P1: data dan core tiket tempat wisata | Felix (BE2) | - | P1 | feature | 2027-01-03 | B5 |
-| [`T6-02` (#85)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/85) | P1: endpoint tempat wisata dan item tiket wisata di rencana | Delvin (BE1) | - | P1 | feature | 2027-01-03 | B5, B6 |
-| [`T6-03` (#86)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/86) | P1: halaman tiket wisata dan itinerary di Asisten | Arya (Frontend) | - | P1 | feature | 2027-01-03 | B5, A8 |
-| [`T6-04` (#87)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/87) | P1: tool wisata dan saran itinerary | Jeremy (LLM) | - | P1 | feature | 2027-01-03 | A8 |
-| [`T6-05` (#88)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/88) | P1: kapal laut (2–3 rute penyeberangan) | Felix (BE2) | - | P1 | feature | 2027-01-03 | B11 |
-| [`T6-06` (#89)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/89) | Naskah video demo final (90 detik sampai 3 menit, sekali ambil) | Jeremy (LLM) | - | P0 | deliverable, handoff | 2027-01-03 | - |
-| [`T6-07` (#90)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/90) | Uji manual 8 kasus wajib, evaluasi akhir di server deploy, dan reset data demo | Jeremy (LLM) | Delvin (BE1), Felix (BE2) | P0 | testing-eval | 2027-01-04 | A1–A9 |
-| [`T6-08` (#91)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/91) | Latihan 3 kali dan rekam video demo final dari aplikasi ter-deploy | Arya (Frontend) | - | P0 | deliverable | 2027-01-04 | - |
-
----
-
-## T7 (5-6 Jan): Pengumpulan
-
-Poster, proposal, README, cek silang, code freeze, submit 5 Januari. Batas resmi 6 Januari 23.59 WIB.
-
-| ID | Judul | Penanggung jawab | Dibantu | Prioritas | Tipe | Target | Fitur PRD |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [`T7-01` (#92)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/92) | Desain dan finalisasi poster digital lomba | Arya (Frontend) | Jeremy (LLM), Felix (BE2) | P1 | deliverable | 2027-01-05 | - |
-| [`T7-02` (#93)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/93) | Tulis dan finalisasi Proposal Teknis (PDF, sitasi IEEE) | Jeremy (LLM) | Delvin (BE1), Felix (BE2), Arya (Frontend) | P0 | deliverable | 2027-01-05 | - |
-| [`T7-03` (#94)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/94) | Tulis README 9 bagian di repositori publik dan uji langkah menjalankan | Delvin (BE1) | Semua | P0 | deliverable | 2027-01-05 | - |
-| [`T7-04` (#95)](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) | Cek silang akhir, code freeze, dan pengumpulan formulir lomba | Semua | - | P0 | deliverable | 2027-01-06 | - |
-
----
-
-## Definisi Selesai (Definition of Done)
-
-### Umum (Semua Tugas)
-- [ ] Kode masuk `main` lewat *pull request* yang direview minimal 1 anggota lain
-- [ ] `npm run typecheck` dan `npm test` lulus
-- [ ] Kalau mengubah `apps/web`: `npm run lint -w web` dan `npm run build` lulus
-- [ ] Berjalan di lokal; fitur P0 diuji ulang di aplikasi ter-*deploy* paling lambat 2 Januari
-- [ ] Sudah dicoba oleh 1 anggota lain
-- [ ] Perubahan bentuk data / perilaku agen ikut memperbarui dokumen (PRD, SPEC, ARCHITECTURE, API, SCHEMA, DATA) & skenario evaluasi
-- [ ] Tidak ada rahasia di repositori; 100% data sintetis
-
-### Tambahan per Peran
-- **Backend & Data:** Semua fungsi `core` penghitung harga dan jadwal punya tes Vitest (termasuk edge case: bayi, anak, transit lintas WIB dan WITA, kamar, kursi terakhir), endpoint sesuai `Docs/API.md` dan `packages/contracts`, `npm run db:seed` deterministik, endpoint persetujuan dan PIN idempoten, bukan tool LLM, dan stok dikurangi dengan update bersyarat.
-- **Frontend:** Data dari API sungguhan, state loading/empty/error lengkap, rapi di HP (~380px) & laptop, aksesibel lewat keyboard & berlabel, format rupiah dan zona waktu (WIB, WITA) konsisten, skenario Rina jalan tanpa bantuan developer.
-- **LLM:** Tes lapis 1–3 lulus di setiap commit, evaluasi akhir memenuhi target PRD dengan pelanggaran keamanan `0` dan angka di jawaban yang bukan dari tool `0`, nama model & versi prompt tercatat di README, 8 kasus manual lolos di server deploy.
+- 35 issue lama disesuaikan isinya dan tetap memakai nomor yang sama; 6 issue baru dibuat.
+- Selesai: [#54](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/54), [#55](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/55), [#56](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/56) (data dan seed sudah ada di kode).
+- Tidak dilanjutkan: [#71](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/71), [#73](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/73), [#84](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/84), [#85](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/85), [#86](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/86), [#87](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/87), [#88](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/88) (digabung ke tugas lain atau di luar PRD; alasannya di komentar masing-masing).
+- Issue #1–#49 milik ide lama dan sudah ditutup sebelumnya.
