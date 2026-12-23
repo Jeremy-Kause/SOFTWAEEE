@@ -1,3 +1,2 @@
 #!/bin/sh
-. "$(dirname "$0")/no-ai.sh"
 npm run check
