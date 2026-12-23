@@ -212,4 +212,4 @@ Produk berhasil kalau rencana bisa disusun dan dipulihkan lebih cepat daripada c
 
 - [SPEC.md](../SPEC.md): perilaku yang diuji, angka tetap, dan kriteria selesai.
 - [ARCHITECTURE.md](../ARCHITECTURE.md): cara membangunnya.
-- [PRD 17 Desember](./archive/PRD-2026-12-17.md): arsip. Pembagian tim, dokumen lomba, kriteria juri, dan isi system prompt masih dicatat di sana.
+- PRD 17 Desember: sudah dihapus dari repo, ada di riwayat git. Pembagian tim, dokumen lomba, kriteria juri, dan isi system prompt masih dicatat di sana.

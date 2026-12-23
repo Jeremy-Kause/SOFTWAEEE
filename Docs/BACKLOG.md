@@ -3,8 +3,7 @@
 > Backlog ini belum disesuaikan dengan [PRD 22 Desember](./PRD.md). ID fitur (B1–B14, A1–A9) dan alur 3 bundle berasal dari PRD 17 Desember; bedanya ada di [SPEC.md](../SPEC.md) bagian 8.
 
 Disusun dari dokumen proyek:
-- [PRD 17 Desember](./archive/PRD-2026-12-17.md)
-- [SPEC 17 Desember](./archive/SPEC-2026-12-17.md)
+- PRD dan SPEC 17 Desember (sudah dihapus dari repo, ada di riwayat git)
 - [ARCHITECTURE.md](../ARCHITECTURE.md)
 - [API.md](./API.md)
 - [ERD.md](./ERD.md)
