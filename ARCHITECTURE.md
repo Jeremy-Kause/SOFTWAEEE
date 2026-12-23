@@ -161,7 +161,7 @@ Wajib dipenuhi oleh `payments`:
 | Evaluasi | Database lokal terpisah, di-reset tiap skenario | Milik tiap anggota |
 | Demo | Neon Postgres, aplikasi di Vercel | Key baru khusus demo |
 
-- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `prisma migrate deploy`, lalu seed. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
+- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `prisma migrate deploy`, lalu `npm run db:seed`. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
 - Variabel: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `DEMO_MODE`, `DEMO_NOW`. File `.env` tidak pernah di-commit.
 - Kuota Gemini gratis dihitung per project Google. Tiap anggota memakai project sendiri, demo memakai project terpisah dengan satu cadangan yang ditukar manual di Vercel. Saat kuota habis, tampilkan pesan yang jelas.
 
@@ -181,13 +181,11 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada:** kerangka paket, `/api/health`, login Better Auth, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, test, CI, dan cek sebelum commit.
-
-**Masih versi lama, harus diganti:** skema Prisma (28 tabel, belum pernah dijalankan di Neon).
+**Sudah ada:** kerangka paket, `/api/health`, login Better Auth, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (belum dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
-1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2).
+1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
 2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend).
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
 4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.

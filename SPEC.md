@@ -144,8 +144,6 @@ Dokumen sudah mengikuti PRD 22 Desember, API.md, dan ERD.md. Kode di tabel ini m
 
 | Bagian | Sekarang | Seharusnya | Pemilik |
 |---|---|---|---|
-| Skema Prisma dan migrasi | 28 tabel aplikasi | 17 tabel di ERD.md | Backend 1 |
-| Komentar di `schema.prisma` dan `apps/web/lib/auth.ts` | Menunjuk `Docs/SCHEMA.md` yang sudah tidak ada | Menunjuk `Docs/ERD.md` | Backend 1 |
 | Komentar `packages/core/src/index.ts` | `core` tidak bergantung pada paket lain | ARCHITECTURE.md bagian 1 | Backend 1 |
 | `.env.example` | Memuat `ADMIN_SECRET` | Endpoint demo memakai login biasa | Backend 1 |
 | README | Alur 3 bundle | Alur 1 bundle yang dijaga | Semua |

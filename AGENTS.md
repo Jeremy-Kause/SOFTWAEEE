@@ -2,7 +2,7 @@
 
 Pintu masuk untuk asisten AI (Claude Code dan Antigravity) di repo TRAVELWAEEE.
 
-**Baca [RULE.md](./RULE.md) sebelum mengubah apa pun.** Yang paling penting: AI tidak melakukan commit, push, atau membuat pull request. Itu tugas pengguna.
+**Baca [RULE.md](./RULE.md) sebelum mengubah apa pun.** Yang paling penting: AI boleh commit lokal tanpa atribusi AI, tetapi tidak melakukan push atau membuat pull request. Itu tugas pengguna.
 
 TRAVELWAEEE menyusun 1 bundle liburan keluarga (transportasi, hotel, tiket wisata), lalu menjaganya sampai pulang. Kalau satu pesanan terganggu, agen menyiapkan perbaikan untuk disetujui keluarga.
 
@@ -65,4 +65,5 @@ Jalankan dari root repo.
 | `npm run build` | Build produksi |
 | `npm run db:up` | Nyalakan Postgres lokal (Docker harus jalan) |
 | `npm run db:migrate` | Migrasi database |
+| `npm run db:seed` | Isi database kosong dengan katalog sintetis dan akun demo |
 | `npm run agent:chat` | Coba agen di terminal (memakai kuota Gemini) |

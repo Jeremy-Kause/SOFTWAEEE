@@ -58,10 +58,12 @@ Pastikan **Docker Desktop sudah berjalan**, lalu jalankan dari root repo:
 ```bash
 npm run db:up
 npm run db:migrate
+npm run db:seed
 ```
 
 - `npm run db:up` menyalakan Postgres 17 lokal di `localhost:5433`.
-- `npm run db:migrate` membuat tabel di database lokal (login dan 28 tabel aplikasi).
+- `npm run db:migrate` membuat tabel di database lokal (login dan 17 tabel aplikasi).
+- `npm run db:seed` mengisi database kosong dengan katalog sintetis dan akun demo (daftarnya di [README.md](./README.md#akun-demo)).
 - Database demo memakai Neon, bukan Docker. Cara mengisinya ada di komentar `.env.example` dan [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 8.
 
 ## 5. Jalankan Aplikasi

@@ -49,6 +49,19 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 |---|---|---|
 | `index.ts` | – | Logika murni (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
 
+## packages/db/data
+
+| File | Isi | Kegunaan |
+|---|---|---|
+| `catalog.ts` | `FIRST_DATE`, `DAYS`, `cities`, `stations`, `routes`, `hotels`, `attractions` | Data induk katalog sintetis. Harga, operator, dan hotel fiktif; nama stasiun, bandara, |
+
+## packages/db/scripts
+
+| File | Isi | Kegunaan |
+|---|---|---|
+| `generate.ts` | `generateCatalog` | Kembangkan data induk menjadi baris katalog 90 hari. Tanpa angka acak, supaya hasilnya selalu sama. |
+| `seed.ts` | – | Isi database kosong dengan katalog sintetis dan akun demo. Jalankan: npm run db:seed |
+
 ## packages/db/src
 
 | File | Isi | Kegunaan |

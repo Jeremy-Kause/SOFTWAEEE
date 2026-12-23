@@ -6,6 +6,6 @@ export const auth = betterAuth({
   database: prismaAdapter(db, { provider: "postgresql" }),
   // Hanya akun demo yang dibuat seed (SPEC.md); pendaftaran dari luar ditutup.
   emailAndPassword: { enabled: true, disableSignUp: true },
-  // UUID supaya cocok dengan kolom userId di Docs/SCHEMA.md.
+  // UUID supaya cocok dengan kolom userId di skema (Docs/ERD.md).
   advanced: { database: { generateId: "uuid" } },
 });
