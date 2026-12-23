@@ -46,7 +46,7 @@ Test di `tests/<area>` mengikuti pemilik kode yang diuji. Untuk mengubah folder 
 5. **Tulis atau perbarui test** di `tests/`.
 6. **Perbarui peta** dengan `npm run map`, dan dokumen yang ikut berubah.
 7. **Cek** dengan `npm run check`. Kalau mengubah `apps/web`, jalankan juga `npm run build`.
-8. **Laporkan** apa yang berubah, perubahan di folder peran lain, dan apa yang belum dicek. Sarankan nama branch dan pesan commit, lalu serahkan commit ke pengguna.
+8. **Laporkan** apa yang berubah, perubahan di folder peran lain, dan apa yang belum dicek. Commit kalau `npm run check` lulus; push dan pull request diserahkan ke pengguna.
 
 ## Perintah
 

@@ -2,7 +2,7 @@
 
 Aturan yang wajib dipatuhi asisten AI di repo ini. Pintu masuk dan alur kerja ada di [AGENTS.md](./AGENTS.md).
 
-## 1. Git: commit dan push tugas pengguna
+## 1. Git: push dan pull request tugas pengguna
 
 - **AI boleh melakukan commit lokal**, setelah semua cek lulus. Commit tidak memakai baris `Co-Authored-By` atau atribusi AI lain, supaya AI tidak tercatat sebagai kontributor.
 - **AI tidak melakukan push atau membuat pull request.** Itu tetap tugas pengguna.

@@ -147,4 +147,3 @@ Dokumen sudah mengikuti PRD 22 Desember, API.md, dan ERD.md. Kode di tabel ini m
 | Komentar `packages/core/src/index.ts` | `core` tidak bergantung pada paket lain | ARCHITECTURE.md bagian 1 | Backend 1 |
 | `.env.example` | Memuat `ADMIN_SECRET` | Endpoint demo memakai login biasa | Backend 1 |
 | README | Alur 3 bundle | Alur 1 bundle yang dijaga | Semua |
-| [Docs/BACKLOG.md](./Docs/BACKLOG.md) | 45 tugas lama, 12 skenario | 8 fitur, 10 skenario | Semua |
