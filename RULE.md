@@ -20,7 +20,7 @@ Aturan yang wajib dipatuhi asisten AI di repo ini. Pintu masuk dan alur kerja ad
 | Web | Next.js 16 App Router, TypeScript | Pages Router, framework lain |
 | Tampilan | Tailwind CSS 4, shadcn/ui | Library komponen lain |
 | Validasi | Zod 4 | Joi, Yup |
-| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 | Supabase, ORM lain, Prisma 8 |
+| Database | Postgres di Neon, Prisma 7 | Supabase, ORM lain, Prisma 8 |
 | Login | Better Auth | NextAuth, Clerk, Supabase Auth |
 | Agen | AI SDK 7 dengan Gemini Flash (`GEMINI_MODEL`) | LangChain, model lain |
 | Test | Vitest | Jest |

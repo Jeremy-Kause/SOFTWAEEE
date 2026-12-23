@@ -7,7 +7,7 @@ Langkah ringkas untuk menyalakan proyek TRAVELWAEEE pertama kali di laptop lokal
 Pastikan sudah terpasang:
 - **Node.js `>= 22.12`** dan `npm` (cek dengan `node -v`)
 - **Git**
-- **Docker Desktop** (untuk menjalankan Postgres lokal)
+- **Akses ke project Neon tim** (minta connection string lewat jalur pribadi)
 - **API key Google AI Studio** untuk Gemini (tiap anggota pakai project sendiri)
 
 ## 2. Clone & Install Dependency
@@ -37,7 +37,7 @@ Buka `.env` lalu isi variabel yang wajib:
 
 | Variabel | Cara isi |
 |---|---|
-| `DATABASE_URL` & `DIRECT_URL` | Biarkan default (sudah mengarah ke Postgres Docker di port `5433`) |
+| `DATABASE_URL` & `DIRECT_URL` | Dari Neon (Connect > Connection string), branch `dev`. `DATABASE_URL` yang *pooled* (host berisi `-pooler`), `DIRECT_URL` sama tanpa `-pooler` |
 | `BETTER_AUTH_URL` | Biarkan `http://localhost:3000` |
 | `BETTER_AUTH_SECRET` | Generate string acak dengan perintah di bawah |
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
@@ -51,20 +51,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 > **Jangan pernah commit `.env`** (sudah otomatis diabaikan oleh `.gitignore`).
 
-## 4. Nyalakan Database & Migrasi
+## 4. Siapkan Database
 
-Pastikan **Docker Desktop sudah berjalan**, lalu jalankan dari root repo:
+Branch `dev` yang dibuat dari branch utama sudah berisi tabel dan data, jadi bagian ini bisa dilewati. Untuk database kosong, jalankan dari root repo:
 
 ```bash
-npm run db:up
 npm run db:migrate
 npm run db:seed
 ```
 
-- `npm run db:up` menyalakan Postgres 17 lokal di `localhost:5433`.
-- `npm run db:migrate` membuat tabel di database lokal (login dan 17 tabel aplikasi).
+- `npm run db:migrate` membuat tabel di database Neon (login dan 17 tabel aplikasi).
 - `npm run db:seed` mengisi database kosong dengan katalog sintetis dan akun demo (daftarnya di [README.md](./README.md#akun-demo)).
-- Database demo memakai Neon, bukan Docker. Cara mengisinya ada di komentar `.env.example` dan [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 8.
+- Lingkungan demo dan pengembangan dijelaskan di [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 9.
 
 ## 5. Jalankan Aplikasi
 

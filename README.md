@@ -112,7 +112,7 @@ Pengamanan di sisi server:
 | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, AI SDK UI |
 | Backend | Next.js Route Handlers, Zod |
-| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 |
+| Database | Postgres di Neon, Prisma 7 |
 | Autentikasi | Better Auth |
 | Agen AI | Gemini Flash via Google AI Studio, Vercel AI SDK (`ai`, `@ai-sdk/google`) |
 | Pengujian | Vitest (logika), Evalite (evaluasi agen) |
@@ -144,8 +144,7 @@ Arah dependensi hanya satu: `web` memakai semua paket, `agent` memakai `core`, `
 
 - Node.js 22.12 atau lebih baru dan npm
 - Git
-- Docker, untuk database lokal
-- Akun Neon (gratis), hanya untuk database demo
+- Akun Neon (gratis), untuk database
 - API key Google AI Studio untuk Gemini
 
 ## Environment variables
@@ -154,8 +153,8 @@ Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan commit `.env`.*
 
 | Variabel | Keterangan |
 | --- | --- |
-| `DATABASE_URL` | Alamat Postgres untuk aplikasi. Lokal: isian di `.env.example`; demo: koneksi *pooled* Neon (host berisi `-pooler`) |
-| `DIRECT_URL` | Alamat untuk migrasi. Demo: koneksi langsung Neon |
+| `DATABASE_URL` | Alamat Postgres untuk aplikasi. Koneksi *pooled* Neon (host berisi `-pooler`) |
+| `DIRECT_URL` | Alamat untuk migrasi: koneksi langsung Neon (tanpa `-pooler`) |
 | `BETTER_AUTH_SECRET` | String acak rahasia untuk sesi login |
 | `BETTER_AUTH_URL` | Alamat aplikasi, misalnya `http://localhost:3000` |
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
@@ -171,10 +170,9 @@ git clone <url-repo> travelwaeee
 cd travelwaeee
 npm install
 
-cp .env.example .env        # lalu isi BETTER_AUTH_SECRET dan GEMINI_*
+cp .env.example .env        # lalu isi DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET, GEMINI_*
 
-npm run db:up               # menyalakan Postgres lokal (Docker harus jalan)
-npm run db:migrate          # membuat tabel di database
+npm run db:migrate          # membuat tabel di database Neon
 npm run db:seed             # data sintetis dan akun demo (database harus masih kosong)
 npm run dev                 # buka http://localhost:3000
 ```

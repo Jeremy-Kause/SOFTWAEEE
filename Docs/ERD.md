@@ -2,7 +2,7 @@
 
 Susunan data untuk satu alur: susun 1 bundle, bayar, simpan sebagai rencana, jaga, lalu perbaiki saat ada gangguan. Endpoint yang memakai data ini ada di [API.md](./API.md).
 
-Database: Postgres di Neon (lokal lewat Docker), diakses dengan Prisma 7. Login: Better Auth.
+Database: Postgres di Neon, diakses dengan Prisma 7. Login: Better Auth.
 
 Ada 17 tabel aplikasi dalam 3 kelompok, ditambah 4 tabel yang dikelola Better Auth (`user`, `session`, `account`, `verification`):
 
