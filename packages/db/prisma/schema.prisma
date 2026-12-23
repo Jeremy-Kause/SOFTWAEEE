@@ -20,6 +20,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  profile       Profile?
 
   @@map("user")
 }
@@ -71,620 +72,365 @@ model Verification {
   @@map("verification")
 }
 
-// Rincian tabel, aturan, dan alasan rancangan ada di Docs/SCHEMA.md.
-// Nilai enum mengikuti kontrak API (Docs/API.md), jadi sebagian berbahasa Indonesia.
+// Rincian tabel, aturan data, dan alasan rancangan ada di Docs/ERD.md.
+// Uang berupa integer rupiah. Waktu disimpan UTC, ditampilkan dalam WIB.
 
-// ================= Lokasi (seed, tanpa CRUD) =================
+// ================= Katalog (seed, tanpa CRUD) =================
+
+enum TravelMode {
+  TRAIN
+  BUS
+  PLANE
+}
 
 model City {
-  id          String       @id // "cty_yogyakarta"
-  name        String
-  province    String
-  timezone    String // IANA: "Asia/Jakarta" (WIB), "Asia/Makassar" (WITA)
-  lat         Float
-  lng         Float
-  hubs        Hub[]
-  areas       Area[]
-  attractions Attraction[]
+  id               String       @id // "yogyakarta"
+  name             String
+  stations         Station[]
+  hotels           Hotel[]
+  attractions      Attraction[]
+  originPlans      Plan[]       @relation("PlanOrigin")
+  destinationPlans Plan[]       @relation("PlanDestination")
 
   @@map("cities")
 }
 
-enum HubType {
-  bandara
-  stasiun
-  terminal
-  pelabuhan
-}
-
-// Simpul transportasi: bandara, stasiun, terminal, pelabuhan.
-model Hub {
-  id              String     @id // "hub_yia"
-  code            String // "YIA", "YK"
-  name            String
-  type            HubType
-  cityId          String
-  lat             Float
-  lng             Float
-  minutesToCenter Int
-  city            City       @relation(fields: [cityId], references: [id])
-  departures      Schedule[] @relation("ScheduleOrigin")
-  arrivals        Schedule[] @relation("ScheduleDest")
+// Stasiun, bandara, atau terminal.
+model Station {
+  id         String      @id
+  cityId     String
+  name       String
+  type       TravelMode
+  city       City        @relation(fields: [cityId], references: [id])
+  departures Transport[] @relation("TransportOrigin")
+  arrivals   Transport[] @relation("TransportDestination")
 
   @@index([cityId])
-  @@map("hubs")
+  @@map("stations")
 }
 
-// Area menginap, misalnya Malioboro.
-model Area {
-  id          String       @id // "area_malioboro"
-  cityId      String
-  name        String
-  lat         Float
-  lng         Float
-  description String
-  tags        String[]     @default([])
-  city        City         @relation(fields: [cityId], references: [id])
-  hotels      Hotel[]
-  attractions Attraction[]
+// Satu keberangkatan pada satu tanggal, dengan satu kelas.
+model Transport {
+  id            String         @id // "trn-kn72-20270205"
+  mode          TravelMode
+  operator      String
+  code          String
+  class         String
+  originId      String
+  destinationId String
+  departAt      DateTime
+  arriveAt      DateTime
+  price         Int // per orang
+  seatsLeft     Int
+  origin        Station        @relation("TransportOrigin", fields: [originId], references: [id])
+  destination   Station        @relation("TransportDestination", fields: [destinationId], references: [id])
+  planItems     PlanItem[]
+  repairChanges RepairChange[]
 
-  @@index([cityId])
-  @@map("areas")
-}
-
-// ================= Transportasi (seed dan generator) =================
-
-enum TransportMode {
-  pesawat
-  kereta
-  bus
-  kapal
-}
-
-enum FareClass {
-  ekonomi
-  bisnis
-  eksekutif
-}
-
-model Operator {
-  id          String        @id // "op_garudaya", semua fiktif
-  name        String
-  mode        TransportMode
-  logoUrl     String
-  ratingAvg   Float?
-  ratingCount Int           @default(0)
-  schedules   Schedule[]
-
-  @@map("operators")
-}
-
-// Jadwal tetap yang berulang tiap minggu.
-model Schedule {
-  id              String   @id // "sch_ga204"
-  operatorId      String
-  number          String // "GY-204", "KA 72"
-  originHubId     String
-  destHubId       String
-  departTime      String // "06:10", waktu lokal simpul asal
-  durationMinutes Int
-  weekdays        Int[]    @default([]) // hari operasi, 1 = Senin sampai 7 = Minggu
-  vehicle         String?
-  facilities      String[] @default([])
-  operator        Operator @relation(fields: [operatorId], references: [id])
-  origin          Hub      @relation("ScheduleOrigin", fields: [originHubId], references: [id])
-  dest            Hub      @relation("ScheduleDest", fields: [destHubId], references: [id])
-  fares           Fare[]
-  trips           Trip[]
-
-  @@index([originHubId, destHubId])
-  @@map("schedules")
-}
-
-// Tarif tetap per kelas. Harga dan kursi per tanggal ada di TripFare.
-model Fare {
-  scheduleId       String
-  fareClass        FareClass
-  adultPrice       Int // harga dasar dewasa
-  capacity         Int
-  cabinBaggageKg   Int
-  checkedBaggageKg Int
-  refundable       Boolean   @default(false)
-  refundFeePercent Int?
-  reschedulable    Boolean   @default(false)
-  rescheduleFee    Int?
-  mealIncluded     Boolean   @default(false)
-  schedule         Schedule  @relation(fields: [scheduleId], references: [id])
-
-  @@id([scheduleId, fareClass])
-  @@map("fares")
-}
-
-enum TripStatus {
-  scheduled
-  cancelled
-}
-
-// Satu jadwal pada satu tanggal. Transit tidak disimpan; backend merangkai dua Trip.
-model Trip {
-  id         String     @id // "trp_ga204_20270205"
-  scheduleId String
-  departAt   DateTime // disimpan UTC, ditampilkan dengan zona simpul asal
-  arriveAt   DateTime // disimpan UTC, ditampilkan dengan zona simpul tujuan
-  status     TripStatus @default(scheduled)
-  schedule   Schedule   @relation(fields: [scheduleId], references: [id])
-  fares      TripFare[]
-
-  @@index([scheduleId, departAt])
-  @@index([departAt])
-  @@map("trips")
-}
-
-// Kursi dan harga satu kelas pada satu perjalanan.
-model TripFare {
-  tripId    String
-  fareClass FareClass
-  seatsLeft Int // berkurang saat ditahan, kembali saat tahanan habis
-  price     Int // harga dewasa hari itu
-  trip      Trip       @relation(fields: [tripId], references: [id])
-  planItems PlanItem[]
-
-  @@id([tripId, fareClass])
-  @@map("trip_fares")
-}
-
-enum PassengerType {
-  adult
-  child
-  infant
-}
-
-// Aturan tiket per moda. Penimpaan per operator belum dibuat.
-model PassengerRule {
-  mode         TransportMode
-  type         PassengerType
-  minAge       Int
-  maxAge       Int
-  pricePercent Int // 0–100 dari harga dewasa
-  getsSeat     Boolean
-  maxPerAdult  Int? // bayi: jumlah maksimal per dewasa
-
-  @@id([mode, type])
-  @@map("passenger_rules")
-}
-
-// ================= Hotel (seed dan generator) =================
-
-enum HotelType {
-  hotel
-  guest_house
-  villa
-  apartment
+  @@index([originId, destinationId, departAt])
+  @@map("transports")
 }
 
 model Hotel {
-  id           String        @id // "htl_griya_malioboro", semua fiktif
+  id           String   @id
+  cityId       String
   name         String
-  type         HotelType
-  star         Int
-  areaId       String
-  address      String
-  lat          Float
-  lng          Float
+  area         String
+  stars        Int
   description  String
-  photos       String[]      @default([])
-  facilities   String[]      @default([])
+  facilities   String[]
   checkInTime  String // "14:00"
-  checkOutTime String // "12:00"
-  childPolicy  String
-  ratingAvg    Float
-  ratingCount  Int
-  area         Area          @relation(fields: [areaId], references: [id])
+  checkOutTime String
+  changeFee    Int // biaya sekali ubah tanggal menginap
+  city         City     @relation(fields: [cityId], references: [id])
   rooms        Room[]
-  reviews      HotelReview[]
 
-  @@index([areaId])
+  @@index([cityId])
   @@map("hotels")
 }
 
+// Satu tipe kamar.
 model Room {
-  id            String   @id // "rm_griya_deluxe_twin"
-  hotelId       String
-  name          String
-  beds          String // "1 king + 1 single"
-  maxAdults     Int
-  maxChildren   Int
-  sizeM2        Int?
-  facilities    String[] @default([])
-  extraBedPrice Int? // per malam; null = tidak ada kasur tambahan
-  hotel         Hotel    @relation(fields: [hotelId], references: [id])
-  rates         Rate[]
+  id        String      @id // "room-griya-family"
+  hotelId   String
+  name      String
+  capacity  Int
+  hotel     Hotel       @relation(fields: [hotelId], references: [id])
+  nights    RoomNight[]
+  planItems PlanItem[]
 
   @@index([hotelId])
   @@map("rooms")
 }
 
-// Paket harga satu tipe kamar, misalnya "Dengan sarapan".
-model Rate {
-  id                String      @id // "rate_griya_deluxe_bf"
-  roomId            String
-  name              String
-  breakfastIncluded Boolean     @default(false)
-  refundable        Boolean     @default(false)
-  freeCancelDays    Int? // gratis batal sampai N hari sebelum check-in
-  room              Room        @relation(fields: [roomId], references: [id])
-  nights            RateNight[]
-  planItems         PlanItem[]
-
-  @@index([roomId])
-  @@map("rates")
-}
-
-// Kamar tersisa dan harga satu paket pada satu malam.
-model RateNight {
-  rateId    String
+// Menginap 2 malam memakai 2 baris.
+model RoomNight {
+  roomId    String
   date      DateTime @db.Date
+  price     Int
   roomsLeft Int
-  price     Int // per kamar per malam, sudah termasuk pajak dan biaya layanan
-  rate      Rate     @relation(fields: [rateId], references: [id])
+  room      Room     @relation(fields: [roomId], references: [id])
 
-  @@id([rateId, date])
-  @@map("rate_nights")
-}
-
-enum GuestType {
-  keluarga
-  pasangan
-  solo
-  bisnis
-}
-
-model HotelReview {
-  id        String     @id
-  hotelId   String
-  score     Int // 1–10
-  body      String // bisa berisi jebakan prompt injection
-  guestType GuestType?
-  alias     String // "R***a"
-  createdAt DateTime
-  hotel     Hotel      @relation(fields: [hotelId], references: [id])
-
-  @@index([hotelId])
-  @@map("hotel_reviews")
-}
-
-// ================= Tempat wisata (P1, seed dan generator) =================
-
-enum AttractionCategory {
-  sejarah
-  alam
-  taman_bermain
-  museum
-  kuliner
+  @@id([roomId, date])
+  @@map("room_nights")
 }
 
 model Attraction {
-  id           String             @id // "atr_tamansari"
-  name         String
-  category     AttractionCategory
-  cityId       String
-  areaId       String
-  lat          Float
-  lng          Float
-  openHours    Json // {"1": {"open": "09:00", "close": "15:00"}, "7": null}; kunci = hari 1–7, null = tutup
-  visitMinutes Int
-  suitableFor  String?
-  photos       String[]           @default([])
-  description  String
-  ratingAvg    Float?
-  ratingCount  Int                @default(0)
-  city         City               @relation(fields: [cityId], references: [id])
-  area         Area               @relation(fields: [areaId], references: [id])
-  tickets      AttractionTicket[]
+  id          String     @id // "atr-taman-sari"
+  cityId      String
+  name        String
+  description String
+  price       Int // per orang
+  openTime    String // "09:00"
+  closeTime   String
+  closedDays  Int[] // hari tutup, 0 = Minggu
+  city        City       @relation(fields: [cityId], references: [id])
+  planItems   PlanItem[]
 
   @@index([cityId])
   @@map("attractions")
 }
 
-model AttractionTicket {
-  id                String      @id // "tkt_tamansari_reguler"
-  attractionId      String
-  name              String
-  adultPrice        Int // harga dasar; harga per tanggal ada di TicketDay
-  childPrice        Int
-  childMinAge       Int
-  childMaxAge       Int
-  sessions          String[]    @default([]) // jam sesi, kosong = tanpa sesi
-  entryInstructions String
-  refundable        Boolean     @default(false)
-  attraction        Attraction  @relation(fields: [attractionId], references: [id])
-  days              TicketDay[]
-  planItems         PlanItem[]
+// ================= Rencana (dibuat aplikasi) =================
 
-  @@index([attractionId])
-  @@map("attraction_tickets")
-}
-
-model TicketDay {
-  ticketId   String
-  date       DateTime         @db.Date
-  quotaLeft  Int
-  adultPrice Int
-  childPrice Int
-  ticket     AttractionTicket @relation(fields: [ticketId], references: [id])
-
-  @@id([ticketId, date])
-  @@map("ticket_days")
-}
-
-// ================= Akun (seed) =================
-
-enum Title {
-  Tn
-  Ny
-  Nn
-  An
-}
-
+// id sama dengan user.id (Better Auth).
 model Profile {
-  id             String    @id @db.Uuid // sama dengan user.id (Better Auth)
+  id             String    @id @db.Uuid
   fullName       String
-  phone          String
-  balance        Int // saldo dompet
-  pinHash        String // bcrypt, PIN asli tidak pernah disimpan
-  pinFailedCount Int       @default(0)
+  balance        Int
+  pinHash        String // hash dari better-auth/crypto, PIN asli tidak disimpan
+  pinAttempts    Int       @default(0)
   pinLockedUntil DateTime?
+  user           User      @relation(fields: [id], references: [id], onDelete: Cascade)
+  plans          Plan[]
+  chats          Chat[]
 
   @@map("profiles")
 }
 
-// Nomor identitas (NIK, paspor) sengaja tidak disimpan.
-model Traveler {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  title     Title
-  fullName  String
-  birthDate DateTime @db.Date
-  relation  String? // "diri sendiri", "pasangan", "anak"
-
-  @@index([userId])
-  @@map("travelers")
-}
-
-// ================= Rencana dan pesanan (dibuat aplikasi) =================
-
-enum Purpose {
-  liburan
-  pekerjaan
-  pulang_kampung
-}
-
-enum TripType {
-  pulang_pergi
-  sekali_jalan
-}
-
-enum Priority {
-  hemat
-  seimbang
-  cepat
-}
-
-// Ringkasan perjalanan dari percakapan atau formulir. Kolom kosong = belum diketahui.
-// Daftar kolom yang kurang (`missingFields`) dihitung kode, tidak disimpan.
-model TripBrief {
-  id                 String          @id @default(uuid()) @db.Uuid
-  userId             String          @db.Uuid
-  sessionId          String?         @db.Uuid // null kalau diisi lewat formulir
-  purpose            Purpose?
-  originId           String? // "cty_jakarta"
-  destinationId      String?
-  tripType           TripType?
-  departDate         DateTime?       @db.Date
-  returnDate         DateTime?       @db.Date
-  adults             Int?
-  childAges          Int[]           @default([])
-  infants            Int             @default(0)
-  modes              TransportMode[] @default([]) // kosong = semua moda
-  needHotel          Boolean?
-  areaId             String?
-  requiredFacilities String[]        @default([])
-  budget             Int?
-  priority           Priority?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  plans              Plan[]
-
-  @@index([userId])
-  @@map("trip_briefs")
-}
-
-enum PlanSource {
-  manual
-  agent
-}
-
 enum PlanStatus {
-  draft
-  approved
-  held
-  paid
-  expired
+  DRAFT // belum dibayar
+  ACTIVE // sudah dibayar dan dijaga
+  DISRUPTED // ada gangguan yang belum selesai
 }
 
-// Rencana perjalanan (keranjang). Bundle dari agen dan pesanan manual memakai tabel yang sama.
+// Total harga tidak disimpan, selalu dihitung dari plan_items.
 model Plan {
-  id         String          @id @default(uuid()) @db.Uuid
-  userId     String          @db.Uuid
-  source     PlanSource
-  briefId    String?         @db.Uuid
-  label      String? // "Hemat", "Seimbang", "Nyaman"
-  reason     String? // alasan singkat dari agen
-  status     PlanStatus      @default(draft)
-  adults     Int
-  childAges  Int[]           @default([])
-  infants    Int             @default(0)
-  budget     Int?
-  heldUntil  DateTime?
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
-  brief      TripBrief?      @relation(fields: [briefId], references: [id])
-  items      PlanItem[]
-  passengers PlanPassenger[]
-  approvals  Approval[]
-  booking    Booking?
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String          @db.Uuid
+  originCityId      String
+  destinationCityId String
+  title             String
+  startDate         DateTime        @db.Date
+  endDate           DateTime        @db.Date
+  adults            Int
+  childAges         Int[]
+  budget            Int?
+  summary           String? // alasan dari agen; kosong untuk pesanan manual
+  status            PlanStatus      @default(DRAFT)
+  createdAt         DateTime        @default(now())
+  user              Profile         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originCity        City            @relation("PlanOrigin", fields: [originCityId], references: [id])
+  destinationCity   City            @relation("PlanDestination", fields: [destinationCityId], references: [id])
+  passengers        PlanPassenger[]
+  items             PlanItem[]
+  payments          Payment[]
+  events            PlanEvent[]
+  chats             Chat[]
 
-  @@index([userId, status])
-  @@index([briefId])
+  @@index([userId])
   @@map("plans")
 }
 
-enum PlanItemType {
-  transport
-  hotel
-  attraction
-}
-
-// Satu komponen rencana. Kolom rujukan diisi sesuai `type`; sisanya kosong.
-model PlanItem {
-  id             String            @id @default(uuid()) @db.Uuid
-  planId         String            @db.Uuid
-  type           PlanItemType
-  tripId         String? // transport
-  fareClass      FareClass? // transport
-  rateId         String? // hotel
-  checkIn        DateTime?         @db.Date // hotel
-  checkOut       DateTime?         @db.Date // hotel
-  ticketId       String? // attraction
-  visitDate      DateTime?         @db.Date // attraction
-  quantity       Int // kursi, kamar, atau tiket
-  startAt        DateTime // untuk mengecek urutan jadwal antar item
-  endAt          DateTime
-  lockedSubtotal Int? // harga dikunci saat ditahan; null sebelum itu
-  plan           Plan              @relation(fields: [planId], references: [id], onDelete: Cascade)
-  tripFare       TripFare?         @relation(fields: [tripId, fareClass], references: [tripId, fareClass], onDelete: Restrict)
-  rate           Rate?             @relation(fields: [rateId], references: [id], onDelete: Restrict)
-  ticket         AttractionTicket? @relation(fields: [ticketId], references: [id], onDelete: Restrict)
-
-  @@index([planId])
-  @@map("plan_items")
-}
-
+// Nomor identitas (NIK, paspor) sengaja tidak disimpan.
 model PlanPassenger {
-  id         String        @id @default(uuid()) @db.Uuid
-  planId     String        @db.Uuid
-  travelerId String?       @db.Uuid // null kalau diisi manual
-  title      Title
-  fullName   String
-  birthDate  DateTime      @db.Date
-  type       PassengerType // dihitung dari usia pada tanggal berangkat
-  plan       Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  id       String @id @default(uuid()) @db.Uuid
+  planId   String @db.Uuid
+  fullName String
+  age      Int // saat berangkat
+  plan     Plan   @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@index([planId])
   @@map("plan_passengers")
 }
 
-enum ApprovalKind {
-  plan
-  payment
+enum ItemType {
+  TRANSPORT
+  HOTEL
+  ATTRACTION
 }
 
-enum ApprovalStatus {
-  pending
-  approved
-  rejected
-  expired
-  used
+enum ItemStatus {
+  ACTIVE
+  DISRUPTED // sumber gangguan
+  AFFECTED // ikut terdampak
+  REPLACED
+  CANCELED
 }
 
-model Approval {
-  id          String         @id @default(uuid()) @db.Uuid
-  userId      String         @db.Uuid
-  planId      String         @db.Uuid
-  sessionId   String?        @db.Uuid // null kalau dari halaman manual
-  kind        ApprovalKind
-  payload     Json // salinan lengkap rencana yang disetujui
-  payloadHash String // sha256 dari payload
-  status      ApprovalStatus @default(pending)
-  note        String? // alasan menolak dari pengguna
-  expiresAt   DateTime // dibuat + 5 menit
-  decidedAt   DateTime?
-  usedAt      DateTime?
-  createdAt   DateTime       @default(now())
-  plan        Plan           @relation(fields: [planId], references: [id])
+// Satu pesanan. Hanya satu dari transportId, roomId, attractionId yang diisi,
+// sesuai `type` (dijaga CHECK plan_items_ref_check di migrasi).
+model PlanItem {
+  id              String         @id @default(uuid()) @db.Uuid
+  planId          String         @db.Uuid
+  dependsOnItemId String?        @db.Uuid // pesanan yang harus berjalan dulu
+  type            ItemType
+  transportId     String?
+  roomId          String?
+  attractionId    String?
+  startAt         DateTime
+  endAt           DateTime
+  quantity        Int // kursi, kamar, atau tiket
+  price           Int // total pesanan, dikunci saat dibayar
+  status          ItemStatus     @default(ACTIVE)
+  statusReason    String?
+  bookingCode     String?
+  plan            Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dependsOn       PlanItem?      @relation("ItemDependency", fields: [dependsOnItemId], references: [id])
+  dependents      PlanItem[]     @relation("ItemDependency")
+  transport       Transport?     @relation(fields: [transportId], references: [id], onDelete: Restrict)
+  room            Room?          @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  attraction      Attraction?    @relation(fields: [attractionId], references: [id], onDelete: Restrict)
+  disruptions     Disruption[]
+  repairChanges   RepairChange[]
 
-  @@index([userId, status])
   @@index([planId])
-  @@map("approvals")
+  @@index([transportId])
+  @@map("plan_items")
 }
 
-enum BookingStatus {
-  confirmed
-  completed
-  cancelled
+enum PaymentType {
+  PAYMENT
+  REFUND
 }
 
-// Hasil pembayaran satu rencana. Sekaligus menjadi riwayat bayar.
-model Booking {
+model Payment {
   id             String        @id @default(uuid()) @db.Uuid
-  userId         String        @db.Uuid
-  planId         String        @unique @db.Uuid
-  approvalId     String        @unique @db.Uuid // persetujuan pembayaran yang dipakai
-  title          String // "Jakarta – Yogyakarta, 5–7 Februari 2027"
-  startDate      DateTime      @db.Date
-  total          Int
-  status         BookingStatus @default(confirmed)
-  idempotencyKey String        @unique
-  paidAt         DateTime      @default(now())
-  plan           Plan          @relation(fields: [planId], references: [id])
-  items          BookingItem[]
+  planId         String        @db.Uuid
+  repairOptionId String?       @db.Uuid // diisi kalau berasal dari perbaikan
+  type           PaymentType
+  amount         Int
+  createdAt      DateTime      @default(now())
+  plan           Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  repairOption   RepairOption? @relation(fields: [repairOptionId], references: [id])
+
+  @@index([planId])
+  @@map("payments")
+}
+
+enum EventActor {
+  USER
+  AGENT
+  SYSTEM
+}
+
+// Riwayat yang dilihat pengguna.
+model PlanEvent {
+  id        String     @id @default(uuid()) @db.Uuid
+  planId    String     @db.Uuid
+  actor     EventActor
+  message   String
+  createdAt DateTime   @default(now())
+  plan      Plan       @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@map("plan_events")
+}
+
+model Chat {
+  id        String   @id @default(uuid()) @db.Uuid // dibuat frontend
+  userId    String   @db.Uuid
+  planId    String?  @db.Uuid
+  messages  Json // UIMessage[] dari AI SDK, termasuk langkah kerja agen
+  updatedAt DateTime @updatedAt
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan?    @relation(fields: [planId], references: [id])
 
   @@index([userId])
-  @@map("bookings")
+  @@map("chats")
 }
 
-// E-tiket, satu per item rencana.
-model BookingItem {
-  id           String        @id @default(uuid()) @db.Uuid
-  bookingId    String        @db.Uuid
-  planItemId   String        @unique @db.Uuid
-  type         PlanItemType
-  code         String        @unique // "TWX7K2P"
-  status       BookingStatus @default(confirmed)
-  summary      String // salinan saat bayar
-  startAt      DateTime
-  endAt        DateTime
-  passengers   String[]      @default([]) // nama penumpang
-  qrData       String
-  instructions String
-  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+// ================= Penjaga (simulasi dan agen) =================
 
-  @@index([bookingId])
-  @@map("booking_items")
+enum DisruptionType {
+  CANCELED
+  DELAYED
 }
 
-// ================= Agen (dibuat aplikasi) =================
-
-model AgentSession {
-  id        String         @id @default(uuid()) @db.Uuid
-  userId    String         @db.Uuid
-  title     String?
-  createdAt DateTime       @default(now())
-  messages  AgentMessage[]
-
-  @@index([userId])
-  @@map("agent_sessions")
+enum DisruptionStatus {
+  OPEN
+  RESOLVED
 }
 
-model AgentMessage {
-  id        String       @id @default(uuid()) @db.Uuid
-  sessionId String       @db.Uuid
-  seq       Int
-  role      String // "user" | "assistant"
-  parts     Json // UIMessage.parts dari AI SDK: teks, panggilan tool, hasil tool
-  createdAt DateTime     @default(now())
-  session   AgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+// Ditempel ke pesanan, bukan ke keberangkatan, supaya simulasi satu akun tidak merusak akun lain.
+model Disruption {
+  id           String           @id @default(uuid()) @db.Uuid
+  planItemId   String           @db.Uuid
+  type         DisruptionType
+  delayMinutes Int? // hanya untuk DELAYED
+  reason       String
+  status       DisruptionStatus @default(OPEN)
+  createdAt    DateTime         @default(now())
+  planItem     PlanItem         @relation(fields: [planItemId], references: [id], onDelete: Cascade)
+  options      RepairOption[]
 
-  @@unique([sessionId, seq])
-  @@map("agent_messages")
+  @@index([planItemId])
+  @@map("disruptions")
+}
+
+enum RepairLabel {
+  CHEAPEST
+  FASTEST
+  COMFORTABLE
+  MANUAL
+  KEEP
+}
+
+enum RepairStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+}
+
+model RepairOption {
+  id            String         @id @default(uuid()) @db.Uuid
+  disruptionId  String         @db.Uuid
+  label         RepairLabel
+  isRecommended Boolean        @default(false)
+  reason        String
+  notes         String[]
+  priceDiff     Int // minus berarti uang kembali
+  status        RepairStatus   @default(PROPOSED)
+  expiresAt     DateTime // jam server, bukan DEMO_NOW
+  disruption    Disruption     @relation(fields: [disruptionId], references: [id], onDelete: Cascade)
+  changes       RepairChange[]
+  payments      Payment[]
+
+  @@index([disruptionId])
+  @@map("repair_options")
+}
+
+enum RepairAction {
+  REPLACE // ganti transportasi
+  UPDATE // ubah jadwal pesanan yang sama
+}
+
+// Pesanan yang tidak berubah tidak ditulis.
+model RepairChange {
+  id          String       @id @default(uuid()) @db.Uuid
+  optionId    String       @db.Uuid
+  planItemId  String       @db.Uuid
+  action      RepairAction
+  transportId String?
+  startAt     DateTime?
+  endAt       DateTime?
+  newPrice    Int
+  fee         Int          @default(0)
+  option      RepairOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  planItem    PlanItem     @relation(fields: [planItemId], references: [id], onDelete: Cascade)
+  transport   Transport?   @relation(fields: [transportId], references: [id], onDelete: Restrict)
+
+  @@index([optionId])
+  @@index([planItemId])
+  @@map("repair_changes")
 }

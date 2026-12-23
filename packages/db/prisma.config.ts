@@ -8,7 +8,7 @@ try {
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
+  migrations: { path: "prisma/migrations", seed: "tsx scripts/seed.ts" },
   // Migrasi memakai koneksi langsung. Boleh kosong saat hanya `prisma generate`.
   datasource: { url: process.env.DIRECT_URL ?? "" },
 });

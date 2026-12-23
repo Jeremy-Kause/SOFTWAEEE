@@ -175,7 +175,7 @@ cp .env.example .env        # lalu isi BETTER_AUTH_SECRET dan GEMINI_*
 
 npm run db:up               # menyalakan Postgres lokal (Docker harus jalan)
 npm run db:migrate          # membuat tabel di database
-npm run db:seed             # menyusul: data sintetis dan akun demo
+npm run db:seed             # data sintetis dan akun demo (database harus masih kosong)
 npm run dev                 # buka http://localhost:3000
 ```
 
@@ -213,9 +213,10 @@ npm run eval                # menyusul: evaluasi agen dengan Gemini (memakai kuo
 
 | Peran | Email | Password | PIN |
 | --- | --- | --- | --- |
-| Orang tua (keluarga 4 orang) | _(diisi)_ | _(diisi)_ | _(diisi)_ |
-| _(diisi)_ | _(diisi)_ | _(diisi)_ | _(diisi)_ |
-| _(diisi)_ | _(diisi)_ | _(diisi)_ | _(diisi)_ |
+| Keluarga Rina (4 orang) | `demo1@travelwaee.test` | `demo12345` | `123456` |
+| Keluarga Maya (4 orang) | `demo2@travelwaee.test` | `demo12345` | `123456` |
+| Keluarga Dewi (4 orang) | `demo3@travelwaee.test` | `demo12345` | `123456` |
+| Keluarga Sinta (4 orang) | `demo4@travelwaee.test` | `demo12345` | `123456` |
 
 Saldo dan data akun demo bisa dikembalikan ke keadaan awal lewat endpoint reset demo.
 
