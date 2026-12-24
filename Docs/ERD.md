@@ -286,9 +286,16 @@ Semua aturan ini dihitung backend, bukan oleh agen.
 9. **Saat dana dikembalikan**, pesanan sumber gangguan menjadi `CANCELED`, pesanan lain kembali `ACTIVE`, gangguan menjadi `RESOLVED`, dan rencana kembali `ACTIVE`.
 10. **Keberangkatan yang terganggu tidak ditawarkan lagi** sebagai pengganti untuk rencana itu.
 11. **Stok dikurangi dengan update bersyarat** (`... where seatsLeft >= n`), supaya dua pengguna tidak membeli kursi terakhir yang sama.
-12. **Bundle** adalah kombinasi termurah yang jadwalnya cocok, tidak lebih dari budget, dan sesuai `modes` serta `hotelArea`.
+12. **Bundle** adalah kombinasi termurah yang jadwalnya cocok (aturan 15), tidak lebih dari budget, dan sesuai `modes` serta `hotelArea`. Kalau totalnya sama, pilih tanggal wisata yang paling awal.
 13. **Rekomendasi perbaikan** (`isRecommended`) adalah pilihan yang paling sedikit mengubah jadwal tanpa biaya tambah. Kalau seimbang, atau semuanya menambah biaya, pilih yang termurah.
 14. **Terlambat tanpa pesanan terdampak** menghasilkan satu pilihan `KEEP` tanpa perubahan, `priceDiff` 0.
+15. **Jadwal cocok** kalau semua batas ini terpenuhi. Berlaku untuk bundle, pesanan manual, dan perbaikan, dan hanya diperiksa antar pesanan yang ada di rencana. Nilai yang tepat di batas dianggap cocok.
+    - **Pergi ke hotel:** tiba paling lambat pukul 23.59 WIB di tanggal check-in. Tiba sebelum `checkInTime` boleh.
+    - **Pergi ke wisata:** kunjungan mulai minimal 60 menit setelah tiba.
+    - **Jam wisata:** kunjungan berlangsung 2 jam, mulai pukul 09.00 atau `openTime` kalau bukanya lebih siang. Selesai paling lambat `closeTime`, dan tidak di hari `closedDays`.
+    - **Wisata ke pulang:** transportasi pulang berangkat minimal 60 menit setelah kunjungan selesai.
+    - **Hotel ke pulang:** transportasi pulang berangkat di tanggal check-out. `checkOutTime` adalah batas akhir, jadi berangkat lebih pagi boleh.
+    - **Pergi ke pulang:** transportasi pulang berangkat minimal 60 menit setelah transportasi pergi tiba.
 
 ## Contoh: rencana keluarga Rina
 

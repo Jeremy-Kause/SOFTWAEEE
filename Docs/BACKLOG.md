@@ -145,12 +145,12 @@ Kalau salah satunya terlambat, kabari hari itu juga. Penerimanya lanjut dengan d
 | [T5-07](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/92) | Poster digital (P1) | Felix (BE2) | Chen, Jeremy | 4 Jan | T1-04, T5-02 |
 | [T5-08](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/95) | Cek silang akhir, bekukan kode, dan siapkan pengumpulan | Semua | – | 4 Jan | T5-02, T5-04, T5-05, T5-06, T5-07 |
 
-## Yang harus diputuskan tim
+## Yang sudah diputuskan
 
-Dibahas di [T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52), paling lambat 24 Desember.
+Dibahas di [T1-02](https://github.com/Jeremy-Kause/SOFTWAEEE/issues/52), 24 Desember.
 
-1. **Demo tidak menghasilkan kereta.** Aturan 12 di ERD.md memilih kombinasi termurah. Dengan data seed, permintaan Rina menjadi bus pulang-pergi (Rp4.300.000), padahal PRD dan SPEC memakai kereta (Rp4.700.000) yang lalu dibatalkan. Usulan: tambahkan "naik kereta" di kalimat Rina, jadi aturannya tidak perlu diubah.
-2. **Batas "jadwal cocok" belum tertulis.** ERD.md belum menyebut jeda dari tiba ke wisata, atau dari check-out ke transportasi pulang. Penyusun bundle dan penolakan jadwal bentrok membutuhkannya.
+1. **Demo memakai kereta.** Kalimat Rina menyebut "naik kereta", jadi bundle-nya Rp4.700.000. Tanpa itu, aturan 12 di ERD.md memilih bus pulang-pergi (Rp4.300.000).
+2. **Batas "jadwal cocok"** tertulis di ERD.md aturan 15. Transportasi pulang boleh berangkat sebelum jam check-out.
 
 ## Risiko
 

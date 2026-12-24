@@ -160,7 +160,6 @@ Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan commit `.env`.*
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
 | `GEMINI_MODEL` | Nama model Gemini yang dipakai |
 | `DEMO_MODE` | `true` untuk mengaktifkan endpoint demo |
-| `ADMIN_SECRET` | Kunci rahasia untuk endpoint demo (reset data, skenario) |
 | `DEMO_NOW` | Waktu tetap untuk demo, misalnya `2027-01-10T09:00:00+07:00` |
 
 ## Menjalankan secara lokal

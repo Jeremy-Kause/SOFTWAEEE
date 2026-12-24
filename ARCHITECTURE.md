@@ -83,6 +83,28 @@ templates/                            contoh awal route, tool, dan test
 | `demo` | Simulasi gangguan dan ulang demo | Backend 1 |
 | `clock.ts` | Waktu "sekarang" (`DEMO_NOW`) dan jam server | Backend 1 |
 
+Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima `userId` dari sesi sebagai argumen pertama.
+
+| Endpoint | Fungsi | Modul |
+|---|---|---|
+| 2 | `getProfile` | `payments` |
+| 3 | `listCities` (sudah ada) | `catalog` |
+| 4 | `searchTransports` (sudah ada) | `catalog` |
+| 5 | `searchHotels` (sudah ada) | `catalog` |
+| 6 | `searchAttractions` (sudah ada) | `catalog` |
+| 7 | `createBundle` | `bundles` |
+| 8 | `createPlan` | `plans` |
+| 9 | `listPlans` | `plans` |
+| 10 | `getPlan` | `plans` |
+| 11 | `updatePlan` | `plans` |
+| 12 | `payPlan` | `payments` |
+| 13 | `createRepairs` | `repairs` |
+| 14 | `approveRepair` | `payments` |
+| 15 | `rejectRepairs` | `payments` |
+| 16 | `refundPlan` | `payments` |
+| 19 | `disruptPlan` | `demo` |
+| 20 | `resetDemo` | `demo` |
+
 Aturan:
 
 - Halaman hanya mengambil data lewat `/api`; tidak mengimpor `db` atau `agent`. `contracts` boleh.
