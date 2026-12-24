@@ -1,15 +1,14 @@
-import { tool } from "ai";
-import { z } from "zod";
-
 // <Kegunaan tool ini dalam satu baris>
+import { toolInputSchemas } from "@buywaee/contracts";
+import { <fungsiCore> } from "@buywaee/core";
+import { tool } from "ai";
+import { toToolResult } from "./tool-result";
+
 // userId diberikan server dari sesi, bukan diisi model
 export const <namaTool> = (userId: string) =>
   tool({
     description: "<Kapan model memakai tool ini dan apa hasilnya>",
-    // Ganti dengan skema dari @buywaee/contracts
-    inputSchema: z.object({ planId: z.string() }),
-    execute: async ({ planId }) => {
-      // Ganti dengan satu fungsi dari @buywaee/core
-      return { planId, userId };
-    },
+    inputSchema: toolInputSchemas.<nama_tool>,
+    // toToolResult mengubah AppError menjadi data yang bisa dijelaskan agen
+    execute: (input) => toToolResult(() => <fungsiCore>(userId, input)),
   });

@@ -1,0 +1,71 @@
+// Rencana tiruan keluarga Rina (Docs/ERD.md), dipakai selama fungsi rencana di core belum ada.
+import type { Plan, PlanItem } from "@buywaee/contracts";
+
+const item = (data: Pick<PlanItem, "id" | "type" | "refId" | "title" | "startAt" | "endAt" | "quantity" | "price">) => ({
+  ...data,
+  status: "ACTIVE" as const,
+  statusReason: null,
+  dependsOnItemId: data.id === "i1" ? null : "i1",
+  bookingCode: null,
+});
+
+export const rinaPlan: Plan = {
+  id: "p1",
+  title: "Jakarta–Yogyakarta, 5–7 Februari",
+  status: "DRAFT",
+  from: "Jakarta",
+  to: "Yogyakarta",
+  startDate: "2027-02-05",
+  endDate: "2027-02-07",
+  adults: 2,
+  childAges: [8, 5],
+  budget: 6_000_000,
+  total: 4_700_000,
+  summary: "Kereta pagi dipilih supaya anak tidak tiba terlalu malam.",
+  items: [
+    item({
+      id: "i1",
+      type: "TRANSPORT",
+      refId: "trn-kn72-20270205",
+      title: "KN 72 Jakarta–Yogyakarta",
+      startAt: "2027-02-05T08:00:00+07:00",
+      endAt: "2027-02-05T15:00:00+07:00",
+      quantity: 4,
+      price: 1_400_000,
+    }),
+    item({
+      id: "i2",
+      type: "HOTEL",
+      refId: "room-griya-family",
+      title: "Griya Malioboro, Family Room",
+      startAt: "2027-02-05T14:00:00+07:00",
+      endAt: "2027-02-07T12:00:00+07:00",
+      quantity: 1,
+      price: 1_500_000,
+    }),
+    item({
+      id: "i3",
+      type: "ATTRACTION",
+      refId: "atr-taman-sari",
+      title: "Taman Sari",
+      startAt: "2027-02-06T09:00:00+07:00",
+      endAt: "2027-02-06T11:00:00+07:00",
+      quantity: 4,
+      price: 400_000,
+    }),
+    item({
+      id: "i4",
+      type: "TRANSPORT",
+      refId: "trn-kn73-20270207",
+      title: "KN 73 Yogyakarta–Jakarta",
+      startAt: "2027-02-07T16:00:00+07:00",
+      endAt: "2027-02-07T23:00:00+07:00",
+      quantity: 4,
+      price: 1_400_000,
+    }),
+  ],
+  passengers: [{ fullName: "Rina Wulandari", age: 34 }],
+  disruption: null,
+  repairOptions: [],
+  history: [{ actor: "AGENT", message: "Bundle disusun", createdAt: "2027-01-10T10:00:00+07:00" }],
+};
