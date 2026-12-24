@@ -47,8 +47,12 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `catalog/attraction-results.ts` | `AttractionRow`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
+| `catalog/attractions.ts` | `AttractionSearch`, `searchAttractions` | Cari tempat wisata yang buka pada satu tanggal (Docs/API.md, endpoint 6). |
 | `catalog/cities.ts` | `listCities` | Daftar kota yang bisa dipilih. |
 | `catalog/held-seats.ts` | `SeatHold`, `countHeldSeats` | Hitung kursi yang sedang ditahan pilihan perbaikan (Docs/ERD.md, aturan 7). |
+| `catalog/hotels.ts` | `HotelSearch`, `searchHotels` | Cari kamar hotel yang tersedia di semua malam menginap (Docs/API.md, endpoint 5). |
+| `catalog/room-results.ts` | `RoomRow`, `toRoomResults` | Ubah baris kamar menjadi hasil pencarian: tersedia setiap malam, termurah dulu. |
 | `catalog/transport-results.ts` | `TransportRow`, `toTransportResults` | Ubah baris keberangkatan menjadi hasil pencarian: kursi cukup, termurah dulu. |
 | `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
 | `catalog/wib.ts` | `toWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
