@@ -203,12 +203,12 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada:** kerangka paket, `/api/health`, login Better Auth, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (24 Desember 2026):** kerangka paket, `/api/health`, login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
-2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend).
+2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Fungsi pencarian sudah.
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
 4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.
-5. Deploy, 10 skenario uji, lalu video.
+5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

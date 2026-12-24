@@ -88,7 +88,7 @@ Buka di browser:
 
 ## 7. Skill untuk asisten AI
 
-Repo ini memakai [Superpowers](https://github.com/obra/superpowers) (alur kerja: rencana, TDD, debugging) dan [Ponytail](https://github.com/DietrichGebert/ponytail) (kode sesederhana mungkin). Keduanya sudah diaktifkan di `.claude/settings.json`, tetapi tiap anggota tetap memasangnya sekali.
+Repo ini memakai [Superpowers](https://github.com/obra/superpowers) (alur kerja: rencana, TDD, debugging) dan [Ponytail](https://github.com/DietrichGebert/ponytail) (kode sesederhana mungkin). Pengaturan bersama disimpan di `.agents/settings.json`. Claude Code tidak membaca folder itu secara otomatis, jadi tiap anggota memasang keduanya sekali.
 
 **Claude Code**, dari root repo:
 

@@ -6,7 +6,7 @@ Aturan yang wajib dipatuhi asisten AI di repo ini. Pintu masuk dan alur kerja ad
 
 - **AI boleh melakukan commit lokal**, setelah semua cek lulus. Commit tidak memakai baris `Co-Authored-By` atau atribusi AI lain, supaya AI tidak tercatat sebagai kontributor.
 - **AI tidak melakukan push atau membuat pull request.** Itu tetap tugas pengguna.
-- AI tidak mematikan pengamannya: tidak memakai `--no-verify`, tidak mengubah `.githooks/` atau `.claude/settings.json` tanpa diminta.
+- AI tidak mematikan pengamannya: tidak memakai `--no-verify`, tidak mengubah `.githooks/` atau `.agents/settings.json` tanpa diminta.
 - AI boleh menyarankan nama branch dan pesan commit:
   - Branch `peran/nama-fitur`, misalnya `llm/tool-pencarian` (`fe`, `be1`, `be2`, `llm`)
   - Commit `feat(agent): tambah tool pencarian` (`feat`, `fix`, `docs`, `test`, `chore`; isi bahasa Indonesia)

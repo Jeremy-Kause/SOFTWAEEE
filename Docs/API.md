@@ -284,7 +284,7 @@ Kalau budget kurang, misalnya hanya Rp3.000.000 (`422`):
 ```json
 {
   "code": "BUDGET_NOT_MET",
-  "cheapestTotal": 4100000,
+  "cheapestTotal": 4300000,
   "suggestions": ["Kurangi 1 malam menginap", "Berangkat hari Kamis"]
 }
 ```

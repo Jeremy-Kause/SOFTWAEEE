@@ -140,8 +140,4 @@ Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel
 
 ## 8. Kode yang belum selaras
 
-Dokumen sudah mengikuti PRD 22 Desember, API.md, dan ERD.md. Kode di tabel ini masih versi 17 Desember. Hapus barisnya kalau sudah diganti.
-
-| Bagian | Sekarang | Seharusnya | Pemilik |
-|---|---|---|---|
-| README | Alur 3 bundle | Alur 1 bundle yang dijaga | Semua |
+Tidak ada per 24 Desember 2026. Kalau menemukan kode atau dokumen yang berbeda dari PRD, catat di sini: bagian, keadaan sekarang, yang seharusnya, dan pemiliknya.
