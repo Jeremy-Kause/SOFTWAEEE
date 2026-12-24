@@ -10,3 +10,5 @@ export * from "./catalog/transport-results";
 export * from "./catalog/transports";
 export * from "./catalog/room-results";
 export * from "./catalog/hotels";
+export * from "./catalog/attraction-results";
+export * from "./catalog/attractions";

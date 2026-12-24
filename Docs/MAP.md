@@ -47,6 +47,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `catalog/attraction-results.ts` | `AttractionRow`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
+| `catalog/attractions.ts` | `AttractionSearch`, `searchAttractions` | Cari tempat wisata yang buka pada satu tanggal (Docs/API.md, endpoint 6). |
 | `catalog/cities.ts` | `listCities` | Daftar kota yang bisa dipilih. |
 | `catalog/held-seats.ts` | `SeatHold`, `countHeldSeats` | Hitung kursi yang sedang ditahan pilihan perbaikan (Docs/ERD.md, aturan 7). |
 | `catalog/hotels.ts` | `HotelSearch`, `searchHotels` | Cari kamar hotel yang tersedia di semua malam menginap (Docs/API.md, endpoint 5). |
