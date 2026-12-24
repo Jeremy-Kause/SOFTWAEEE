@@ -5,3 +5,6 @@ export * from "./pricing/rooms";
 export * from "./pricing/totals";
 export * from "./catalog/wib";
 export * from "./catalog/held-seats";
+export * from "./catalog/cities";
+export * from "./catalog/transport-results";
+export * from "./catalog/transports";
