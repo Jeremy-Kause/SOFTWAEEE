@@ -48,6 +48,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `index.ts` | – | Logika murni (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
 
 ## packages/db/data
 
