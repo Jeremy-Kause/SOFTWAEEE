@@ -4,14 +4,14 @@ Kesepakatan antara frontend, backend, dan AI: 20 endpoint beserta request dan re
 
 Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Zod di `packages/contracts`. Kalau kontrak berubah, ubah berkas ini dan skemanya, lalu jalankan `npm run openapi`. Test gagal kalau ketiganya tidak cocok.
 
-**Status:** draf, menunggu persetujuan tim. Setelah disetujui, perubahan dibicarakan dulu lalu dicatat di berkas ini.
+**Status:** disetujui tim, 24 Desember 2026. Perubahan dibicarakan dulu lalu dicatat di berkas ini.
 
 | Peran | Nama | Setuju |
 | --- | --- | --- |
-| Frontend | | [ ] |
-| Backend 1 | | [ ] |
-| Backend 2 | | [ ] |
-| AI | | [ ] |
+| Frontend | Arya | [x] |
+| Backend 1 | Delvin | [x] |
+| Backend 2 | Felix | [x] |
+| AI | Jeremy | [x] |
 
 ## Aturan umum
 
@@ -284,7 +284,7 @@ Kalau budget kurang, misalnya hanya Rp3.000.000 (`422`):
 ```json
 {
   "code": "BUDGET_NOT_MET",
-  "cheapestTotal": 4100000,
+  "cheapestTotal": 4300000,
   "suggestions": ["Kurangi 1 malam menginap", "Berangkat hari Kamis"]
 }
 ```
@@ -310,7 +310,7 @@ Dipakai saat pengguna memilih sendiri lewat halaman Cari dan Pesan.
 }
 ```
 
-Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung backend. Kalau jadwalnya bentrok, respons `400 VALIDATION_ERROR` dengan `message` yang menjelaskan bagian mana.
+Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung backend. Kalau jadwalnya bentrok (ERD.md, aturan 15), respons `400 VALIDATION_ERROR` dengan `message` yang menjelaskan bagian mana.
 
 ### 9. `GET /api/plans`
 

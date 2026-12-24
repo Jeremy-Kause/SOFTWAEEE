@@ -83,6 +83,28 @@ templates/                            contoh awal route, tool, dan test
 | `demo` | Simulasi gangguan dan ulang demo | Backend 1 |
 | `clock.ts` | Waktu "sekarang" (`DEMO_NOW`) dan jam server | Backend 1 |
 
+Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima `userId` dari sesi sebagai argumen pertama.
+
+| Endpoint | Fungsi | Modul |
+|---|---|---|
+| 2 | `getProfile` | `payments` |
+| 3 | `listCities` (sudah ada) | `catalog` |
+| 4 | `searchTransports` (sudah ada) | `catalog` |
+| 5 | `searchHotels` (sudah ada) | `catalog` |
+| 6 | `searchAttractions` (sudah ada) | `catalog` |
+| 7 | `createBundle` | `bundles` |
+| 8 | `createPlan` | `plans` |
+| 9 | `listPlans` | `plans` |
+| 10 | `getPlan` | `plans` |
+| 11 | `updatePlan` | `plans` |
+| 12 | `payPlan` | `payments` |
+| 13 | `createRepairs` | `repairs` |
+| 14 | `approveRepair` | `payments` |
+| 15 | `rejectRepairs` | `payments` |
+| 16 | `refundPlan` | `payments` |
+| 19 | `disruptPlan` | `demo` |
+| 20 | `resetDemo` | `demo` |
+
 Aturan:
 
 - Halaman hanya mengambil data lewat `/api`; tidak mengimpor `db` atau `agent`. `contracts` boleh.
@@ -95,7 +117,7 @@ Aturan:
 |---|---|
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui |
 | Runtime | Node.js 22.12 atau lebih baru, npm workspaces |
-| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 |
+| Database | Postgres di Neon, Prisma 7 |
 | Login | Better Auth (email dan password akun demo) |
 | PIN | Hash dan cek dengan `better-auth/crypto`, tanpa dependency tambahan |
 | Agen | Vercel AI SDK 7 (`ai`, `@ai-sdk/google`), `@ai-sdk/react` di halaman |
@@ -157,11 +179,11 @@ Wajib dipenuhi oleh `payments`:
 
 | Lingkungan | Database | API key Gemini |
 |---|---|---|
-| Pengembangan | Postgres di Docker (port 5433), `npm run db:up` | Milik tiap anggota |
-| Evaluasi | Database lokal terpisah, di-reset tiap skenario | Milik tiap anggota |
-| Demo | Neon Postgres, aplikasi di Vercel | Key baru khusus demo |
+| Pengembangan | Neon, branch `dev` | Milik tiap anggota |
+| Evaluasi | Neon, branch terpisah yang di-reset tiap skenario | Milik tiap anggota |
+| Demo | Neon, branch utama; aplikasi di Vercel | Key baru khusus demo |
 
-- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `prisma migrate deploy`, lalu `npm run db:seed`. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
+- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `npm run db:migrate` (isinya `prisma migrate deploy`), lalu `npm run db:seed`. Migrasi baru dibuat dengan `npx prisma migrate dev` di `packages/db`, hanya terhadap branch `dev`, karena perintah itu bisa mereset database. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
 - Variabel: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `DEMO_MODE`, `DEMO_NOW`. File `.env` tidak pernah di-commit.
 - Kuota Gemini gratis dihitung per project Google. Tiap anggota memakai project sendiri, demo memakai project terpisah dengan satu cadangan yang ditukar manual di Vercel. Saat kuota habis, tampilkan pesan yang jelas.
 
@@ -173,7 +195,7 @@ Wajib dipenuhi oleh `payments`:
 | Pull request dan `main` | `npm run check` dan `npm run build` | `.github/workflows/ci.yml` |
 | `main` berubah | Deploy otomatis oleh Vercel yang terhubung ke repo GitHub | Pengaturan Vercel |
 
-- Vercel dengan **Root Directory** `apps/web`; variabel diisi di pengaturan Vercel.
+- Vercel dengan **Root Directory** `apps/web`; variabel diisi di pengaturan Vercel. Fungsi dijalankan di Singapura (`apps/web/vercel.json`), satu wilayah dengan Neon.
 - Migrasi Neon tidak ikut otomatis; jalankan sebelum merge yang mengubah skema.
 - Request di Vercel punya batas waktu. Target bundle atau perbaikan tampil maksimal 30 detik.
 - Alur utama sudah jalan di aplikasi ter-deploy paling lambat 2 Januari 2027, dan bisa diakses sampai 19 Januari 2027.
@@ -181,12 +203,12 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada:** kerangka paket, `/api/health`, login Better Auth, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (belum dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (24 Desember 2026):** kerangka paket, `/api/health`, login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
-2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend).
+2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Fungsi pencarian sudah.
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
 4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.
-5. Deploy, 10 skenario uji, lalu video.
+5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

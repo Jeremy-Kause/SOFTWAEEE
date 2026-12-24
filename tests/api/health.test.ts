@@ -2,7 +2,7 @@ import { apiErrorSchema, apiSuccessSchema, healthSchema } from "@buywaee/contrac
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/health/route";
 
-// Database diganti tiruan supaya test jalan tanpa Docker
+// Database diganti tiruan supaya test jalan tanpa database sungguhan
 const queryRaw = vi.hoisted(() => vi.fn());
 vi.mock("@buywaee/db", () => ({ db: { $queryRaw: queryRaw } }));
 

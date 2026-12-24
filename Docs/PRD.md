@@ -26,7 +26,7 @@ Asisten AI travel yang sudah ada, misalnya milik [Agoda](https://www.agoda.com/p
 
 **Pengguna utama:** orang tua yang mengatur liburan dalam negeri untuk 2–6 orang, termasuk anak.
 
-**Contoh:** Rina membawa suami dan 2 anaknya dari Jakarta ke Yogyakarta, 5–7 Februari 2027, dengan budget Rp6.000.000. Pada pagi keberangkatan, keretanya dibatalkan karena banjir.
+**Contoh:** Rina membawa suami dan 2 anaknya dari Jakarta ke Yogyakarta naik kereta, 5–7 Februari 2027, dengan budget Rp6.000.000. Pada pagi keberangkatan, keretanya dibatalkan karena banjir.
 
 ## 3. Cara kerja
 

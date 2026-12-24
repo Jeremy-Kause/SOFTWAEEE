@@ -26,7 +26,7 @@ Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu per
 
 ### Pesan 1 bundle
 
-> "Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."
+> "Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta naik kereta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."
 
 1. Agen bertanya usia kedua anak kalau belum disebut.
 2. Agen menampilkan 1 bundle: transportasi pergi dan pulang, hotel, tiket wisata, dan total. Jadwalnya cocok dan totalnya tidak lebih dari Rp6.000.000.
@@ -140,10 +140,4 @@ Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel
 
 ## 8. Kode yang belum selaras
 
-Dokumen sudah mengikuti PRD 22 Desember, API.md, dan ERD.md. Kode di tabel ini masih versi 17 Desember. Hapus barisnya kalau sudah diganti.
-
-| Bagian | Sekarang | Seharusnya | Pemilik |
-|---|---|---|---|
-| Komentar `packages/core/src/index.ts` | `core` tidak bergantung pada paket lain | ARCHITECTURE.md bagian 1 | Backend 1 |
-| `.env.example` | Memuat `ADMIN_SECRET` | Endpoint demo memakai login biasa | Backend 1 |
-| README | Alur 3 bundle | Alur 1 bundle yang dijaga | Semua |
+Tidak ada per 24 Desember 2026. Kalau menemukan kode atau dokumen yang berbeda dari PRD, catat di sini: bagian, keadaan sekarang, yang seharusnya, dan pemiliknya.
