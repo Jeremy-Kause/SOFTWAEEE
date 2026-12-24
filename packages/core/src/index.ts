@@ -3,3 +3,5 @@
 export * from "./pricing/people";
 export * from "./pricing/rooms";
 export * from "./pricing/totals";
+export * from "./catalog/wib";
+export * from "./catalog/held-seats";
