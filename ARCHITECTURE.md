@@ -130,7 +130,7 @@ Aturan:
 - Semua endpoint menjawab `{ status, message, data }`. Pengecualiannya hanya stream `/api/chat`.
 - Login di `/api/auth/*`. `withSession` di `apps/web/lib/session.ts` membaca sesi dengan `auth.api.getSession({ headers: request.headers })`; `userId` hanya berasal dari sana.
 - Data milik akun lain dijawab `NOT_FOUND`.
-- Error untuk pengguna dilempar sebagai `AppError(code, message)` dari `core`. `withErrors` di `apps/web/lib/api-route.ts` mengubahnya menjadi jawaban; error lain dicatat di server dan dijawab `INTERNAL_ERROR`. Route yang butuh login memakai `withSession`, yang sudah mencakup keduanya.
+- Error untuk pengguna dilempar sebagai `AppError(code, message, details?)` dari `core`. `withErrors` di `apps/web/lib/api-route.ts` mengubahnya menjadi jawaban; error lain dicatat di server dan dijawab `INTERNAL_ERROR`. Route yang butuh login memakai `withSession`, yang sudah mencakup keduanya.
 - Skema request, response, dan kode error ada di `packages/contracts`. [Docs/openapi.yml](./Docs/openapi.yml) dibuat darinya dengan `npm run openapi`; jangan diedit dengan tangan.
 
 ## 6. Alur agen

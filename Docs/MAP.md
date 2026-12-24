@@ -23,7 +23,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `api-route.ts` | `ok`, `withErrors`, `readQuery` | Bentuk jawaban, pembaca query, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
+| `api-route.ts` | `ok`, `withErrors`, `readQuery`, `readBody` | Bentuk jawaban, pembaca query dan isi request, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
 | `auth.ts` | `auth` | – |
 | `session.ts` | `withSession` | Pembungkus route yang butuh login: userId hanya berasal dari sesi, dan error ikut ditangani. |
 

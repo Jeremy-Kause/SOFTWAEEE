@@ -4,6 +4,7 @@ import { ok, readQuery } from "@/lib/api-route";
 import { withSession } from "@/lib/session";
 
 // Ganti skema dan fungsi core. Parameter kedua withSession adalah userId dari sesi.
+// Endpoint dengan isi request: await readBody(request, skema). Data baru dijawab ok(pesan, data, 201).
 // Untuk menjawab error, lempar AppError dari core; withSession mengubahnya menjadi jawaban.
 export const GET = withSession(async (request) =>
   ok("<pesan singkat>", await searchTransports(readQuery(request, transportQuerySchema))),
