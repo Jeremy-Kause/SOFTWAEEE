@@ -8,10 +8,10 @@ Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Z
 
 | Peran | Nama | Setuju |
 | --- | --- | --- |
-| Frontend | | [ ] |
-| Backend 1 | | [ ] |
-| Backend 2 | | [ ] |
-| AI | | [ ] |
+| Frontend | Arya| [x] |
+| Backend 1 | Felix| [x] |
+| Backend 2 | Delvin| [x] |
+| AI | Jeremy| [x] |
 
 ## Aturan umum
 
