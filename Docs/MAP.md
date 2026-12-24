@@ -9,8 +9,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `api/attractions/route.ts` | `GET` | – |
 | `api/auth/[...all]/route.ts` | `GET`, `POST` | – |
+| `api/cities/route.ts` | `GET` | – |
 | `api/health/route.ts` | `GET` | – |
+| `api/hotels/route.ts` | `GET` | – |
+| `api/me/route.ts` | `GET` | – |
+| `api/transports/route.ts` | `GET` | – |
 | `layout.tsx` | `metadata`, `RootLayout` | – |
 | `page.tsx` | `Home` | – |
 
@@ -18,7 +23,9 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `api-route.ts` | `ok`, `withErrors`, `readQuery` | Bentuk jawaban, pembaca query, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
 | `auth.ts` | `auth` | – |
+| `session.ts` | `withSession` | Pembungkus route yang butuh login: userId hanya berasal dari sesi, dan error ikut ditangani. |
 
 ## packages/agent/src
 
@@ -56,7 +63,9 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `catalog/transport-results.ts` | `TransportRow`, `toTransportResults` | Ubah baris keberangkatan menjadi hasil pencarian: kursi cukup, termurah dulu. |
 | `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
 | `catalog/wib.ts` | `toWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
+| `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
 | `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
 | `pricing/rooms.ts` | `countRooms` | Hitung jumlah kamar dari jumlah orang dan kapasitas kamar. |
 | `pricing/totals.ts` | `planTotal`, `priceDiff` | Total rencana dan selisih biaya perbaikan (Docs/ERD.md, plans dan aturan 5). |
