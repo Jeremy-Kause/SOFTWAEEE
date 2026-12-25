@@ -6,9 +6,9 @@ Rencana kerja 23 Desember 2026 sampai 4 Januari 2027, mengikuti [PRD 22 Desember
 
 ## Keadaan 24 Desember
 
-Yang sudah ada: kerangka monorepo, skema database dan seed, login di sisi server, kontrak 20 endpoint yang disetujui tim, modul `core` untuk harga dan pencarian, klien Gemini dengan satu tool contoh, CI, dan deploy pertama di Vercel.
+Yang sudah ada: kerangka monorepo, skema database dan seed, login di sisi server, kontrak 20 endpoint yang disetujui tim, endpoint akun dan pencarian (1–6), modul `core` untuk harga dan pencarian, klien Gemini dengan satu tool contoh, CI, dan deploy pertama di Vercel.
 
-Yang belum ada: 19 dari 20 endpoint, modul `core` lainnya (bundle, rencana, pembayaran, penjaga, perbaikan, demo), 8 tool agen, dan 6 halaman. Jadi sebagian besar fitur dibangun dalam 11 hari, dan urutannya menentukan.
+Yang belum ada: 14 dari 20 endpoint, modul `core` lainnya (bundle, rencana, pembayaran, penjaga, perbaikan, demo), 8 tool agen, dan 6 halaman. Jadi sebagian besar fitur dibangun dalam 11 hari, dan urutannya menentukan.
 
 **Jalur yang tidak boleh terlambat** adalah satu alur penuh yang diminta PRD bagian 8:
 

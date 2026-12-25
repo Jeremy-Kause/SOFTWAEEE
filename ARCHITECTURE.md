@@ -87,7 +87,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 
 | Endpoint | Fungsi | Modul |
 |---|---|---|
-| 2 | `getProfile` | `payments` |
+| 2 | `getProfile` (sudah ada) | `payments` |
 | 3 | `listCities` (sudah ada) | `catalog` |
 | 4 | `searchTransports` (sudah ada) | `catalog` |
 | 5 | `searchHotels` (sudah ada) | `catalog` |
@@ -128,8 +128,9 @@ Aturan:
 ## 5. API dan login
 
 - Semua endpoint menjawab `{ status, message, data }`. Pengecualiannya hanya stream `/api/chat`.
-- Login di `/api/auth/*`. Route yang butuh login membaca sesi dengan `auth.api.getSession({ headers: request.headers })`; `userId` hanya berasal dari sana.
+- Login di `/api/auth/*`. `withSession` di `apps/web/lib/session.ts` membaca sesi dengan `auth.api.getSession({ headers: request.headers })`; `userId` hanya berasal dari sana.
 - Data milik akun lain dijawab `NOT_FOUND`.
+- Error untuk pengguna dilempar sebagai `AppError(code, message, details?)` dari `core`. `withErrors` di `apps/web/lib/api-route.ts` mengubahnya menjadi jawaban; error lain dicatat di server dan dijawab `INTERNAL_ERROR`. Route yang butuh login memakai `withSession`, yang sudah mencakup keduanya.
 - Skema request, response, dan kode error ada di `packages/contracts`. [Docs/openapi.yml](./Docs/openapi.yml) dibuat darinya dengan `npm run openapi`; jangan diedit dengan tangan.
 
 ## 6. Alur agen
@@ -203,12 +204,12 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (24 Desember 2026):** kerangka paket, `/api/health`, login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (24 Desember 2026):** kerangka paket, endpoint 1–6 (cek aplikasi, akun, dan pencarian), login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
-2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Fungsi pencarian sudah.
+2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Pencarian sudah.
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
 4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.
 5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

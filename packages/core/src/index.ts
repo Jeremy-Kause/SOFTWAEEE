@@ -12,3 +12,5 @@ export * from "./catalog/room-results";
 export * from "./catalog/hotels";
 export * from "./catalog/attraction-results";
 export * from "./catalog/attractions";
+export * from "./errors";
+export * from "./payments/profile";

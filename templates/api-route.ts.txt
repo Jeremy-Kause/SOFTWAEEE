@@ -1,23 +1,11 @@
-import { errorStatus, type ApiError, type ErrorCode } from "@buywaee/contracts";
-import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { transportQuerySchema } from "@buywaee/contracts";
+import { searchTransports } from "@buywaee/core";
+import { ok, readQuery } from "@/lib/api-route";
+import { withSession } from "@/lib/session";
 
-// Ganti dengan skema dari @buywaee/contracts
-const input = z.object({ from: z.string() });
-
-// Pindahkan ke apps/web/lib/ begitu route kedua memerlukannya
-const fail = (code: ErrorCode, message: string) =>
-  Response.json({ status: "error", message, data: { code } } satisfies ApiError, { status: errorStatus[code] });
-
-export async function POST(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return fail("UNAUTHORIZED", "Masuk dulu");
-
-  const body = input.safeParse(await request.json().catch(() => null));
-  if (!body.success) return fail("VALIDATION_ERROR", "Isi request tidak sesuai");
-
-  // Ganti dengan satu fungsi dari @buywaee/core; userId hanya dari sesi
-  const data = { userId: session.user.id, ...body.data };
-
-  return Response.json({ status: "success", message: "Berhasil", data });
-}
+// Ganti skema dan fungsi core. Parameter kedua withSession adalah userId dari sesi.
+// Endpoint dengan isi request: await readBody(request, skema). Data baru dijawab ok(pesan, data, 201).
+// Untuk menjawab error, lempar AppError dari core; withSession mengubahnya menjadi jawaban.
+export const GET = withSession(async (request) =>
+  ok("<pesan singkat>", await searchTransports(readQuery(request, transportQuerySchema))),
+);
