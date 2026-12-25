@@ -57,7 +57,7 @@ packages/
   contracts/src/                      skema Zod, satu file per bidang (lihat bawah)
   core/src/<modul>/                   tabel di bawah
   db/                                 skema Prisma, migrasi, seed, data sintetis
-  agent/src/{llm,tools}/              satu tool per file
+  agent/src/{llm,tools}/              satu tool per file; loop agen di stream-agent.ts
   evals/                              skenario dan evaluasi agen
 tests/<area>/                         lihat tests/README.md
 templates/                            contoh awal route, tool, dan test
@@ -141,6 +141,8 @@ Aturan:
 4. Pesan dan langkah disimpan kembali ke `chats`.
 5. Agen berhenti setelah bundle atau pilihan perbaikan tersimpan. Pengguna bertindak lewat tombol.
 
+Langkah 2 dan 3 dikerjakan `streamAgent({ model, userId, messages })` dari `@buywaee/agent`. Hasilnya stream yang siap dikirim route.
+
 | Tool | Endpoint setara |
 |---|---|
 | `list_cities` | 3 |
@@ -153,6 +155,9 @@ Aturan:
 | `create_repairs` | 13 |
 
 - `userId` untuk tool diambil dari sesi oleh server, bukan argumen dari model.
+- Error tool dikembalikan ke agen sebagai data `{ error: { code, message } }`. Isi error yang tidak dikenal hanya dicatat di server, karena hasil tool juga sampai ke browser.
+- Nama penumpang dan riwayat rencana tidak dikirim ke model.
+- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` belum ada di `core`. Sementara itu tool-nya menjawab error "belum tersedia" dari `tools/plan-functions.ts`; ganti dengan impor dari `core` begitu fungsinya masuk.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
@@ -204,12 +209,12 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (24 Desember 2026):** kerangka paket, endpoint 1–6 (cek aplikasi, akun, dan pencarian), login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (24 Desember 2026):** kerangka paket, endpoint 1–6 (cek aplikasi, akun, dan pencarian), login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, kerangka agen (8 tool dan loop 15 langkah; 4 tool rencana menunggu `core`), kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
 2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Pencarian sudah.
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
-4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.
+4. `/api/chat` dan prompt agen (LLM). Kerangka agen sudah.
 5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

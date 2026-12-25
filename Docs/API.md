@@ -507,6 +507,13 @@ Isi streaming yang ditampilkan frontend:
 | `tool-<nama>` | Satu baris langkah kerja, misalnya "Mencari kereta…" |
 | `data-plan` berisi `{ "planId": "p1" }` | Ambil ulang endpoint 10, lalu tampilkan bundle atau pilihan perbaikan |
 
+- `data-plan` dikirim tepat setelah `create_bundle`, `update_plan`, atau `create_repairs` berhasil.
+- Tool yang gagal tetap berstatus selesai (`output-available`), dengan hasil `{ "error": { "code", "message" } }`. Kodenya sama dengan tabel error di atas, dan `BUDGET_NOT_MET` juga membawa `cheapestTotal` dan `suggestions`. Agen menjelaskannya lewat `text`, jadi halaman tidak perlu menampilkan error sendiri.
+- Tool berstatus `output-error` berarti model salah mengisi masukan. Agen biasanya langsung mencoba lagi.
+- Kalau model gagal di tengah jalan, stream mengirim `error` dengan pesan yang siap ditampilkan.
+
+Contoh rekaman lengkap ada di [chat-stream/bundle.sse](./chat-stream/bundle.sse) dan [chat-stream/budget-not-met.sse](./chat-stream/budget-not-met.sse). Isinya dibuat dari agen dengan model tiruan, dan test gagal kalau bentuknya berubah. Untuk mencobanya di halaman, jawab `POST /api/chat` tiruan dengan isi file itu, header `Content-Type: text/event-stream` dan `x-vercel-ai-ui-message-stream: v1`.
+
 ### 18. `GET /api/chats/:chatId`
 
 `messages` memakai format pesan AI SDK, jadi bisa langsung dipakai sebagai pesan awal `useChat`.
