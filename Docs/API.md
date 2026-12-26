@@ -285,9 +285,14 @@ Kalau budget kurang, misalnya hanya Rp3.000.000 (`422`):
 {
   "code": "BUDGET_NOT_MET",
   "cheapestTotal": 4300000,
-  "suggestions": ["Kurangi 1 malam menginap", "Berangkat hari Kamis"]
+  "suggestions": [
+    "Menginap di luar area Malioboro: total Rp3.700.000, masih Rp700.000 di atas budget",
+    "Kurangi 1 malam menginap jadi 5–6 Februari: total Rp3.750.000, masih Rp750.000 di atas budget"
+  ]
 }
 ```
+
+`suggestions` dihitung dari katalog, urut dari yang termurah: kurangi 1 malam, geser tanggal 1–2 hari, ganti moda, atau area lain (dua terakhir hanya kalau `modes` atau `hotelArea` diisi). Hanya yang lebih murah dari `cheapestTotal` yang muncul, jadi isinya bisa kurang dari 2 kalau katalog memang tidak punya pilihan lebih murah.
 
 ### 8. `POST /api/plans`
 

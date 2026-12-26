@@ -10,6 +10,7 @@ import { planTotal } from "../pricing/totals";
 import { toBundleItems } from "./bundle-items";
 import { findBundle, type BundleSearch } from "./find-bundle";
 import { planTitle } from "./plan-title";
+import { suggestChanges } from "./suggest-changes";
 
 export type BundleRequest = BundleSearch & { budget: number };
 
@@ -33,10 +34,9 @@ export async function createBundle(userId: string, request: BundleRequest): Prom
 
     const { bundle } = result;
     if (bundle.total > budget) {
-        // suggestions diisi di T2-03; kolomnya wajib ada di kontrak
         throw new AppError("BUDGET_NOT_MET", "Tidak ada bundle yang masuk budget.", {
             cheapestTotal: bundle.total,
-            suggestions: [],
+            suggestions: await suggestChanges(request, bundle.total, budget),
         });
     }
 
