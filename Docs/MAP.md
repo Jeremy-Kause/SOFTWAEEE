@@ -54,6 +54,11 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `bundles/bundle-items.ts` | `BundleTrip`, `toBundleItems` | Ubah bundle terpilih menjadi pesanan rencana, semuanya bergantung pada transportasi pergi (Docs/ERD.md, plan_items). |
+| `bundles/cheapest-bundle.ts` | `BundleOptions`, `Bundle`, `pickCheapestBundle` | Pilih kombinasi termurah yang jadwalnya cocok (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya. |
+| `bundles/create-bundle.ts` | `BundleRequest`, `createBundle` | Susun 1 bundle termurah yang masuk budget dan simpan sebagai rencana DRAFT (Docs/API.md, endpoint 7). |
+| `bundles/find-bundle.ts` | `BundleSearch`, `BundleResult`, `findBundle` | Cari bahan bundle di katalog lalu pilih yang termurah, tanpa melihat budget dan tanpa menyimpan apa pun. |
+| `bundles/plan-title.ts` | `planTitle` | Judul rencana dari kota dan tanggalnya, mis. "Jakarta–Yogyakarta, 5–7 Februari". |
 | `bundles/schedule.ts` | `Schedule`, `ScheduleClash`, `checkSchedule` | Periksa apakah jadwal pesanan dalam satu rencana cocok, beserta alasan tiap bentrok (Docs/ERD.md, aturan 15). |
 | `bundles/visit-time.ts` | `visitTime` | Jam kunjungan wisata pada satu tanggal WIB (Docs/ERD.md, aturan 15). |
 | `catalog/attraction-results.ts` | `AttractionRow`, `isClosedOn`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |

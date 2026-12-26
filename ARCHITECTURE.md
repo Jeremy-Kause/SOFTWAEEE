@@ -92,7 +92,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 4 | `searchTransports` (sudah ada) | `catalog` |
 | 5 | `searchHotels` (sudah ada) | `catalog` |
 | 6 | `searchAttractions` (sudah ada) | `catalog` |
-| 7 | `createBundle` | `bundles` |
+| 7 | `createBundle` (sudah ada) | `bundles` |
 | 8 | `createPlan` | `plans` |
 | 9 | `listPlans` | `plans` |
 | 10 | `getPlan` | `plans` |
