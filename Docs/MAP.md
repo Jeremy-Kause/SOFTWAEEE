@@ -54,12 +54,16 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `bundles/budget-suggestions.ts` | `PricedChange`, `budgetSuggestions` | Pilih dan tulis saran saat budget tidak cukup, dari perubahan yang totalnya sudah dihitung. |
 | `bundles/bundle-items.ts` | `BundleTrip`, `toBundleItems` | Ubah bundle terpilih menjadi pesanan rencana, semuanya bergantung pada transportasi pergi (Docs/ERD.md, plan_items). |
 | `bundles/cheapest-bundle.ts` | `BundleOptions`, `Bundle`, `pickCheapestBundle` | Pilih kombinasi termurah yang jadwalnya cocok (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya. |
 | `bundles/create-bundle.ts` | `BundleRequest`, `createBundle` | Susun 1 bundle termurah yang masuk budget dan simpan sebagai rencana DRAFT (Docs/API.md, endpoint 7). |
+| `bundles/date-range.ts` | `dateRange` | Rentang tanggal dalam bahasa Indonesia, mis. "5–7 Februari" atau "30 Januari–2 Februari". |
 | `bundles/find-bundle.ts` | `BundleSearch`, `BundleResult`, `findBundle` | Cari bahan bundle di katalog lalu pilih yang termurah, tanpa melihat budget dan tanpa menyimpan apa pun. |
 | `bundles/plan-title.ts` | `planTitle` | Judul rencana dari kota dan tanggalnya, mis. "Jakarta–Yogyakarta, 5–7 Februari". |
 | `bundles/schedule.ts` | `Schedule`, `ScheduleClash`, `checkSchedule` | Periksa apakah jadwal pesanan dalam satu rencana cocok, beserta alasan tiap bentrok (Docs/ERD.md, aturan 15). |
+| `bundles/suggest-changes.ts` | `suggestChanges` | Hitung total tiap perubahan dari katalog, lalu jadikan saran budget (SPEC.md bagian 2). Tidak menyimpan apa pun. |
+| `bundles/trip-changes.ts` | `TripChange`, `tripChanges` | Perubahan kecil pada permintaan bundle yang mungkin menurunkan totalnya. Belum dicek ke katalog. |
 | `bundles/visit-time.ts` | `visitTime` | Jam kunjungan wisata pada satu tanggal WIB (Docs/ERD.md, aturan 15). |
 | `catalog/attraction-results.ts` | `AttractionRow`, `isClosedOn`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
 | `catalog/attractions.ts` | `AttractionSearch`, `searchAttractions` | Cari tempat wisata yang buka pada satu tanggal (Docs/API.md, endpoint 6). |

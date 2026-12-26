@@ -1,7 +1,7 @@
 import { bundleRequestSchema, budgetNotMetSchema, planSchema } from "@buywaee/contracts";
 import { AppError, createBundle } from "@buywaee/core";
 import { db } from "@buywaee/db";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateCatalog } from "../../../packages/db/scripts/generate";
 
 vi.mock("@buywaee/db", () => ({
@@ -60,6 +60,7 @@ const refs = (plan: { items: { refId: string }[] }) => plan.items.map((item) => 
 
 beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("DEMO_NOW", "2027-01-10T09:00:00+07:00");
     vi.mocked(db.city.findMany).mockResolvedValue(catalog.cities as never);
     vi.mocked(db.transport.findMany).mockImplementation((async (args: TransportArgs) => findTransports(args)) as never);
     vi.mocked(db.room.findMany).mockImplementation((async (args: RoomArgs) => findRooms(args)) as never);
@@ -67,6 +68,8 @@ beforeEach(() => {
         catalog.attractions.filter((row) => row.cityId === args.where.cityId)) as never);
     vi.mocked(db.repairChange.findMany).mockResolvedValue([]);
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("createBundle", () => {
     it("menyusun bundle kereta Rp4.700.000 untuk permintaan Rina", async () => {
@@ -175,6 +178,69 @@ describe("createBundle", () => {
         expect(error.details.cheapestTotal).toBe(4_300_000);
         expect(budgetNotMetSchema.safeParse({ ...error.details, code: error.code }).success).toBe(true);
         expect(db.plan.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [
+            "moda dan area dibatasi",
+            { modes: ["TRAIN" as const], budget: 4_000_000 },
+            [
+                "Kurangi 1 malam menginap jadi 5–6 Februari: total Rp3.950.000, masuk budget",
+                "Menginap di luar area Malioboro: total Rp4.100.000, masih Rp100.000 di atas budget",
+                "Ganti moda ke bus: total Rp4.300.000, masih Rp300.000 di atas budget",
+            ],
+        ],
+        [
+            "area dibatasi, kereta atau bus",
+            { modes: ["TRAIN" as const, "BUS" as const], budget: 3_000_000 },
+            [
+                // Pulang naik kereta: bus pulang pukul 09.00 bentrok dengan wisata di hari yang sama
+                "Menginap di luar area Malioboro: total Rp3.700.000, masih Rp700.000 di atas budget",
+                "Kurangi 1 malam menginap jadi 5–6 Februari: total Rp3.750.000, masih Rp750.000 di atas budget",
+            ],
+        ],
+        [
+            "moda dan area bebas",
+            { hotelArea: undefined, budget: 3_500_000 },
+            [
+                "Kurangi 1 malam menginap jadi 5–6 Februari: total Rp3.450.000, masuk budget",
+                "Kurangi 1 malam menginap jadi 6–7 Februari: total Rp3.450.000, masuk budget",
+            ],
+        ],
+    ])("memberi minimal 2 saran yang lebih murah dari katalog: %s", async (_, change, suggestions) => {
+        const error = await createBundle("user-1", { ...rina, ...change }).catch((e) => e);
+
+        expect(error.code).toBe("BUDGET_NOT_MET");
+        expect(error.details.suggestions).toEqual(suggestions);
+        expect(db.plan.create).not.toHaveBeenCalled();
+    });
+
+    it("menyarankan geser tanggal kalau hari lain lebih murah", async () => {
+        // Bus hari Kamis didiskon; di katalog seed harga semua hari sama
+        vi.mocked(db.transport.findMany).mockImplementation((async (args: TransportArgs) =>
+            findTransports(args).map((row) =>
+                row.id === "trn-sl72-20270204" ? { ...row, price: 200_000 } : row,
+            )) as never);
+
+        const error = await createBundle("user-1", { ...rina, budget: 4_000_000 }).catch((e) => e);
+
+        expect(error.details.suggestions).toContain(
+            "Berangkat hari Kamis, 4–6 Februari: total Rp3.900.000, masuk budget",
+        );
+    });
+
+    it("tetap memberi 2 saran kalau tidak ada yang lebih murah", async () => {
+        const request = { ...rina, hotelArea: undefined, endDate: "2027-02-06", budget: 1_000_000 };
+
+        const error = await createBundle("user-1", request).catch((e) => e);
+
+        expect(error.details).toEqual({
+            cheapestTotal: 3_450_000,
+            suggestions: [
+                "Naikkan budget menjadi Rp3.450.000",
+                "Berangkat hari Kamis, 4–5 Februari: total Rp3.450.000, masih Rp2.450.000 di atas budget",
+            ],
+        });
     });
 
     it("tidak menghitung anak di bawah 3 tahun", async () => {
