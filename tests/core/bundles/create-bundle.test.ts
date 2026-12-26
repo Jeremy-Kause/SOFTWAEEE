@@ -191,7 +191,7 @@ describe("createBundle", () => {
             ],
         ],
         [
-            "contoh di API.md",
+            "area dibatasi, kereta atau bus",
             { modes: ["TRAIN" as const, "BUS" as const], budget: 3_000_000 },
             [
                 // Pulang naik kereta: bus pulang pukul 09.00 bentrok dengan wisata di hari yang sama
@@ -229,12 +229,18 @@ describe("createBundle", () => {
         );
     });
 
-    it("tidak mengarang saran kalau tidak ada yang lebih murah", async () => {
+    it("tetap memberi 2 saran kalau tidak ada yang lebih murah", async () => {
         const request = { ...rina, hotelArea: undefined, endDate: "2027-02-06", budget: 1_000_000 };
 
         const error = await createBundle("user-1", request).catch((e) => e);
 
-        expect(error.details).toEqual({ cheapestTotal: 3_450_000, suggestions: [] });
+        expect(error.details).toEqual({
+            cheapestTotal: 3_450_000,
+            suggestions: [
+                "Naikkan budget menjadi Rp3.450.000",
+                "Berangkat hari Kamis, 4–5 Februari: total Rp3.450.000, masih Rp2.450.000 di atas budget",
+            ],
+        });
     });
 
     it("tidak menghitung anak di bawah 3 tahun", async () => {

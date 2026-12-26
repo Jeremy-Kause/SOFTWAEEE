@@ -16,10 +16,38 @@ describe("budgetSuggestions", () => {
         ]);
     });
 
-    it("membuang perubahan yang tidak lebih murah", () => {
-        const suggestions = budgetSuggestions([dates, { ...mode, total: 5_000_000 }], 4_300_000, 3_000_000);
+    it("tidak memakai perubahan yang lebih mahal kalau sudah ada 2 yang lebih murah", () => {
+        const suggestions = budgetSuggestions([dates, mode, nights], 4_300_000, 4_000_000);
 
-        expect(suggestions).toEqual([]);
+        expect(suggestions).toHaveLength(2);
+        expect(suggestions.join()).not.toContain("Kamis");
+    });
+
+    it("melengkapi 1 pilihan yang lebih murah dengan saran menaikkan budget", () => {
+        const suggestions = budgetSuggestions([dates, nights], 4_300_000, 4_000_000);
+
+        expect(suggestions).toEqual([
+            "Kurangi 1 malam: total Rp3.500.000, masuk budget",
+            "Naikkan budget menjadi Rp4.300.000",
+        ]);
+    });
+
+    it("memakai selisih terkecil kalau tidak ada yang lebih murah", () => {
+        const suggestions = budgetSuggestions([{ ...mode, total: 5_000_000 }, dates], 4_300_000, 4_000_000);
+
+        expect(suggestions).toEqual([
+            "Naikkan budget menjadi Rp4.300.000",
+            "Berangkat hari Kamis: total Rp4.300.000, masih Rp300.000 di atas budget",
+        ]);
+    });
+
+    it("tetap memberi 2 saran kalau tidak ada perubahan yang bisa disusun", () => {
+        const suggestions = budgetSuggestions([], 4_300_000, 4_000_000);
+
+        expect(suggestions).toEqual([
+            "Naikkan budget menjadi Rp4.300.000",
+            "Ubah tanggal atau jumlah orang untuk menutup kekurangan Rp300.000",
+        ]);
     });
 
     it("memakai satu saran per jenis kalau sudah ada 2 jenis", () => {
