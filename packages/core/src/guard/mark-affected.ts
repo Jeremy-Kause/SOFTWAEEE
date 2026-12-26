@@ -2,6 +2,7 @@
 import type { PlanItem } from "@buywaee/contracts";
 import { dateRange } from "../bundles/date-range";
 import { fromWib, toWib } from "../catalog/wib";
+import { AppError } from "../errors";
 
 const MINUTE_MS = 60 * 1000;
 const CANCEL_WINDOW_MS = 24 * 60 * MINUTE_MS;
@@ -48,9 +49,11 @@ export function markAffected(items: GuardItem[], disruption: GuardDisruption): I
     const current = items.filter((item) => item.status !== "REPLACED" && item.status !== "CANCELED");
     const source = current.find((item) => item.id === itemId);
 
-    if (source?.type !== "TRANSPORT") throw new Error("Gangguan harus menunjuk transportasi yang masih berlaku.");
+    if (source?.type !== "TRANSPORT") {
+        throw new AppError("VALIDATION_ERROR", "Gangguan harus menunjuk transportasi yang masih berlaku.");
+    }
     if (type === "DELAYED" && !(delayMinutes && delayMinutes > 0)) {
-        throw new Error("delayMinutes wajib lebih dari 0 untuk DELAYED.");
+        throw new AppError("VALIDATION_ERROR", "delayMinutes wajib lebih dari 0 untuk DELAYED.");
     }
 
     const isCanceled = type === "CANCELED";

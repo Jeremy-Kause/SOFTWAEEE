@@ -1,4 +1,4 @@
-import { type GuardDisruption, type GuardItem, markAffected } from "@buywaee/core";
+import { AppError, type GuardDisruption, type GuardItem, markAffected } from "@buywaee/core";
 import { describe, expect, it } from "vitest";
 
 const wib = (value: string) => new Date(`${value}:00+07:00`);
@@ -18,6 +18,15 @@ const canceled: GuardDisruption = { itemId: "i1", type: "CANCELED", delayMinutes
 const delayed = (delayMinutes: number): GuardDisruption => ({ itemId: "i1", type: "DELAYED", delayMinutes });
 const statuses = (items: GuardItem[], disruption: GuardDisruption) =>
     markAffected(items, disruption).map((mark) => mark.status);
+
+function errorOf(items: GuardItem[], disruption: GuardDisruption) {
+    try {
+        markAffected(items, disruption);
+    } catch (error) {
+        if (error instanceof AppError) return { code: error.code, message: error.message };
+        throw error;
+    }
+}
 
 describe("markAffected", () => {
     describe("transportasi pergi dibatalkan", () => {
@@ -132,16 +141,20 @@ describe("markAffected", () => {
     });
 
     it("menolak gangguan yang tidak menunjuk transportasi yang masih berlaku", () => {
-        const message = "Gangguan harus menunjuk transportasi yang masih berlaku.";
+        const expected = {
+            code: "VALIDATION_ERROR",
+            message: "Gangguan harus menunjuk transportasi yang masih berlaku.",
+        };
 
-        expect(() => markAffected(rina, { ...canceled, itemId: "i2" })).toThrow(message);
-        expect(() => markAffected(rina, { ...canceled, itemId: "x" })).toThrow(message);
-        expect(() => markAffected([{ ...outbound, status: "REPLACED" }], canceled)).toThrow(message);
+        expect(errorOf(rina, { ...canceled, itemId: "i2" })).toEqual(expected);
+        expect(errorOf(rina, { ...canceled, itemId: "x" })).toEqual(expected);
+        expect(errorOf([{ ...outbound, status: "REPLACED" }], canceled)).toEqual(expected);
     });
 
     it.each([null, 0, -5])("menolak keterlambatan tanpa menit yang benar (%s)", (delayMinutes) => {
-        expect(() => markAffected(rina, { itemId: "i1", type: "DELAYED", delayMinutes })).toThrow(
-            "delayMinutes wajib lebih dari 0 untuk DELAYED.",
-        );
+        expect(errorOf(rina, { itemId: "i1", type: "DELAYED", delayMinutes })).toEqual({
+            code: "VALIDATION_ERROR",
+            message: "delayMinutes wajib lebih dari 0 untuk DELAYED.",
+        });
     });
 });
