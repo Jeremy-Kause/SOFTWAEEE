@@ -11,11 +11,14 @@ export type AttractionRow = {
     closedDays: number[];
 };
 
-export function toAttractionResults(rows: AttractionRow[], date: string, people: number): Attraction[] {
-    const weekday = new Date(date).getUTCDay(); // 0 = Minggu, sama dengan closedDays
+// Dipakai pencarian dan pemeriksaan jadwal. closedDays: 0 = Minggu.
+export function isClosedOn(closedDays: number[], date: string): boolean {
+    return closedDays.includes(new Date(date).getUTCDay());
+}
 
+export function toAttractionResults(rows: AttractionRow[], date: string, people: number): Attraction[] {
     return rows
-        .filter((row) => !row.closedDays.includes(weekday))
+        .filter((row) => !isClosedOn(row.closedDays, date))
         .map((row) => ({
             id: row.id,
             name: row.name,

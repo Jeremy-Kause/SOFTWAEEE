@@ -54,7 +54,9 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `catalog/attraction-results.ts` | `AttractionRow`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
+| `bundles/schedule.ts` | `Schedule`, `ScheduleClash`, `checkSchedule` | Periksa apakah jadwal pesanan dalam satu rencana cocok, beserta alasan tiap bentrok (Docs/ERD.md, aturan 15). |
+| `bundles/visit-time.ts` | `visitTime` | Jam kunjungan wisata pada satu tanggal WIB (Docs/ERD.md, aturan 15). |
+| `catalog/attraction-results.ts` | `AttractionRow`, `isClosedOn`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
 | `catalog/attractions.ts` | `AttractionSearch`, `searchAttractions` | Cari tempat wisata yang buka pada satu tanggal (Docs/API.md, endpoint 6). |
 | `catalog/cities.ts` | `listCities` | Daftar kota yang bisa dipilih. |
 | `catalog/held-seats.ts` | `SeatHold`, `countHeldSeats` | Hitung kursi yang sedang ditahan pilihan perbaikan (Docs/ERD.md, aturan 7). |
@@ -62,7 +64,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `catalog/room-results.ts` | `RoomRow`, `toRoomResults` | Ubah baris kamar menjadi hasil pencarian: tersedia setiap malam, termurah dulu. |
 | `catalog/transport-results.ts` | `TransportRow`, `toTransportResults` | Ubah baris keberangkatan menjadi hasil pencarian: kursi cukup, termurah dulu. |
 | `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
-| `catalog/wib.ts` | `toWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
+| `catalog/wib.ts` | `toWib`, `fromWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
 | `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |

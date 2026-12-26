@@ -3,6 +3,7 @@ import type { Transport } from "@buywaee/contracts";
 import { db } from "@buywaee/db";
 import { countHeldSeats } from "./held-seats";
 import { toTransportResults } from "./transport-results";
+import { fromWib } from "./wib";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -16,7 +17,7 @@ export type TransportSearch = {
 
 // excludeDisruptionId: tahanan milik gangguan sendiri tidak mengurangi kursinya
 export async function searchTransports(search: TransportSearch, excludeDisruptionId?: string) {
-    const start = new Date(`${search.date}T00:00:00+07:00`);
+    const start = fromWib(search.date, "00:00");
     const rows = await db.transport.findMany({
         where: {
             mode: search.mode,
