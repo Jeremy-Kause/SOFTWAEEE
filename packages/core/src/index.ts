@@ -23,5 +23,6 @@ export * from "./bundles/budget-suggestions";
 export * from "./bundles/suggest-changes";
 export * from "./bundles/bundle-items";
 export * from "./bundles/create-bundle";
+export * from "./guard/mark-affected";
 export * from "./errors";
 export * from "./payments/profile";
