@@ -75,6 +75,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
 | `catalog/wib.ts` | `toWib`, `fromWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
 | `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
+| `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
 | `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
