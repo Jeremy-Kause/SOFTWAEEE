@@ -37,3 +37,7 @@ export * from "./plans/create-plan";
 export * from "./plans/update-plan";
 export * from "./errors";
 export * from "./payments/profile";
+export * from "./payments/verify-pin";
+export * from "./payments/check-passengers";
+export * from "./payments/booking-code";
+export * from "./payments/pay-plan";

@@ -97,7 +97,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 9 | `listPlans` (sudah ada) | `plans` |
 | 10 | `getPlan` (sudah ada) | `plans` |
 | 11 | `updatePlan` (sudah ada) | `plans` |
-| 12 | `payPlan` | `payments` |
+| 12 | `payPlan` (sudah ada) | `payments` |
 | 13 | `createRepairs` (sudah ada) | `repairs` |
 | 14 | `approveRepair` | `payments` |
 | 15 | `rejectRepairs` | `payments` |

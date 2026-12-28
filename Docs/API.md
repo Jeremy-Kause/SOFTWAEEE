@@ -372,6 +372,16 @@ Menyetujui dan membayar sekaligus, hanya untuk rencana `DRAFT` (selain itu `INVA
 
 Respons: `Plan` berstatus `ACTIVE`, lengkap dengan `bookingCode`. Mulai saat ini rencananya dijaga.
 
+- `passengers` harus memuat semua orang di rencana: jumlahnya sama dengan `adults` ditambah `childAges`, dan usia yang di bawah 18 tahun sama dengan `childAges`. Kalau tidak, `400 VALIDATION_ERROR` sebelum PIN diperiksa.
+- Setelah `PRICE_CHANGED`, rencana sudah memuat harga terbaru. Ambil ulang endpoint 10, lalu minta pengguna menyetujui total yang baru.
+- Beberapa error membawa data tambahan di samping `code`:
+
+| `code` | Data tambahan |
+| --- | --- |
+| `PIN_WRONG` | `attemptsLeft`: sisa percobaan sebelum terkunci, misalnya `2` |
+| `PIN_LOCKED` | `lockedUntil`: waktu PIN bisa dicoba lagi. Salah yang ketiga langsung dijawab dengan kode ini |
+| `INSUFFICIENT_BALANCE` | `shortage`: kekurangan saldo dalam rupiah |
+
 ## Penjaga rencana
 
 Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
