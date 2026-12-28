@@ -12,6 +12,7 @@ import {
 } from "ai";
 import type { z } from "zod";
 import { createGemini } from "./llm/gemini";
+import { buildSystemPrompt } from "./prompts";
 import { agentErrorMessage, streamAgent } from "./stream-agent";
 
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
@@ -68,7 +69,7 @@ export async function sendChatMessage(
           model,
           userId,
           messages: modelMessages,
-          system: activePlanId ? `Rencana yang sedang dibahas memiliki planId: ${activePlanId}.` : undefined,
+          system: buildSystemPrompt({ planId: activePlanId }),
         }),
       );
     },

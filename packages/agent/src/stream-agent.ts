@@ -9,6 +9,7 @@ import {
   type ModelMessage,
 } from "ai";
 import { withPlanData } from "./plan-data";
+import { buildSystemPrompt } from "./prompts";
 import { createTools } from "./tools";
 import { corePlanFunctions, type PlanFunctions } from "./tools/plan-functions";
 
@@ -32,7 +33,13 @@ type AgentTurn = {
   plans?: PlanFunctions;
 };
 
-export function streamAgent({ model, userId, messages, system, plans = corePlanFunctions }: AgentTurn) {
+export function streamAgent({
+  model,
+  userId,
+  messages,
+  system = buildSystemPrompt(),
+  plans = corePlanFunctions,
+}: AgentTurn) {
   const result = streamText({
     model,
     messages,

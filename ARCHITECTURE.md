@@ -159,6 +159,7 @@ Langkah 2 sampai 4 dikerjakan `sendChatMessage` (memakai `streamAgent({ model, u
 - Nama penumpang dan riwayat rencana tidak dikirim ke model.
 - `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah disambungkan lewat `corePlanFunctions` di `tools/plan-functions.ts`: `updatePlan` memakai `actor` `"AGENT"`, dan `createRepairs` diikuti `getPlan` karena fungsi `core`-nya hanya mengembalikan pilihannya.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
+- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v1`) dan dirakit lewat `buildSystemPrompt`.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
 ## 7. Pembayaran dan perbaikan

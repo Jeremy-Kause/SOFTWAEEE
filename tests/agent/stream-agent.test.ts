@@ -187,6 +187,25 @@ describe("streamAgent", () => {
       content: "Rencana yang sedang dibahas memiliki planId: p1.",
     });
   });
+
+  it("memakai SYSTEM_PROMPT_V1 sebagai system prompt bawaan", async () => {
+    const model = mockModel({ text: ["Siap."] });
+    const { SYSTEM_PROMPT_V1, streamAgent } = await import("@buywaee/agent");
+
+    await readAll(
+      streamAgent({
+        model,
+        userId: "u1",
+        messages: [{ role: "user", content: "Halo" }],
+        plans: mockPlans(),
+      }),
+    );
+
+    expect(model.doStreamCalls[0].prompt[0]).toMatchObject({
+      role: "system",
+      content: expect.stringContaining(SYSTEM_PROMPT_V1),
+    });
+  });
 });
 
 // Contoh untuk Frontend. Kalau bentuk stream sengaja diubah: npm test -- tests/agent -u
