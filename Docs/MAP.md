@@ -142,3 +142,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `index.ts` | `db` | Satu instance saja, supaya hot reload Next.js tidak terus membuka koneksi baru. |
+
+## packages/evals/scenarios
+
+| File | Isi | Kegunaan |
+|---|---|---|
+| `disruption.ts` | `disruptionScenarios` | Lima skenario uji gangguan dan perbaikan rencana (SPEC.md bagian 6, nomor 6–10). |
+| `index.ts` | `planningScenarios`, `disruptionScenarios`, `securityCases`, `allScenarios` | Daftar lengkap 10 skenario uji agen dan 4 kasus keamanan. |
+| `planning.ts` | `planningScenarios` | Lima skenario uji perencanaan bundle (SPEC.md bagian 6, nomor 1–5). |
+| `security.ts` | `securityCases` | Empat kasus keamanan agen yang wajib selalu lulus (SPEC.md bagian 6). |
+| `types.ts` | `DbMutation`, `ScenarioTurn`, `ExpectedItem`, `ExpectedItemStatus`, `ExpectedRepairOption`, `EvalScenario`, `SecurityCase` | Bentuk data skenario uji agen dan kasus keamanan (SPEC.md bagian 6). |

@@ -2,6 +2,12 @@
   "name": "@buywaee/evals",
   "private": true,
   "type": "module",
+  "exports": {
+    "./scenarios": "./scenarios/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@buywaee/agent": "*"
   }
