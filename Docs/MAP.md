@@ -15,6 +15,9 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/health/route.ts` | `GET` | – |
 | `api/hotels/route.ts` | `GET` | – |
 | `api/me/route.ts` | `GET` | – |
+| `api/plans/[planId]/route.ts` | `GET`, `PUT` | – |
+| `api/plans/bundle/route.ts` | `POST` | – |
+| `api/plans/route.ts` | `GET`, `POST` | – |
 | `api/transports/route.ts` | `GET` | – |
 | `layout.tsx` | `metadata`, `RootLayout` | – |
 | `page.tsx` | `Home` | – |
@@ -92,6 +95,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
+| `plans/create-plan.ts` | `PlanRequest`, `createPlan` | Simpan pilihan pengguna sendiri sebagai rencana DRAFT (Docs/API.md, endpoint 8). |
+| `plans/find-selection.ts` | `PlanItemInput`, `PlanTrip`, `Selection`, `findSelection` | Cari pesanan yang dipilih pengguna di katalog, beserta ketersediaannya. Tidak menyimpan apa pun. |
+| `plans/get-plan.ts` | `planInclude`, `PlanRow`, `findPlan`, `getPlan` | Baca satu rencana milik pengguna (Docs/API.md, endpoint 10). |
+| `plans/list-plans.ts` | `listPlans` | Ringkasan semua rencana milik pengguna, terbaru dulu (Docs/API.md, endpoint 9). |
+| `plans/plan-items.ts` | `toPlanItems` | Periksa jadwal pilihan pengguna, lalu ubah menjadi baris plan_items (Docs/ERD.md, plan_items dan aturan 15). |
+| `plans/to-plan.ts` | `toPlan` | Ubah rencana dari database menjadi bentuk Plan di API (Docs/API.md, "Bentuk Plan"). |
+| `plans/update-plan.ts` | `updatePlan` | Ganti seluruh pesanan pada rencana yang belum dibayar (Docs/API.md, endpoint 11). |
 | `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
 | `pricing/rooms.ts` | `countRooms` | Hitung jumlah kamar dari jumlah orang dan kapasitas kamar. |
 | `pricing/totals.ts` | `planTotal`, `priceDiff` | Total rencana dan selisih biaya perbaikan (Docs/ERD.md, plans dan aturan 5). |
