@@ -5,7 +5,7 @@ import type {
   repairRequestSchema,
   updatePlanRequestSchema,
 } from "@buywaee/contracts";
-import { AppError } from "@buywaee/core";
+import { createBundle, createRepairs, getPlan, updatePlan } from "@buywaee/core";
 import type { z } from "zod";
 
 export type PlanFunctions = {
@@ -15,14 +15,13 @@ export type PlanFunctions = {
   createRepairs: (userId: string, planId: string, request: z.infer<typeof repairRequestSchema>) => Promise<Plan>;
 };
 
-const pending = async () => {
-  throw new AppError("INTERNAL_ERROR", "Penyusun rencana belum tersedia");
-};
-
-// shortcut: core belum punya fungsi ini; ganti dengan impor dari @buywaee/core setelah #64, #66, dan #75 masuk
-export const pendingPlanFunctions: PlanFunctions = {
-  createBundle: pending,
-  getPlan: pending,
-  updatePlan: pending,
-  createRepairs: pending,
+export const corePlanFunctions: PlanFunctions = {
+  createBundle,
+  getPlan,
+  updatePlan: (userId, planId, request) => updatePlan(userId, planId, request, "AGENT"),
+  createRepairs: async (userId, planId, request) => {
+    await createRepairs(userId, planId, request);
+    // createRepairs hanya mengembalikan pilihannya, sedangkan tool mengembalikan Plan utuh
+    return getPlan(userId, planId);
+  },
 };

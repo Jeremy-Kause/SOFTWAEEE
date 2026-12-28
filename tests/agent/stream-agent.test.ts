@@ -1,5 +1,12 @@
 import { AppError } from "@buywaee/core";
-import { createUIMessageStreamResponse, readUIMessageStream, simulateReadableStream, type UIMessageChunk } from "ai";
+import {
+  APICallError,
+  RetryError,
+  createUIMessageStreamResponse,
+  readUIMessageStream,
+  simulateReadableStream,
+  type UIMessageChunk,
+} from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 import { mockModel, type MockStep } from "./helpers/mock-model";
@@ -110,6 +117,75 @@ describe("streamAgent", () => {
     expect(JSON.stringify(logError.mock.calls)).toContain("kuota habis");
     expect(JSON.stringify(logError.mock.calls)).not.toContain("isi percakapan");
     logError.mockRestore();
+  });
+
+  it("mengirim pesan kuota habis untuk APICallError 429 tanpa membocorkan error asli", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        throw new APICallError({
+          message: "RESOURCE_EXHAUSTED quota exceeded",
+          url: "https://generativelanguage.googleapis.com",
+          requestBodyValues: { prompt: "isi rahasia percakapan" },
+          statusCode: 429,
+          isRetryable: false,
+        });
+      },
+    });
+
+    const { chunks } = await runAgent(model);
+
+    expect(chunks).toContainEqual({
+      type: "error",
+      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.",
+    });
+    expect(JSON.stringify(chunks)).not.toMatch(/RESOURCE_EXHAUSTED|quota exceeded|isi rahasia/);
+    expect(JSON.stringify(logError.mock.calls)).not.toContain("isi rahasia");
+    logError.mockRestore();
+  });
+
+  it("mengirim pesan kuota habis untuk RetryError yang membungkus 429", async () => {
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const lastError = new APICallError({
+      message: "RESOURCE_EXHAUSTED",
+      url: "https://generativelanguage.googleapis.com",
+      requestBodyValues: {},
+      statusCode: 429,
+      isRetryable: true,
+    });
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        throw new RetryError({ message: "Failed after 3 attempts", reason: "maxRetriesExceeded", errors: [lastError] });
+      },
+    });
+
+    const { chunks } = await runAgent(model);
+
+    expect(chunks).toContainEqual({
+      type: "error",
+      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.",
+    });
+    logError.mockRestore();
+  });
+
+  it("meneruskan system prompt ke model kalau diberikan", async () => {
+    const model = mockModel({ text: ["Siap."] });
+    const { streamAgent } = await import("@buywaee/agent");
+
+    await readAll(
+      streamAgent({
+        model,
+        userId: "u1",
+        messages: [{ role: "user", content: "Halo" }],
+        system: "Rencana yang sedang dibahas memiliki planId: p1.",
+        plans: mockPlans(),
+      }),
+    );
+
+    expect(model.doStreamCalls[0].prompt[0]).toEqual({
+      role: "system",
+      content: "Rencana yang sedang dibahas memiliki planId: p1.",
+    });
   });
 });
 
