@@ -1,28 +1,24 @@
-// Shell aplikasi bersih dengan sesi Better Auth nyata, saldo dari GET /api/me, dan navigasi adaptif.
+// Shell aplikasi bersih dengan sesi Better Auth nyata, saldo dari GET /api/me, dan label simulasi selalu terlihat.
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AccountSwitcherModal } from "@/components/layout/account-switcher-modal";
 import { Button } from "@/components/ui/button";
 import {
   CompassIcon,
   HomeIcon,
-  LogOutIcon,
   OrbitShieldIcon,
   RefreshIcon,
   SearchIcon,
   SparklesIcon,
-  UsersIcon,
   WalletIcon,
 } from "@/components/ui/icons";
-import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
 import { isApiClientError } from "@/lib/api-client";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_PIN } from "@/lib/demo-accounts";
+import { DEMO_PASSWORD } from "@/lib/demo-accounts";
 import { formatRupiah } from "@/lib/format";
 
 const NAV_ITEMS = [
@@ -47,25 +43,30 @@ function pageHeading(pathname: string): string {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { loading, user, profile, plans, signIn, signOut, resetDemo } = useSession();
+  const { loading, user, profile, profileError, plans, signIn, signOut, resetDemo, refreshProfile } = useSession();
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [toast, setToast] = useState<{ tone: "safe" | "danger"; message: string } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const disruptedCount = plans.filter((p) => p.status === "DISRUPTED").length;
   const activeCount = plans.filter((p) => p.status === "ACTIVE").length;
   const displayName = profile?.fullName ?? user?.name ?? "";
 
   const showToast = (tone: "safe" | "danger", message: string) => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     setToast({ tone, message });
-    window.setTimeout(() => setToast(null), 4000);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 4000);
   };
 
-  const isNavActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const isNavActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
   const handleSwitchDemo = async (email: string) => {
     if (busyAction) return;
@@ -114,6 +115,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       setBusyAction(null);
     }
   };
+
+  const balanceLabel = profile ? formatRupiah(profile.balance) : profileError ? "Saldo gagal dimuat" : "Memuat saldo…";
 
   return (
     <div className="flex min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--void)] text-[var(--ink-1)]">
@@ -183,8 +186,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="truncate text-[12px] font-semibold text-[var(--ink-1)]">{displayName || user.email}</p>
-                  <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--earth-bright)]">
-                    {profile ? formatRupiah(profile.balance) : "Memuat saldo…"}
+                  <p
+                    className={`tabular mt-0.5 truncate font-mono text-[11px] ${
+                      profileError ? "text-[var(--warn-ink)]" : "text-[var(--earth-bright)]"
+                    }`}
+                  >
+                    {balanceLabel}
                   </p>
                 </div>
               </button>
@@ -231,9 +238,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--basalt)] px-2.5 py-1 text-[11px] text-[var(--ink-3)] lg:inline-flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--basalt)] px-2.5 py-1 text-[11px] text-[var(--ink-3)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--earth)]" aria-hidden="true" />
-              Data &amp; pembayaran simulasi
+              <span className="hidden sm:inline">Data &amp; pembayaran simulasi</span>
+              <span className="sm:hidden">Simulasi</span>
             </span>
 
             {loading ? (
@@ -313,74 +321,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {/* Modal akun demo */}
-      <Modal
+      <AccountSwitcherModal
         open={accountModalOpen}
         onClose={() => setAccountModalOpen(false)}
-        title="Akun Demo"
-        description={`Ganti akun sesi aktif (PIN persetujuan: ${DEMO_PIN}).`}
-      >
-        <div className="space-y-4">
-          {modalError ? <Alert tone="danger">{modalError}</Alert> : null}
-
-          {user ? (
-            <div className="surface-inset rounded-xl p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ink-1)]">{displayName || user.email}</p>
-                  <p className="font-mono text-[11px] text-[var(--ink-3)]">{user.email}</p>
-                </div>
-                <Badge tone="earth">Aktif</Badge>
-              </div>
-              <div className="mt-3 flex items-baseline justify-between border-t border-[var(--hairline)] pt-3">
-                <span className="text-xs text-[var(--ink-3)]">Saldo Simulasi</span>
-                <span className="tabular font-mono text-base font-semibold text-[var(--ink-1)]">
-                  {profile ? formatRupiah(profile.balance) : "–"}
-                </span>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="space-y-1.5">
-            {DEMO_ACCOUNTS.map((demo) => {
-              const current = demo.email.toLowerCase() === user?.email.toLowerCase();
-              const switching = busyAction === demo.email;
-              return (
-                <button
-                  key={demo.email}
-                  type="button"
-                  disabled={busyAction !== null || current}
-                  onClick={() => void handleSwitchDemo(demo.email)}
-                  className={`flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 text-left transition-colors disabled:opacity-65 ${
-                    current
-                      ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)]"
-                      : "border-[var(--hairline)] bg-[var(--inset)] hover:border-[var(--hairline-mid)]"
-                  }`}
-                >
-                  <div className="min-w-0 leading-tight">
-                    <p className="truncate text-[13px] font-medium text-[var(--ink-1)]">
-                      {switching ? `Masuk ke ${demo.fullName}…` : demo.fullName}
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-[var(--ink-3)]">{demo.email}</p>
-                  </div>
-                  <UsersIcon size={15} className="text-[var(--ink-3)]" />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 border-t border-[var(--hairline)] pt-4">
-            <Button variant="soft" disabled={busyAction !== null} onClick={() => void handleReset()}>
-              <RefreshIcon size={14} />
-              {busyAction === "reset" ? "Mengulang…" : "Ulang Demo"}
-            </Button>
-            <Button variant="outline" disabled={busyAction !== null} onClick={() => void handleLogout()}>
-              <LogOutIcon size={14} />
-              {busyAction === "logout" ? "Keluar…" : "Keluar"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        user={user}
+        profile={profile}
+        profileError={profileError}
+        modalError={modalError}
+        busyAction={busyAction}
+        onSwitchAccount={(email) => void handleSwitchDemo(email)}
+        onResetDemo={() => void handleReset()}
+        onLogout={() => void handleLogout()}
+        onRetryProfile={() => void refreshProfile()}
+      />
     </div>
   );
 }

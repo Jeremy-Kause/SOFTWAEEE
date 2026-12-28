@@ -1,11 +1,14 @@
-// Ruang kerja Buat Rencana terhubung langsung ke POST /api/chat, GET /api/plans/:planId, dan POST /api/plans/bundle.
+// Ruang kerja Buat Rencana dengan sinkronisasi chatId di URL, pengalih draf, dan form bundle cepat.
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
 import { AgentChatPanel, type PromptChip, type StarterCard } from "@/components/chat/agent-chat-panel";
 import { BundlePreviewCard } from "@/components/plan/bundle-preview-card";
+import { QuickBundleForm } from "@/components/plan/quick-bundle-form";
+import { Button } from "@/components/ui/button";
+import { PlusIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAgentChat } from "@/hooks/use-agent-chat";
 import { usePlan } from "@/hooks/use-plan";
@@ -63,27 +66,51 @@ export function PlanBuilderView() {
   const initialChatId = searchParams.get("chatId");
   const { loading: sessionLoading, user, profile, plans, refreshPlans } = useSession();
   const [focusedPlanId, setFocusedPlanId] = useState<string | null>(null);
+  const [creatingNew, setCreatingNew] = useState(false);
 
-  const latestDraftSummary = plans.find((p) => p.status === "DRAFT");
-  const targetPlanId = focusedPlanId ?? latestDraftSummary?.id ?? null;
+  const draftSummaries = plans.filter((p) => p.status === "DRAFT");
+  const targetPlanId = creatingNew ? null : (focusedPlanId ?? draftSummaries[0]?.id ?? null);
   const { plan: activeDraft, setPlan, reload: reloadPlan } = usePlan(targetPlanId, Boolean(user && targetPlanId));
 
-  const handleAgentPlanId = useCallback(
-    (planId: string) => {
-      setFocusedPlanId(planId);
+  const handleAgentPlanId = (planId: string) => {
+    setCreatingNew(false);
+    if (planId === targetPlanId) {
       void reloadPlan();
-      void refreshPlans();
-    },
-    [reloadPlan, refreshPlans],
-  );
+    } else {
+      setFocusedPlanId(planId);
+    }
+    void refreshPlans();
+  };
 
   const firstName = (profile?.fullName ?? user?.name ?? "Keluarga").split(" ")[0];
-  const { turns, streaming, sendMessage } = useAgentChat({
+  const { chatId, turns, streaming, sendMessage, resetChat } = useAgentChat({
     initialChatId,
     planId: activeDraft?.id ?? null,
     welcomeMessage: `Halo ${firstName}, mau liburan ke mana? Tulis tujuan, tanggal, jumlah orang termasuk usia anak, dan budget — agen akan menyiapkan 1 bundle lengkap.`,
     onPlanId: handleAgentPlanId,
   });
+
+  const handleSend = async (text: string) => {
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("chatId") !== chatId) {
+        url.searchParams.set("chatId", chatId);
+        window.history.replaceState(null, "", url.toString());
+      }
+    }
+    await sendMessage(text);
+  };
+
+  const handleStartFresh = () => {
+    setCreatingNew(true);
+    setFocusedPlanId(null);
+    resetChat();
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("chatId");
+      window.history.replaceState(null, "", url.toString());
+    }
+  };
 
   if (sessionLoading) {
     return (
@@ -107,12 +134,46 @@ export function PlanBuilderView() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--ink-1)]">Buat Rencana</h1>
-        <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">
-          Tulis kebutuhan keluarga sekali jalan ke agen AI atau susun langsung di sebelah kanan.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--ink-1)]">Buat Rencana</h1>
+          <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">
+            Tulis kebutuhan keluarga sekali jalan ke agen AI atau susun langsung di sebelah kanan.
+          </p>
+        </div>
+
+        {activeDraft ? (
+          <Button variant="secondary" size="sm" onClick={handleStartFresh}>
+            <PlusIcon size={13} />
+            Rencana Baru
+          </Button>
+        ) : null}
       </div>
+
+      {draftSummaries.length > 1 ? (
+        <div className="flex gap-2 overflow-x-auto pb-0.5">
+          {draftSummaries.map((draft) => {
+            const selected = !creatingNew && draft.id === targetPlanId;
+            return (
+              <button
+                key={draft.id}
+                type="button"
+                onClick={() => {
+                  setCreatingNew(false);
+                  setFocusedPlanId(draft.id);
+                }}
+                className={`h-8 shrink-0 cursor-pointer rounded-lg border px-3 text-[12px] font-medium transition-colors ${
+                  selected
+                    ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"
+                    : "btn-secondary-depth text-[var(--ink-2)] hover:text-[var(--ink-1)]"
+                }`}
+              >
+                {draft.title}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-7">
@@ -124,22 +185,35 @@ export function PlanBuilderView() {
             chips={PLANNER_CHIPS}
             placeholder="Contoh: Jogja 5–7 Feb 2027, 2 dewasa + anak 8 & 5 thn, kereta, budget 6 jt"
             activePlanId={activeDraft?.id}
-            onSend={sendMessage}
+            onSend={handleSend}
           />
         </div>
 
         <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5">
-          <BundlePreviewCard
-            plan={activeDraft}
-            initialTo={initialTo}
-            onRequestChange={(prompt) => {
-              void sendMessage(prompt);
-            }}
-            onPlanUpdated={(next) => {
-              setFocusedPlanId(next.id);
-              setPlan(next);
-            }}
-          />
+          {activeDraft ? (
+            <BundlePreviewCard
+              plan={activeDraft}
+              onRequestChange={(prompt) => {
+                void handleSend(prompt);
+              }}
+              onPlanUpdated={(next) => {
+                setCreatingNew(false);
+                setFocusedPlanId(next.id);
+                setPlan(next);
+              }}
+              onStartNew={handleStartFresh}
+            />
+          ) : (
+            <QuickBundleForm
+              initialTo={initialTo}
+              onCreated={(created) => {
+                setCreatingNew(false);
+                setFocusedPlanId(created.id);
+                setPlan(created);
+              }}
+              onCancelNew={draftSummaries.length > 0 ? () => setCreatingNew(false) : undefined}
+            />
+          )}
         </div>
       </div>
     </div>

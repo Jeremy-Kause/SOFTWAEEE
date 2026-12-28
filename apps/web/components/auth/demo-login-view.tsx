@@ -91,17 +91,20 @@ export function DemoLoginView() {
               return (
                 <div
                   key={demo.email}
-                  onClick={() => {
-                    setSelectedEmail(demo.email);
-                    setEmail(demo.email);
-                    setPassword(DEMO_PASSWORD);
-                    setError(null);
-                  }}
-                  className={`flex cursor-pointer flex-col gap-3 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
+                  className={`flex flex-col gap-3 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                     selected ? "bg-[var(--crater)]" : "hover:bg-[var(--basalt)]"
                   }`}
                 >
-                  <div className="min-w-0 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmail(demo.email);
+                      setEmail(demo.email);
+                      setPassword(DEMO_PASSWORD);
+                      setError(null);
+                    }}
+                    className="min-w-0 flex-1 cursor-pointer space-y-0.5 text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-semibold text-[var(--ink-1)]">{demo.fullName}</span>
                       {isActiveSession ? <Badge tone="safe">Aktif</Badge> : null}
@@ -109,17 +112,14 @@ export function DemoLoginView() {
                     <p className="font-mono text-[11px] text-[var(--ink-3)]">
                       {demo.email} · {demo.family.length} orang
                     </p>
-                  </div>
+                  </button>
 
                   <div className="flex shrink-0 items-center justify-end gap-3">
                     <Button
                       size="sm"
                       variant={selected ? "primary" : "secondary"}
                       disabled={submittingEmail !== null}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void performLogin(demo.email, DEMO_PASSWORD);
-                      }}
+                      onClick={() => void performLogin(demo.email, DEMO_PASSWORD)}
                     >
                       {isBusy ? "Masuk…" : "Masuk"}
                       <ArrowRightIcon size={13} />

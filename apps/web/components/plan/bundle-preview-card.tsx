@@ -1,7 +1,7 @@
-// Manifes 1 bundle berdimensi terhubung ke POST /api/plans/bundle, PUT /api/plans/:planId, dan katalog pencarian nyata.
+// Manifes 1 bundle berdimensi dengan fitur tukar leg langsung lewat PUT /api/plans/:planId dan katalog nyata.
 "use client";
 
-import type { Plan, PlanItem, planItemInputSchema } from "@buywaee/contracts";
+import type { Plan, PlanItem } from "@buywaee/contracts";
 import Link from "next/link";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -15,33 +15,23 @@ import {
   LinkChainIcon,
   LockIcon,
   PlaneIcon,
-  SparklesIcon,
+  PlusIcon,
   TicketIcon,
   TrainIcon,
 } from "@/components/ui/icons";
-import { InputField, SelectField } from "@/components/ui/input";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
-import {
-  createBundlePlan,
-  getAttractions,
-  getHotels,
-  getTransports,
-  isApiClientError,
-  updatePlan,
-  type City,
-} from "@/lib/api-client";
+import { getAttractions, getHotels, getTransports, isApiClientError, updatePlan, type City } from "@/lib/api-client";
 import { JAVA_HUBS } from "@/lib/artwork";
 import { countBillablePeople, formatDateRange, formatPriceDiff, formatRupiah, formatTimeWib } from "@/lib/format";
-
-type PlanItemInput = ReturnType<typeof planItemInputSchema.parse>;
+import type { PlanItemInput } from "@/lib/search-helpers";
 
 interface BundlePreviewCardProps {
-  plan: Plan | null;
-  initialTo?: string;
+  plan: Plan;
   onRequestChange?: (prompt: string) => void;
   onPlanUpdated?: (plan: Plan) => void;
+  onStartNew?: () => void;
 }
 
 interface SwapCandidate {
@@ -76,86 +66,20 @@ function itemToInput(item: PlanItem): PlanItemInput {
     };
   }
   if (item.type === "ATTRACTION") {
-    return {
-      type: "ATTRACTION",
-      refId: item.refId,
-      date: item.startAt.slice(0, 10),
-    };
+    return { type: "ATTRACTION", refId: item.refId, date: item.startAt.slice(0, 10) };
   }
   return { type: "TRANSPORT", refId: item.refId };
 }
 
-export function BundlePreviewCard({
-  plan,
-  initialTo = "yogyakarta",
-  onRequestChange,
-  onPlanUpdated,
-}: BundlePreviewCardProps) {
+export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStartNew }: BundlePreviewCardProps) {
   const { cities, refreshPlans } = useSession();
-  const [toCity, setToCity] = useState(initialTo);
-  const [startDate, setStartDate] = useState("2027-02-05");
-  const [endDate, setEndDate] = useState("2027-02-07");
-  const [adults, setAdults] = useState("2");
-  const [childAgesText, setChildAgesText] = useState("8, 5");
-  const [budget, setBudget] = useState("6000000");
-  const [mode, setMode] = useState<"ALL" | "TRAIN" | "BUS" | "PLANE">("TRAIN");
-  const [generating, setGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<{
-    message: string;
-    cheapestTotal?: number;
-    suggestions?: string[];
-  } | null>(null);
-
   const [swappingItemId, setSwappingItemId] = useState<string | null>(null);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [candidates, setCandidates] = useState<SwapCandidate[]>([]);
   const [swapError, setSwapError] = useState<string | null>(null);
   const [savingSwap, setSavingSwap] = useState(false);
 
-  const handleQuickGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (generating) return;
-    setGenerateError(null);
-    setGenerating(true);
-
-    const parsedAges = childAgesText
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n >= 0 && n <= 17);
-
-    try {
-      const created = await createBundlePlan({
-        from: "jakarta",
-        to: toCity,
-        startDate,
-        endDate,
-        adults: Math.max(1, Math.min(6, Number(adults) || 2)),
-        childAges: parsedAges,
-        budget: Math.max(100_000, Number(budget) || 6_000_000),
-        ...(mode !== "ALL" ? { modes: [mode] } : {}),
-      });
-      await refreshPlans();
-      onPlanUpdated?.(created);
-    } catch (err: unknown) {
-      if (isApiClientError(err) && err.code === "BUDGET_NOT_MET") {
-        const cheapestTotal = typeof err.details?.cheapestTotal === "number" ? err.details.cheapestTotal : undefined;
-        const suggestions = Array.isArray(err.details?.suggestions)
-          ? err.details.suggestions.filter((s): s is string => typeof s === "string")
-          : undefined;
-        setGenerateError({ message: err.message, cheapestTotal, suggestions });
-      } else {
-        setGenerateError({
-          message: isApiClientError(err) ? err.message : "Gagal menyusun bundle perjalanan.",
-        });
-      }
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const toggleSwap = async (currentPlan: Plan, item: PlanItem) => {
+  const toggleSwap = async (item: PlanItem) => {
     if (swappingItemId === item.id) {
       setSwappingItemId(null);
       setCandidates([]);
@@ -168,9 +92,9 @@ export function BundlePreviewCard({
     setSwapError(null);
     setLoadingCandidates(true);
 
-    const billable = countBillablePeople(currentPlan.adults, currentPlan.childAges);
-    const fromId = resolveCityId(currentPlan.from, cities);
-    const toId = resolveCityId(currentPlan.to, cities);
+    const billable = countBillablePeople(plan.adults, plan.childAges);
+    const fromId = resolveCityId(plan.from, cities);
+    const toId = resolveCityId(plan.to, cities);
 
     try {
       if (item.type === "TRANSPORT") {
@@ -178,7 +102,7 @@ export function BundlePreviewCard({
         const list = await getTransports({
           from: isReturn ? toId : fromId,
           to: isReturn ? fromId : toId,
-          date: isReturn ? currentPlan.endDate : currentPlan.startDate,
+          date: isReturn ? plan.endDate : plan.startDate,
           people: billable,
         });
         setCandidates(
@@ -193,8 +117,8 @@ export function BundlePreviewCard({
       } else if (item.type === "HOTEL") {
         const rooms = await getHotels({
           city: toId,
-          checkIn: currentPlan.startDate,
-          checkOut: currentPlan.endDate,
+          checkIn: plan.startDate,
+          checkOut: plan.endDate,
           people: billable,
         });
         setCandidates(
@@ -203,16 +127,12 @@ export function BundlePreviewCard({
             title: `${r.hotel} · ${r.room}`,
             sub: `Area ${r.area} · ${r.roomsNeeded} kamar`,
             price: r.totalPrice,
-            input: { type: "HOTEL", refId: r.roomId, checkIn: currentPlan.startDate, checkOut: currentPlan.endDate },
+            input: { type: "HOTEL", refId: r.roomId, checkIn: plan.startDate, checkOut: plan.endDate },
           })),
         );
       } else {
         const visitDate = item.startAt.slice(0, 10);
-        const attractions = await getAttractions({
-          city: toId,
-          date: visitDate,
-          people: billable,
-        });
+        const attractions = await getAttractions({ city: toId, date: visitDate, people: billable });
         setCandidates(
           attractions.slice(0, 5).map((a) => ({
             refId: a.id,
@@ -230,14 +150,14 @@ export function BundlePreviewCard({
     }
   };
 
-  const applySwap = async (currentPlan: Plan, item: PlanItem, replacement: SwapCandidate) => {
+  const applySwap = async (item: PlanItem, replacement: SwapCandidate) => {
     if (savingSwap) return;
     setSwapError(null);
     setSavingSwap(true);
     try {
-      const activeItems = currentPlan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
+      const activeItems = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
       const nextInputs = activeItems.map((i) => (i.id === item.id ? replacement.input : itemToInput(i)));
-      const updated = await updatePlan(currentPlan.id, { items: nextInputs });
+      const updated = await updatePlan(plan.id, { items: nextInputs });
       await refreshPlans();
       onPlanUpdated?.(updated);
       setSwappingItemId(null);
@@ -248,138 +168,6 @@ export function BundlePreviewCard({
       setSavingSwap(false);
     }
   };
-
-  if (!plan) {
-    const destinationCities = cities.filter((c) => c.id !== "jakarta");
-
-    return (
-      <Card elevated className="p-5">
-        <div className="mb-4">
-          <h2 className="text-[15px] font-semibold text-[var(--ink-1)]">Atur Kebutuhan Cepat</h2>
-          <p className="mt-0.5 text-[12px] text-[var(--ink-3)]">
-            Langsung panggil penyusun 1 bundle backend atau tulis di percakapan agen.
-          </p>
-        </div>
-
-        {generateError ? (
-          <div className="mb-4">
-            <Alert tone="warn" title="Bundle Belum Dapat Disusun">
-              <p>{generateError.message}</p>
-              {generateError.cheapestTotal !== undefined ? (
-                <p className="tabular mt-1 font-mono text-[12px] font-semibold text-[var(--warn-ink)]">
-                  Termurah: {formatRupiah(generateError.cheapestTotal)}
-                </p>
-              ) : null}
-              {generateError.suggestions && generateError.suggestions.length > 0 ? (
-                <ul className="mt-1.5 space-y-0.5 text-[12px]">
-                  {generateError.suggestions.map((s) => (
-                    <li key={s}>• {s}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </Alert>
-          </div>
-        ) : null}
-
-        <form onSubmit={(e) => void handleQuickGenerate(e)} className="space-y-3.5">
-          <div className="space-y-1.5">
-            <span className="block text-[12px] font-medium text-[var(--ink-2)]">Tujuan dari Jakarta</span>
-            {destinationCities.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {destinationCities.map((c) => {
-                  const active = toCity === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setToCity(c.id)}
-                      className={`h-8 cursor-pointer rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
-                        active
-                          ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"
-                          : "border-[var(--hairline)] bg-[var(--inset)] text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-[12px] text-[var(--ink-3)]">Memuat daftar kota dari server…</p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <InputField
-              id="q-start"
-              label="Pergi"
-              type="date"
-              min="2027-01-01"
-              max="2027-03-31"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-            <InputField
-              id="q-end"
-              label="Pulang"
-              type="date"
-              min={startDate}
-              max="2027-03-31"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <InputField
-              id="q-adults"
-              label="Dewasa"
-              type="number"
-              min={1}
-              max={6}
-              value={adults}
-              onChange={(e) => setAdults(e.target.value)}
-            />
-            <InputField
-              id="q-kids"
-              label="Usia Anak"
-              value={childAgesText}
-              onChange={(e) => setChildAgesText(e.target.value)}
-              placeholder="8, 5"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <SelectField
-              id="q-mode"
-              label="Moda"
-              value={mode}
-              onChange={(e) => setMode(e.target.value as "ALL" | "TRAIN" | "BUS" | "PLANE")}
-            >
-              <option value="TRAIN">Kereta</option>
-              <option value="BUS">Bus</option>
-              <option value="PLANE">Pesawat</option>
-              <option value="ALL">Semua Moda</option>
-            </SelectField>
-            <InputField
-              id="q-budget"
-              label="Budget (Rp)"
-              type="number"
-              step={100000}
-              min={500000}
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-            />
-          </div>
-
-          <Button type="submit" fullWidth size="lg" disabled={generating}>
-            <SparklesIcon size={15} />
-            {generating ? "Menyusun Bundle…" : "Susun 1 Bundle"}
-          </Button>
-        </form>
-      </Card>
-    );
-  }
 
   const billable = countBillablePeople(plan.adults, plan.childAges);
   const remaining = plan.budget ? plan.budget - plan.total : null;
@@ -394,7 +182,19 @@ export function BundlePreviewCard({
           <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--earth-bright)]">
             {fromCode} ⇄ {toCode}
           </span>
-          <Badge tone="earth">{plan.status === "DRAFT" ? "Draf 1 Bundle" : plan.status}</Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="earth">{plan.status === "DRAFT" ? "Draf 1 Bundle" : plan.status}</Badge>
+            {onStartNew ? (
+              <button
+                type="button"
+                onClick={onStartNew}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--earth-bright)] hover:underline"
+              >
+                <PlusIcon size={11} />
+                Baru
+              </button>
+            ) : null}
+          </div>
         </div>
         <h3 className="mt-1.5 text-[17px] font-bold text-[var(--ink-1)]">{plan.title}</h3>
         <p className="tabular mt-0.5 text-[12px] text-[var(--ink-3)]">
@@ -452,7 +252,7 @@ export function BundlePreviewCard({
                     {plan.status === "DRAFT" ? (
                       <button
                         type="button"
-                        onClick={() => void toggleSwap(plan, item)}
+                        onClick={() => void toggleSwap(item)}
                         className="mt-0.5 cursor-pointer text-[11px] font-medium text-[var(--earth-bright)] hover:underline"
                       >
                         {openSwap ? "Tutup" : "Ganti"}
@@ -476,7 +276,7 @@ export function BundlePreviewCard({
                             key={cand.refId}
                             type="button"
                             disabled={isSame || savingSwap}
-                            onClick={() => void applySwap(plan, item, cand)}
+                            onClick={() => void applySwap(item, cand)}
                             className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors disabled:opacity-60 ${
                               isSame
                                 ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"

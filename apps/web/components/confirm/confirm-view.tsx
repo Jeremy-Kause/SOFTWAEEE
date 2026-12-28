@@ -1,32 +1,25 @@
-// Halaman Konfirmasi & PIN terhubung langsung ke POST /api/plans/:planId/pay, /api/repairs/:optionId/approve, dan /refund.
+// Halaman Konfirmasi & PIN dengan guard status rencana, hitung mundur tahan kursi 15 menit, dan persetujuan nyata.
 "use client";
 
 import type { Plan } from "@buywaee/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
+import { ConfirmReceiptCard } from "@/components/confirm/confirm-receipt-card";
+import { ConfirmSummarySections } from "@/components/confirm/confirm-summary-sections";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  LockIcon,
-  RefreshIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-} from "@/components/ui/icons";
-import { InputField } from "@/components/ui/input";
+import { ArrowLeftIcon, CheckCircleIcon, ClockIcon, LockIcon, RefreshIcon } from "@/components/ui/icons";
 import { PinInput } from "@/components/ui/pin-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlan } from "@/hooks/use-plan";
 import { useSession } from "@/hooks/use-session";
 import { approveRepairOption, isApiClientError, payPlan, refundPlanItem } from "@/lib/api-client";
 import { DEMO_PIN, findDemoAccountByEmail } from "@/lib/demo-accounts";
-import { formatPriceDiff, formatRupiah, formatShortDateTime, repairLabelMeta } from "@/lib/format";
+import { formatCountdown, formatRupiah } from "@/lib/format";
 
 export function ConfirmView({ planId }: { planId: string }) {
   const searchParams = useSearchParams();
@@ -43,8 +36,15 @@ export function ConfirmView({ planId }: { planId: string }) {
   const [expiredNotice, setExpiredNotice] = useState(false);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [pinError, setPinError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<{ message: string; plan: Plan } | null>(null);
+  const [receipt, setReceipt] = useState<{ message: string; plan: Plan; balanceAfter: number } | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (mode !== "repair") return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [mode]);
 
   const buildDefaultPassengers = (): Array<{ fullName: string; age: string }> => {
     if (!plan) return [];
@@ -82,47 +82,12 @@ export function ConfirmView({ planId }: { planId: string }) {
   const balance = profile?.balance ?? 0;
 
   if (receipt) {
-    const activeReceiptItems = receipt.plan.items.filter((i) => i.status === "ACTIVE");
     return (
-      <div className="mx-auto max-w-xl space-y-5">
-        <Card highlighted className="space-y-5 p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--safe-line)] bg-[var(--safe-wash)] text-[var(--safe-ink)]">
-              <CheckCircleIcon size={22} />
-            </span>
-            <div>
-              <h1 className="text-xl font-bold text-[var(--ink-1)]">Persetujuan Berhasil</h1>
-              <p className="mt-1 text-[13px] text-[var(--ink-2)]">{receipt.message}</p>
-            </div>
-          </div>
-
-          <div className="surface-inset divide-y divide-[var(--hairline)] rounded-xl">
-            {activeReceiptItems.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[12px]">
-                <span className="truncate font-medium text-[var(--ink-1)]">{item.title}</span>
-                <span className="shrink-0 font-mono font-semibold text-[var(--earth-bright)]">
-                  #{item.bookingCode ?? "AKTIF"}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-[var(--hairline)] pt-4 text-[13px]">
-            <span className="inline-flex items-center gap-1.5 text-[var(--ink-3)]">
-              <ShieldCheckIcon size={15} className="text-[var(--safe-ink)]" />
-              Sisa Saldo Simulasi
-            </span>
-            <span className="tabular font-mono text-base font-bold text-[var(--ink-1)]">{formatRupiah(balance)}</span>
-          </div>
-
-          <Link href={`/trips/${receipt.plan.id}`} className="block">
-            <Button fullWidth size="lg">
-              Buka Perjalanan Saya
-              <ArrowRightIcon size={15} />
-            </Button>
-          </Link>
-        </Card>
-      </div>
+      <ConfirmReceiptCard
+        message={receipt.message}
+        plan={receipt.plan}
+        remainingBalance={profile?.balance ?? receipt.balanceAfter}
+      />
     );
   }
 
@@ -145,11 +110,48 @@ export function ConfirmView({ planId }: { planId: string }) {
     );
   }
 
+  // Guard status: hindari tampilan form PIN untuk rencana yang statusnya tidak cocok
+  if (mode === "pay" && plan.status !== "DRAFT") {
+    return (
+      <Card className="mx-auto max-w-lg space-y-4 p-8 text-center">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--safe-line)] bg-[var(--safe-wash)] text-[var(--safe-ink)]">
+          <CheckCircleIcon size={20} />
+        </div>
+        <h1 className="text-lg font-bold text-[var(--ink-1)]">Rencana Sudah Dibayar</h1>
+        <p className="text-[13px] text-[var(--ink-3)]">
+          Rencana ini tidak lagi berstatus draf dan sedang dijaga sistem.
+        </p>
+        <Link href={`/trips/${plan.id}`}>
+          <Button>Buka Detail Perjalanan</Button>
+        </Link>
+      </Card>
+    );
+  }
+
+  if ((mode === "repair" || mode === "refund") && plan.status !== "DISRUPTED") {
+    return (
+      <Card className="mx-auto max-w-lg space-y-4 p-8 text-center">
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--safe-line)] bg-[var(--safe-wash)] text-[var(--safe-ink)]">
+          <CheckCircleIcon size={20} />
+        </div>
+        <h1 className="text-lg font-bold text-[var(--ink-1)]">Tidak Ada Gangguan Aktif</h1>
+        <p className="text-[13px] text-[var(--ink-3)]">Seluruh pesanan pada rencana ini sudah aman.</p>
+        <Link href={`/trips/${plan.id}`}>
+          <Button>Buka Detail Perjalanan</Button>
+        </Link>
+      </Card>
+    );
+  }
+
   const repairOption = plan.repairOptions.find((o) => o.id === optionId) ?? plan.repairOptions[0];
-  const disruptedItem = plan.disruption ? plan.items.find((i) => i.id === plan.disruption?.itemId) : null;
+  const disruptedItem = plan.disruption ? plan.items.find((i) => i.id === plan.disruption?.itemId) ?? null : null;
   const activeItems = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
   const changedItemIds = new Set(repairOption?.changes.map((c) => c.itemId) ?? []);
   const untouchedItems = activeItems.filter((i) => !changedItemIds.has(i.id));
+
+  const expiryMs = mode === "repair" && repairOption ? Date.parse(repairOption.expiresAt) : null;
+  const holdRemainingSec = expiryMs !== null ? Math.max(0, Math.floor((expiryMs - nowMs) / 1000)) : null;
+  const repairExpired = expiredNotice || (holdRemainingSec !== null && holdRemainingSec <= 0);
 
   const netDelta =
     mode === "pay"
@@ -174,8 +176,8 @@ export function ConfirmView({ planId }: { planId: string }) {
         }
       });
     }
-    if (mode === "repair" && !repairOption) {
-      errors.push("Pilihan perbaikan tidak ditemukan. Kembali ke halaman Perbaikan untuk memilih ulang.");
+    if (mode === "repair" && (!repairOption || repairExpired)) {
+      errors.push("Pilihan perbaikan sudah habis masa tahannya. Susun ulang pilihan di halaman Perbaikan.");
     }
     if (!/^\d{6}$/.test(pin)) {
       errors.push("Masukkan PIN 6 angka.");
@@ -190,7 +192,6 @@ export function ConfirmView({ planId }: { planId: string }) {
 
     setFormErrors([]);
     setPinError(null);
-    setExpiredNotice(false);
     setSubmitting(true);
 
     try {
@@ -213,7 +214,7 @@ export function ConfirmView({ planId }: { planId: string }) {
       }
 
       await Promise.all([refreshProfile(), refreshPlans()]);
-      setReceipt({ message: successMessage, plan: updatedPlan });
+      setReceipt({ message: successMessage, plan: updatedPlan, balanceAfter: projectedBalance });
     } catch (err: unknown) {
       setSubmitting(false);
       const message = isApiClientError(err) ? err.message : "Gagal memproses persetujuan.";
@@ -273,7 +274,7 @@ export function ConfirmView({ planId }: { planId: string }) {
               <li key={err}>{err}</li>
             ))}
           </ul>
-          {expiredNotice ? (
+          {repairExpired ? (
             <div className="mt-3">
               <Link href={`/trips/${plan.id}/repair`}>
                 <Button size="sm" variant="secondary">
@@ -287,164 +288,41 @@ export function ConfirmView({ planId }: { planId: string }) {
 
       <form onSubmit={(e) => void handleConfirm(e)} className="grid gap-5 lg:grid-cols-12 lg:items-start">
         <div className="space-y-5 lg:col-span-7">
-          {mode === "pay" ? (
-            <>
-              <Card className="overflow-hidden">
-                <div className="flex items-center justify-between border-b border-[var(--hairline)] px-5 py-3.5">
-                  <h2 className="text-[14px] font-semibold text-[var(--ink-1)]">Rincian Bundle</h2>
-                  <span className="font-mono text-[11px] text-[var(--ink-3)]">{activeItems.length} item</span>
-                </div>
-                <div className="divide-y divide-[var(--hairline)]">
-                  {activeItems.map((item) => (
-                    <div key={item.id} className="flex items-start justify-between gap-3 px-5 py-3.5">
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[var(--ink-1)]">{item.title}</p>
-                        <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--ink-3)]">
-                          {formatShortDateTime(item.startAt)} · {item.quantity}{" "}
-                          {item.type === "HOTEL" ? "kamar" : "orang"}
-                        </p>
-                      </div>
-                      <span className="tabular shrink-0 font-mono text-[13px] font-semibold text-[var(--ink-1)]">
-                        {formatRupiah(item.price)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-5">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <UsersIcon size={15} className="text-[var(--earth)]" />
-                    <h2 className="text-[14px] font-semibold text-[var(--ink-1)]">Data Penumpang</h2>
-                  </div>
-                  <span className="text-[11px] text-[var(--ink-3)]">Tanpa NIK/paspor</span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {passengers.map((passenger, idx) => (
-                    <div key={idx} className="surface-inset grid gap-3 rounded-xl p-3.5 sm:grid-cols-12">
-                      <div className="sm:col-span-8">
-                        <InputField
-                          id={`pax-name-${idx}`}
-                          label={`Penumpang ${idx + 1}`}
-                          value={passenger.fullName}
-                          onChange={(e) => {
-                            const next = [...passengers];
-                            next[idx] = { ...next[idx], fullName: e.target.value };
-                            setPassengerDrafts(next);
-                          }}
-                          required
-                        />
-                      </div>
-                      <div className="sm:col-span-4">
-                        <InputField
-                          id={`pax-age-${idx}`}
-                          label="Usia (thn)"
-                          type="number"
-                          min={0}
-                          max={120}
-                          value={passenger.age}
-                          onChange={(e) => {
-                            const next = [...passengers];
-                            next[idx] = { ...next[idx], age: e.target.value };
-                            setPassengerDrafts(next);
-                          }}
-                          required
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </>
-          ) : null}
-
-          {mode === "repair" && repairOption ? (
-            <>
-              <Card highlighted className="overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-5 py-4">
-                  <h2 className="text-[15px] font-bold text-[var(--ink-1)]">
-                    {repairLabelMeta(repairOption.label).title}
-                  </h2>
-                  <Badge tone={repairOption.priceDiff <= 0 ? "safe" : "warn"}>
-                    {formatPriceDiff(repairOption.priceDiff)}
-                  </Badge>
-                </div>
-
-                <div className="space-y-3 p-5">
-                  {repairOption.changes.length > 0 ? (
-                    repairOption.changes.map((change) => (
-                      <div key={change.itemId} className="grid gap-2.5 sm:grid-cols-2">
-                        <div className="rounded-xl border border-[var(--danger-line)] bg-[var(--danger-wash)] p-3.5">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--danger-ink)]">
-                            Sebelum
-                          </span>
-                          <p className="mt-1 text-[13px] text-[var(--ink-2)] line-through">{change.before}</p>
-                        </div>
-                        <div className="rounded-xl border border-[var(--safe-line)] bg-[var(--safe-wash)] p-3.5">
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--safe-ink)]">
-                            Sesudah
-                          </span>
-                          <p className="mt-1 text-[13px] font-semibold text-[var(--ink-1)]">{change.after}</p>
-                          {change.fee > 0 ? (
-                            <p className="tabular mt-1 font-mono text-[11px] text-[var(--warn-ink)]">
-                              Biaya ubah {formatRupiah(change.fee)}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <Alert tone="safe">Jadwal berlanjut tanpa ubahan pesanan.</Alert>
-                  )}
-                </div>
-              </Card>
-
-              {untouchedItems.length > 0 ? (
-                <Card className="overflow-hidden">
-                  <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-5 py-3.5">
-                    <CheckCircleIcon size={15} className="text-[var(--safe-ink)]" />
-                    <h2 className="text-[13px] font-semibold text-[var(--ink-1)]">
-                      Tetap Aman ({untouchedItems.length})
-                    </h2>
-                  </div>
-                  <div className="divide-y divide-[var(--hairline)]">
-                    {untouchedItems.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between gap-2 px-5 py-3 text-[12px]">
-                        <span className="text-[var(--ink-2)]">{item.title}</span>
-                        <Badge tone="safe">Tidak berubah</Badge>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              ) : null}
-            </>
-          ) : null}
-
-          {mode === "refund" ? (
-            <Card className="space-y-4 border-[var(--danger-line)] p-5">
-              <h2 className="text-[15px] font-semibold text-[var(--ink-1)]">Kembalikan Dana Pesanan Terganggu</h2>
-              <p className="text-[13px] text-[var(--ink-2)]">
-                Hanya pesanan terganggu yang dibatalkan dengan pengembalian dana 100%. Pesanan lain tetap aktif.
-              </p>
-              {disruptedItem ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--danger-line)] bg-[var(--danger-wash)] p-4">
-                  <div>
-                    <p className="text-[13px] font-semibold text-[var(--ink-1)]">{disruptedItem.title}</p>
-                    <p className="text-[11px] text-[var(--danger-ink)]">Refund 100%</p>
-                  </div>
-                  <span className="tabular font-mono text-[15px] font-bold text-[var(--safe-ink)]">
-                    +{formatRupiah(disruptedItem.price)}
-                  </span>
-                </div>
-              ) : null}
-            </Card>
-          ) : null}
+          <ConfirmSummarySections
+            mode={mode}
+            activeItems={activeItems}
+            passengers={passengers}
+            onChangePassenger={(idx, field, value) => {
+              const next = [...passengers];
+              next[idx] = { ...next[idx], [field]: value };
+              setPassengerDrafts(next);
+            }}
+            repairOption={repairOption}
+            untouchedItems={untouchedItems}
+            disruptedItem={disruptedItem}
+          />
         </div>
 
         <div className="lg:sticky lg:top-20 lg:col-span-5">
           <Card elevated className="space-y-5 p-5">
+            {mode === "repair" && holdRemainingSec !== null ? (
+              <div
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[12px] ${
+                  repairExpired
+                    ? "border-[var(--danger-line)] bg-[var(--danger-wash)] text-[var(--danger-ink)]"
+                    : "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <ClockIcon size={13} />
+                  Batas tahan kursi
+                </span>
+                <span className="tabular font-mono font-bold">
+                  {repairExpired ? "Habis" : formatCountdown(holdRemainingSec)}
+                </span>
+              </div>
+            ) : null}
+
             <div className="surface-inset space-y-2.5 rounded-xl p-4 text-[13px]">
               <div className="flex items-center justify-between">
                 <span className="text-[var(--ink-3)]">Saldo Saat Ini</span>
@@ -487,27 +365,36 @@ export function ConfirmView({ planId }: { planId: string }) {
             <PinInput
               value={pin}
               onChange={setPin}
-              disabled={submitting || pinLocked}
+              disabled={submitting || pinLocked || repairExpired}
               error={pinError ?? undefined}
               demoHint={DEMO_PIN}
             />
 
-            <Button
-              type="submit"
-              fullWidth
-              size="lg"
-              variant={mode === "refund" ? "danger" : "primary"}
-              disabled={submitting || pinLocked || projectedBalance < 0 || (mode === "repair" && !repairOption)}
-            >
-              <LockIcon size={15} />
-              {submitting
-                ? "Memproses…"
-                : mode === "pay"
-                  ? `Bayar ${formatRupiah(plan.total)}`
-                  : mode === "repair"
-                    ? "Setujui & Terapkan"
-                    : "Konfirmasi Refund"}
-            </Button>
+            {repairExpired ? (
+              <Link href={`/trips/${plan.id}/repair`} className="block">
+                <Button fullWidth size="lg" variant="secondary">
+                  <RefreshIcon size={15} />
+                  Waktu Habis — Cari Pilihan Baru
+                </Button>
+              </Link>
+            ) : (
+              <Button
+                type="submit"
+                fullWidth
+                size="lg"
+                variant={mode === "refund" ? "danger" : "primary"}
+                disabled={submitting || pinLocked || projectedBalance < 0 || (mode === "repair" && !repairOption)}
+              >
+                <LockIcon size={15} />
+                {submitting
+                  ? "Memproses…"
+                  : mode === "pay"
+                    ? `Bayar ${formatRupiah(plan.total)}`
+                    : mode === "repair"
+                      ? "Setujui & Terapkan"
+                      : "Konfirmasi Refund"}
+              </Button>
+            )}
           </Card>
         </div>
       </form>

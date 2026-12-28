@@ -1,9 +1,10 @@
-// Hook pencarian katalog transportasi, hotel, dan tempat wisata langsung ke API backend nyata.
+// Hook pencarian katalog transportasi (pergi/pulang), hotel, dan tempat wisata langsung ke API backend nyata.
 "use client";
 
 import type { Attraction, Room, Transport } from "@buywaee/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { getAttractions, getHotels, getTransports, isApiClientError } from "@/lib/api-client";
+import { resolveTransportLegQuery } from "@/lib/search-helpers";
 
 export interface CatalogSearchParams {
   enabled: boolean;
@@ -11,8 +12,10 @@ export interface CatalogSearchParams {
   to: string;
   startDate: string;
   endDate: string;
+  visitDate?: string;
   people: number;
   mode?: "TRAIN" | "BUS" | "PLANE";
+  direction?: "OUTBOUND" | "RETURN";
   includeHotelsAndAttractions?: boolean;
 }
 
@@ -36,7 +39,18 @@ interface KeyedResult<T> {
 }
 
 export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchResult {
-  const { enabled, from, to, startDate, endDate, people, mode, includeHotelsAndAttractions = true } = params;
+  const {
+    enabled,
+    from,
+    to,
+    startDate,
+    endDate,
+    visitDate,
+    people,
+    mode,
+    direction = "OUTBOUND",
+    includeHotelsAndAttractions = true,
+  } = params;
   const [nonce, setNonce] = useState(0);
 
   const [transportRes, setTransportRes] = useState<KeyedResult<Transport>>({ key: null, items: [], error: null });
@@ -45,10 +59,11 @@ export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchR
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
+  const leg = resolveTransportLegQuery(direction, from, to, startDate, endDate);
   const sameCityError = enabled && from && to && from === to ? "Pilih kota asal dan tujuan yang berbeda." : null;
   const transportKey =
-    enabled && from && to && from !== to && startDate && people >= 1
-      ? `${from}|${to}|${startDate}|${people}|${mode ?? ""}|${nonce}`
+    enabled && leg.from && leg.to && leg.from !== leg.to && leg.date && people >= 1
+      ? `${leg.from}|${leg.to}|${leg.date}|${people}|${mode ?? ""}|${nonce}`
       : null;
 
   const hotelDateError =
@@ -60,16 +75,17 @@ export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchR
       ? `${to}|${startDate}|${endDate}|${people}|${nonce}`
       : null;
 
+  const effectiveVisitDate = visitDate || startDate;
   const attractionKey =
-    enabled && includeHotelsAndAttractions && to && startDate && people >= 1
-      ? `${to}|${startDate}|${people}|${nonce}`
+    enabled && includeHotelsAndAttractions && to && effectiveVisitDate && people >= 1
+      ? `${to}|${effectiveVisitDate}|${people}|${nonce}`
       : null;
 
   useEffect(() => {
     if (!transportKey) return;
     const controller = new AbortController();
 
-    void getTransports({ from, to, date: startDate, people, mode }, controller.signal)
+    void getTransports({ from: leg.from, to: leg.to, date: leg.date, people, mode }, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return;
         setTransportRes({ key: transportKey, items, error: null });
@@ -84,7 +100,7 @@ export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchR
       });
 
     return () => controller.abort();
-  }, [transportKey, from, to, startDate, people, mode]);
+  }, [transportKey, leg.from, leg.to, leg.date, people, mode]);
 
   useEffect(() => {
     if (!hotelKey) return;
@@ -111,7 +127,7 @@ export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchR
     if (!attractionKey) return;
     const controller = new AbortController();
 
-    void getAttractions({ city: to, date: startDate, people }, controller.signal)
+    void getAttractions({ city: to, date: effectiveVisitDate, people }, controller.signal)
       .then((items) => {
         if (controller.signal.aborted) return;
         setAttractionRes({ key: attractionKey, items, error: null });
@@ -126,7 +142,7 @@ export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchR
       });
 
     return () => controller.abort();
-  }, [attractionKey, to, startDate, people]);
+  }, [attractionKey, to, effectiveVisitDate, people]);
 
   return {
     transports: {

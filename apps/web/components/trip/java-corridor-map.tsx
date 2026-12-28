@@ -3,7 +3,7 @@
 
 import type { Plan } from "@buywaee/contracts";
 import Image from "next/image";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ARTWORK, getHubMeta, JAVA_HUBS, type HubMeta } from "@/lib/artwork";
 import { formatDuration, formatTimeWib } from "@/lib/format";
 
@@ -47,6 +47,11 @@ export function JavaCorridorMap({
   onSelectHub,
   compact = false,
 }: JavaCorridorMapProps) {
+  const svgUid = useId().replace(/:/g, "");
+  const routeGradId = `javaRouteGrad-${svgUid}`;
+  const repairGradId = `repairArcGrad-${svgUid}`;
+  const hubHaloId = `hubHalo-${svgUid}`;
+  const routeGlowId = `routeGlow-${svgUid}`;
   const [zoomLevel, setZoomLevel] = useState<1 | 1.45 | 1.85>(1);
   const [hoveredHub, setHoveredHub] = useState<HubMeta | null>(null);
 
@@ -84,21 +89,21 @@ export function JavaCorridorMap({
 
           <svg viewBox="0 0 1000 402" className="absolute inset-0 h-full w-full">
             <defs>
-              <linearGradient id="javaRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id={routeGradId} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor={accent} stopOpacity="0.6" />
                 <stop offset="50%" stopColor={isDisrupted ? "#f5909b" : "#a3d0ff"} stopOpacity="1" />
                 <stop offset="100%" stopColor={accent} stopOpacity="0.95" />
               </linearGradient>
-              <linearGradient id="repairArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id={repairGradId} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#55c48c" stopOpacity="0.7" />
                 <stop offset="50%" stopColor="#98c8ff" stopOpacity="1" />
                 <stop offset="100%" stopColor="#55c48c" stopOpacity="0.95" />
               </linearGradient>
-              <radialGradient id="hubHalo" cx="50%" cy="50%" r="50%">
+              <radialGradient id={hubHaloId} cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor={accent} stopOpacity="0.5" />
                 <stop offset="100%" stopColor={accent} stopOpacity="0" />
               </radialGradient>
-              <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <filter id={routeGlowId} x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation="4.5" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
@@ -126,13 +131,12 @@ export function JavaCorridorMap({
               stroke={accent}
               strokeOpacity={replacementPath ? "0.14" : "0.28"}
               strokeWidth="7"
-              filter="url(#routeGlow)"
+              filter={`url(#${routeGlowId})`}
             />
             <path
-              id="active-route-curve"
               d={primaryPath}
               fill="none"
-              stroke="url(#javaRouteGrad)"
+              stroke={`url(#${routeGradId})`}
               strokeOpacity={replacementPath ? "0.45" : "1"}
               strokeWidth={replacementPath ? "2" : "2.8"}
               strokeLinecap="round"
@@ -149,12 +153,12 @@ export function JavaCorridorMap({
                   stroke="#55c48c"
                   strokeOpacity="0.3"
                   strokeWidth="8"
-                  filter="url(#routeGlow)"
+                  filter={`url(#${routeGlowId})`}
                 />
                 <path
                   d={replacementPath}
                   fill="none"
-                  stroke="url(#repairArcGrad)"
+                  stroke={`url(#${repairGradId})`}
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeDasharray="10 6"
@@ -165,39 +169,51 @@ export function JavaCorridorMap({
 
             {/* Titik cahaya bergerak menyusuri lintasan aktif */}
             {!isDisrupted ? (
-              <circle r="4.5" fill="#d9ecff" filter="url(#routeGlow)">
+              <circle r="4.5" fill="#d9ecff" filter={`url(#${routeGlowId})`}>
                 <animateMotion dur="5.5s" repeatCount="indefinite" path={primaryPath} />
               </circle>
             ) : replacementPath ? (
-              <circle r="4.5" fill="#8ff0be" filter="url(#routeGlow)">
+              <circle r="4.5" fill="#8ff0be" filter={`url(#${routeGlowId})`}>
                 <animateMotion dur={replacementMode === "PLANE" ? "2.6s" : "5s"} repeatCount="indefinite" path={replacementPath} />
               </circle>
             ) : null}
 
             {/* Halo kota asal & tujuan */}
-            <circle cx={origin.x} cy={origin.y} r="30" fill="url(#hubHalo)" />
-            <circle cx={dest.x} cy={dest.y} r="34" fill="url(#hubHalo)" />
+            <circle cx={origin.x} cy={origin.y} r="30" fill={`url(#${hubHaloId})`} />
+            <circle cx={dest.x} cy={dest.y} r="34" fill={`url(#${hubHaloId})`} />
 
-            {/* Pin interaktif 6 kota Pulau Jawa */}
+            {/* Pin interaktif 6 kota Pulau Jawa (mendukung fokus & keyboard) */}
             {HUB_LIST.map((hub) => {
               const isOrigin = hub.id === origin.id;
               const isDest = hub.id === dest.id;
               const active = isOrigin || isDest;
               const isHover = hoveredHub?.id === hub.id;
               const labelBelow = hub.id === "bandung" || hub.id === "yogyakarta" || hub.id === "malang";
+              const triggerHub = () => {
+                setHoveredHub(hub);
+                if (onSelectHub && hub.id !== "jakarta") {
+                  onSelectHub(hub.id);
+                }
+              };
 
               return (
                 <g
                   key={hub.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${hub.name}: ${HUB_SUMMARY[hub.id]}`}
                   onMouseEnter={() => setHoveredHub(hub)}
                   onMouseLeave={() => setHoveredHub((curr) => (curr?.id === hub.id ? null : curr))}
-                  onClick={() => {
-                    setHoveredHub(hub);
-                    if (onSelectHub && hub.id !== "jakarta") {
-                      onSelectHub(hub.id);
+                  onFocus={() => setHoveredHub(hub)}
+                  onBlur={() => setHoveredHub((curr) => (curr?.id === hub.id ? null : curr))}
+                  onClick={triggerHub}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      triggerHub();
                     }
                   }}
-                  className="cursor-pointer"
+                  className="cursor-pointer focus:outline-none"
                 >
                   {active || isHover ? (
                     <circle

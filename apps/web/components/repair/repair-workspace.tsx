@@ -216,6 +216,31 @@ export function RepairWorkspace({ planId }: { planId: string }) {
         <Badge tone="danger">Gangguan Aktif</Badge>
       </div>
 
+      {/* Penanda alur pemulihan 3 langkah agar keluarga langsung memahami tahap saat ini */}
+      <ol
+        aria-label="Tahap pemulihan rencana"
+        className="surface-inset grid grid-cols-3 gap-2 rounded-xl p-2 text-[11px]"
+      >
+        <li className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--safe-ink)]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--safe-wash)] font-mono text-[10px] font-bold">
+            1
+          </span>
+          <span className="truncate font-medium">Dampak Dicek</span>
+        </li>
+        <li className="btn-secondary-depth flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--ink-1)]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--earth-wash)] font-mono text-[10px] font-bold text-[var(--earth-bright)]">
+            2
+          </span>
+          <span className="truncate font-semibold">Bandingkan Opsi</span>
+        </li>
+        <li className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[var(--ink-3)]">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--hairline-mid)] font-mono text-[10px]">
+            3
+          </span>
+          <span className="truncate">Konfirmasi &amp; PIN</span>
+        </li>
+      </ol>
+
       {/* Panel gangguan + peta perbandingan jalur pengganti + status item */}
       <Card elevated className="overflow-hidden border-[var(--danger-line)]">
         <div className="flex flex-col gap-4 border-b border-[var(--hairline)] p-5 sm:flex-row sm:items-center sm:justify-between">
