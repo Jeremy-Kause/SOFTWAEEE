@@ -1,10 +1,12 @@
 # TRAVELWAEEE
 
-**Aplikasi booking perjalanan dengan agen AI yang merangkai transportasi, hotel, dan tiket wisata menjadi 3 bundle siap pesan, tetapi selalu meminta persetujuanmu sebelum memesan.**
+**Agen AI yang menyusun 1 bundle liburan keluarga (transportasi, hotel, dan tiket wisata), lalu menjaganya sampai pulang. Kalau satu pesanan terganggu, agen menyiapkan perbaikannya untuk disetujui keluarga.**
 
 Karya tim **SOFTWAEEE** untuk **Tech League 2026, kategori Software Development (GDGoC IPB)**, dengan tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
 
-> Live demo: _(diisi setelah deploy)_ · Video demo: _(diisi)_ · Proposal: _(diisi)_
+> Live demo: _(diisi menjelang pengumpulan)_ · Video demo: _(diisi)_ · Proposal: _(diisi)_
+
+> **Masih dibangun.** README ini menjelaskan produk yang dituju. Bagian yang sudah berjalan tercatat di [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 11.
 
 ---
 
@@ -27,84 +29,64 @@ Karya tim **SOFTWAEEE** untuk **Tech League 2026, kategori Software Development 
 
 ## Apa itu TRAVELWAEEE
 
-TRAVELWAEEE adalah aplikasi booking perjalanan (transportasi, hotel, tiket wisata) dengan **dua pintu ke fitur yang sama**. Pintu manual adalah halaman cari dan pesan seperti aplikasi travel pada umumnya. Pintu AI adalah agen yang memanggil fungsi yang sama sebagai tool. Pengguna cukup menyebutkan tujuan dan budget, misalnya:
+Pengguna cukup menulis kebutuhannya sekali, misalnya:
 
-> "Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."
+> "Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta naik kereta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."
 
-Agen lalu:
+Agen bekerja di dua waktu:
 
-- melengkapi kebutuhan yang belum disebut (kota asal, usia anak, perlu hotel atau tidak),
-- mencari transportasi dan hotel pada tanggal itu,
-- memberi **3 bundle siap pesan** (Hemat, Seimbang, Nyaman) yang semuanya masuk budget dan jadwalnya cocok,
-- dan memesan setelah pengguna memilih bundle dan membayar dengan PIN.
+- **Saat merencanakan:** menanyakan hal penting yang belum disebut, lalu memberi **1 bundle** yang jadwalnya cocok dan masuk budget.
+- **Saat ada gangguan:** menunjukkan pesanan mana yang ikut terdampak, lalu memberi 1 rekomendasi perbaikan dan sampai 2 alternatif beserta selisih biayanya.
 
-Keputusan penting tetap di tangan pengguna: bundle harus disetujui, dan pembayaran dikonfirmasi dengan PIN di luar chat.
+Keputusan tetap di tangan keluarga. Tidak ada pesanan yang dibayar, diubah, atau dibatalkan sebelum disetujui dengan PIN, dan PIN tidak pernah lewat percakapan.
 
-**Pengguna:** orang tua yang merencanakan liburan domestik untuk keluarganya (2–6 orang, termasuk anak), dengan budget yang sudah pasti, dan memesan lewat web di laptop.
+**Pengguna:** orang tua yang mengatur liburan dalam negeri untuk 2–6 orang, termasuk anak, lewat web di laptop.
 
-Semua data di aplikasi ini (jadwal, harga, operator, hotel, ulasan, akun) bersifat **sintetis dan fiktif**, sesuai ketentuan lomba. Nama dan koordinat bandara, stasiun, dan tempat wisata boleh bersumber dari OurAirports dan OpenStreetMap, dengan atribusi.
+Semua jadwal, harga, operator, hotel, akun, dan pembayaran di aplikasi ini adalah **data sintetis dan simulasi**, sesuai ketentuan lomba.
 
 ## Masalah yang diselesaikan
 
-Merencanakan liburan keluarga berarti merangkai beberapa pesanan yang saling bergantung:
+Kereta, hotel, dan tiket wisata saling bergantung, tetapi keluarga harus mencarinya satu per satu dan mencocokkan jadwalnya sendiri. Setelah semuanya dipesan, satu gangguan bisa merusak seluruh rencana. Uang tiket memang kembali, tetapi keluarga masih harus mencari pengganti dengan cepat, mengecek pesanan lain, dan menghitung ulang biayanya.
 
-- **Pencarian terpisah.** Pesawat, kereta, bus, dan hotel dicari di menu berbeda, dan paket Pesawat + Hotel pun tetap meminta pengguna memilih sendiri setiap komponen.
-- **Jadwal harus dicocokkan manual.** Jam tiba harus cocok dengan check-in, jadwal pulang harus setelah check-out, dan jeda transit harus cukup.
-- **Total sulit dihitung.** Harga berubah menurut tanggal, jumlah penumpang menentukan jumlah kamar, dan aturan tiket anak berbeda tiap moda.
-- **Budget tetap.** Keluarga punya dana yang pasti, tetapi jarang melihat semua kombinasi yang masuk budget sekaligus.
-
-TRAVELWAEEE menangani pencarian, perhitungan, dan pengecekan jadwalnya, lalu menyerahkan keputusan akhir kepada pengguna dengan alasan berbasis angka.
+TRAVELWAEEE menyimpan semua pesanan sebagai satu rencana yang saling terhubung, sehingga dampak satu gangguan bisa langsung diketahui dan diperbaiki. Latar belakang lengkapnya ada di [Docs/PRD.md](./Docs/PRD.md).
 
 ## Fitur utama
 
 | Fitur | Penjelasan |
 | --- | --- |
-| **Asisten perencana** | Dari satu kalimat, ringkasan perjalanan terisi. Yang kurang ditanyakan maksimal 2 pertanyaan sekaligus, dan pengguna bisa mengubah ringkasan sebelum mencari. |
-| **3 bundle siap pesan** | Hemat, Seimbang, dan Nyaman. Semuanya masuk budget, lolos aturan kelayakan jadwal dan kamar, dan punya alasan singkat. |
-| **Ubah sebagian bundle** | Permintaan seperti "pulang sore saja" hanya mengganti satu komponen dan menghitung ulang total. |
-| **Variasi perjalanan** | Tanpa hotel, hotel saja, satu moda saja, dan sekali jalan memakai mesin bundle yang sama. |
-| **Budget tidak cukup** | Agen mengatakannya terus terang dan memberi minimal 2 saran: geser tanggal, ganti moda atau kelas, atau kurangi malam. |
-| **Persetujuan dan penahanan** | Bundle tidak masuk checkout tanpa persetujuan. Kursi dan kamar dicek ulang lalu ditahan 15 menit. Bila ada yang habis, agen mencarikan pengganti dan meminta persetujuan ulang. |
-| **Pembayaran dengan PIN** | Pembayaran hanya lewat kartu pembayaran terpisah. PIN tidak pernah dikirim ke AI, dan setiap persetujuan hanya bisa dipakai sekali. |
-| **Booking manual tanpa AI** | Cari transportasi, cari hotel, rencana perjalanan, data penumpang, bayar, dan e-tiket bisa dipakai tanpa agen. |
-| **Jejak kerja agen** | Setiap panggilan tool tampil di layar saat berjalan dan selesai. |
-| **Tiket tempat wisata dan itinerary** | Saran tempat wisata per hari yang dekat hotel dan buka di tanggal itu (P1). |
-| **Perlindungan dari teks berbahaya** | Teks dari hotel dan ulasan diperlakukan sebagai data, bukan perintah. |
+| **Rencana sekali jalan** | Dari satu permintaan, agen memberi 1 bundle berisi transportasi pergi dan pulang, hotel, dan tiket wisata. Bundle bisa diubah, misalnya "pulangnya sore saja". |
+| **Perjalanan Saya** | Bundle yang sudah dibayar tampil sebagai satu rencana berurutan, dengan status setiap pesanan. |
+| **Penjaga rencana** | Kereta batal atau terlambat bisa disimulasikan. Semua pesanan yang terdampak ditandai beserta alasannya. |
+| **Perbaikan rencana** | 1 rekomendasi dan sampai 2 alternatif, dengan jadwal yang cocok dan selisih biaya yang benar. Kursinya ditahan 15 menit. |
+| **Persetujuan dan pembaruan** | Pengguna memeriksa isi atau rencana sebelum dan sesudah, lalu mengonfirmasi dengan PIN. Semua perubahan tercatat. |
+| **Akun demo** | Masuk tanpa mendaftar, dengan saldo simulasi dan satu rencana yang sudah lunas. |
+| **Cari dan pesan** | Transportasi, hotel, dan tiket wisata bisa dipesan sendiri tanpa agen. |
+| **Langkah kerja agen** | Setiap hal yang sedang dicek dan dicari agen tampil di layar. |
 
 ## Cara kerja
 
-Prinsip utamanya: **LLM memilih tool, backend mengeksekusi.**
-
-LLM (Gemini) bertugas memahami permintaan, memecahnya menjadi langkah, dan memilih tool yang tepat. Semua harga, total, dan pengecekan jadwal dihitung oleh kode backend yang sudah diuji. Agen tidak boleh menulis angka yang tidak berasal dari hasil tool.
+Prinsip utamanya: **LLM memilih tool, backend menjalankannya.** Gemini memahami permintaan dan memilih tool. Harga, total, dampak, dan jadwal dihitung kode backend, jadi agen tidak menulis angka yang bukan dari hasil tool.
 
 ```mermaid
 flowchart LR
-    U[Pengguna] -->|tujuan + budget| A[Agen LLM]
-    A -->|memilih tool| T[Tools backend]
-    T -->|hasil berupa data dan angka| A
-    T --> DB[(Database)]
-    A -->|3 bundle| P1{Persetujuan bundle}
-    P1 -->|setuju| H[Cek ulang dan tahan 15 menit]
-    P1 -->|ubah / tolak| A
-    H --> P2{Kartu pembayaran + PIN}
-    P2 -->|PIN benar| O[Pesanan dan e-tiket]
+    A[Tulis kebutuhan<br/>keluarga] --> B[Susun 1 bundle<br/>agen AI]
+    B --> C[Setuju dan bayar<br/>keluarga, dengan PIN]
+    C --> D[(Rencana disimpan<br/>dan dijaga sistem)]
+    D -->|ada gangguan| E[Cek dampak dan<br/>susun perbaikan<br/>agen AI]
+    E --> F{Disetujui?<br/>keluarga}
+    F -->|minta ubah| E
+    F -->|ya, dengan PIN| G[Perbarui pesanan<br/>sistem]
+    G -->|rencana baru tetap dijaga| D
 ```
-
-Alur satu sesi perjalanan:
-
-1. **Memahami tujuan.** Pengguna menulis kebutuhannya. Agen mengisi ringkasan perjalanan dan, bila perlu, bertanya maksimal dua hal sekaligus.
-2. **Mencari.** Agen memanggil tool pencarian transportasi dan hotel. Backend mengembalikan maksimal 5 kandidat per pencarian.
-3. **Menyusun bundle.** Backend menyusun 3 bundle yang masuk budget dan lolos aturan kelayakan. Kalau budget tidak cukup, agen mengatakannya terus terang dan menawarkan saran.
-4. **Persetujuan pertama.** Agen berhenti dan menampilkan kartu persetujuan bundle. Tanpa persetujuan, tidak ada yang ditahan.
-5. **Penahanan.** Server mengecek ulang kursi, kamar, dan harga, lalu menahannya 15 menit.
-6. **Persetujuan kedua (pembayaran).** Pengguna memasukkan PIN di kartu pembayaran, bukan di chat. Server memeriksa PIN, memotong saldo, dan membuat pesanan beserta e-tiket dalam satu transaksi.
-7. **Jejak kerja.** Setiap pesan dan panggilan tool disimpan, sehingga langkah agen bisa dilihat ulang di layar dan dipakai untuk evaluasi.
 
 Pengamanan di sisi server:
 
-- Tool yang mengubah data hanya berjalan dengan token persetujuan yang sah: sekali pakai, berlaku 5 menit, dan terikat pada isi yang disetujui.
-- Batas 15 langkah per giliran agen.
-- Keputusan persetujuan dan konfirmasi PIN bukan tool, maksimal 3 kali salah PIN, dan satu persetujuan tidak bisa membayar dua kali.
+- Membayar, menyetujui, menolak, dan mengembalikan dana bukan tool agen. Semuanya hanya lewat tombol di layar.
+- Kalau harga atau isi berubah, persetujuan lama tidak berlaku.
+- Semua perubahan berhasil bersama atau batal bersama, dan dua klik tidak membayar dua kali.
+- Salah PIN 3 kali mengunci akun 15 menit.
+- Agen dibatasi 15 langkah per giliran.
+- Teks dari hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
 
 ## Tech stack
 
@@ -112,10 +94,10 @@ Pengamanan di sisi server:
 | --- | --- |
 | Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, AI SDK UI |
 | Backend | Next.js Route Handlers, Zod |
-| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 |
+| Database | Postgres di Neon, Prisma 7 |
 | Autentikasi | Better Auth |
 | Agen AI | Gemini Flash via Google AI Studio, Vercel AI SDK (`ai`, `@ai-sdk/google`) |
-| Pengujian | Vitest (logika), Evalite (evaluasi agen) |
+| Pengujian | Vitest |
 | CI/CD | GitHub Actions (cek), Vercel (deploy) |
 | Monorepo | npm workspaces |
 
@@ -127,25 +109,24 @@ travelwaeee/
 │  └─ web/              Next.js: halaman (frontend) + app/api (backend)
 ├─ packages/
 │  ├─ contracts/        Skema Zod: bentuk jawaban API, kode error, masukan 8 tool, OpenAPI
-│  ├─ core/             Logika murni: pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran
+│  ├─ core/             Logika bisnis: pencarian, harga, bundle, penjaga, perbaikan, rencana, pembayaran
 │  ├─ db/               Skema Prisma, generator data sintetis, seed
 │  ├─ agent/            Tools, loop agen, system prompt
 │  └─ evals/            Skenario dan evaluasi agen
 ├─ tests/               Test otomatis, dipisah menurut bagian yang diuji
 ├─ templates/           Contoh awal route, tool, dan test
-└─ scripts/             Pembuat peta kode
+└─ scripts/             Pembuat peta kode dan openapi.yml
 ```
 
 Dokumen: [Docs/PRD.md](./Docs/PRD.md) (masalah, fitur, cakupan), [SPEC.md](./SPEC.md) (perilaku yang diuji dan kriteria selesai), [ARCHITECTURE.md](./ARCHITECTURE.md) (bagaimana), [AGENTS.md](./AGENTS.md) dan [RULE.md](./RULE.md) (cara kerja dan aturan untuk asisten AI), [Docs/MAP.md](./Docs/MAP.md) (peta kode), serta [Docs/API.md](./Docs/API.md) dan [Docs/ERD.md](./Docs/ERD.md) (kontrak endpoint dan tabel), dengan versi OpenAPI di [Docs/openapi.yml](./Docs/openapi.yml).
 
-Arah dependensi hanya satu: `web` memakai semua paket, `agent` memakai `core`, `db`, dan `contracts`, sedangkan `core` tidak bergantung pada paket lain. Dengan begitu, semua rumus harga dan aturan jadwal bisa dites tanpa menjalankan aplikasi atau memanggil AI.
+Arah dependensi hanya satu: `web` memakai semua paket, `agent` memakai `core`, `db`, dan `contracts`, sedangkan `core` hanya memakai `db` dan `contracts`. Hitungan ditulis terpisah dari query, jadi rumus harga dan aturan jadwal bisa dites tanpa database atau AI.
 
 ## Prasyarat sistem
 
 - Node.js 22.12 atau lebih baru dan npm
 - Git
-- Docker, untuk database lokal
-- Akun Neon (gratis), hanya untuk database demo
+- Akun Neon (gratis), untuk database
 - API key Google AI Studio untuk Gemini
 
 ## Environment variables
@@ -154,14 +135,13 @@ Salin `.env.example` menjadi `.env`, lalu isi nilainya. **Jangan commit `.env`.*
 
 | Variabel | Keterangan |
 | --- | --- |
-| `DATABASE_URL` | Alamat Postgres untuk aplikasi. Lokal: isian di `.env.example`; demo: koneksi *pooled* Neon (host berisi `-pooler`) |
-| `DIRECT_URL` | Alamat untuk migrasi. Demo: koneksi langsung Neon |
+| `DATABASE_URL` | Alamat Postgres untuk aplikasi. Koneksi *pooled* Neon (host berisi `-pooler`) |
+| `DIRECT_URL` | Alamat untuk migrasi: koneksi langsung Neon (tanpa `-pooler`) |
 | `BETTER_AUTH_SECRET` | String acak rahasia untuk sesi login |
 | `BETTER_AUTH_URL` | Alamat aplikasi, misalnya `http://localhost:3000` |
 | `GEMINI_API_KEY` | API key dari Google AI Studio |
 | `GEMINI_MODEL` | Nama model Gemini yang dipakai |
 | `DEMO_MODE` | `true` untuk mengaktifkan endpoint demo |
-| `ADMIN_SECRET` | Kunci rahasia untuk endpoint demo (reset data, skenario) |
 | `DEMO_NOW` | Waktu tetap untuk demo, misalnya `2027-01-10T09:00:00+07:00` |
 
 ## Menjalankan secara lokal
@@ -171,10 +151,9 @@ git clone <url-repo> travelwaeee
 cd travelwaeee
 npm install
 
-cp .env.example .env        # lalu isi BETTER_AUTH_SECRET dan GEMINI_*
+cp .env.example .env        # lalu isi DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET, GEMINI_*
 
-npm run db:up               # menyalakan Postgres lokal (Docker harus jalan)
-npm run db:migrate          # membuat tabel di database
+npm run db:migrate          # membuat tabel di database Neon
 npm run db:seed             # data sintetis dan akun demo (database harus masih kosong)
 npm run dev                 # buka http://localhost:3000
 ```
@@ -182,32 +161,32 @@ npm run dev                 # buka http://localhost:3000
 Perintah lain:
 
 ```bash
-npm test                    # tes logika dan agen (tanpa memanggil Gemini)
-npm run eval                # menyusul: evaluasi agen dengan Gemini (memakai kuota API)
+npm test                    # semua test (tanpa memanggil Gemini)
+npm run check               # test, cek tipe, dan lint
+npm run build               # build produksi
 ```
 
 ## Contoh penggunaan
 
-**Skenario 1: liburan keluarga ke Yogyakarta**
+**Skenario 1: pesan 1 bundle**
 
-1. Login dengan akun demo orang tua.
-2. Buka halaman **Asisten**, lalu tulis: *"Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."*
-3. Agen mengisi ringkasan perjalanan dan mungkin bertanya, misalnya usia kedua anak.
-4. Agen menampilkan 3 bundle (Hemat, Seimbang, Nyaman) beserta alasannya. Pilih satu, lalu tekan **Setujui** di kartu persetujuan.
-5. Penumpang diisi dari traveler tersimpan, dan kursi serta kamar ditahan 15 menit.
-6. Masukkan PIN di kartu pembayaran. Pesanan dibuat, e-tiket terbit per item, dan agen mengonfirmasinya.
+1. Masuk dengan akun demo.
+2. Buka halaman **Buat Rencana**, lalu tulis: *"Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta naik kereta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."*
+3. Jawab pertanyaan agen, misalnya usia kedua anak.
+4. Periksa bundle dan totalnya. Setujui, atau minta perubahan seperti "pulangnya sore saja".
+5. Di halaman **Konfirmasi**, isi data penumpang dan PIN. Bundle lalu muncul di **Perjalanan Saya**.
 
-**Skenario 2: kursi habis saat ditahan**
+**Skenario 2: kereta pergi dibatalkan**
 
-1. Jalankan skenario demo `kursi-habis` (kursi kereta pergi di bundle Seimbang tinggal 2).
-2. Setujui bundle Seimbang.
-3. Agen menjelaskan kursi yang kurang, menawarkan kereta pengganti yang jadwalnya tetap cocok, dan meminta persetujuan ulang.
+1. Buka rencana yang sudah lunas di **Perjalanan Saya**, lalu tekan tombol simulasi gangguan.
+2. Lihat pesanan mana yang aman dan mana yang terdampak.
+3. Di halaman **Perbaikan**, bandingkan rekomendasi dan alternatif dari agen. Bisa juga minta perubahan seperti "jangan naik bus".
+4. Pilih satu, periksa rencana sebelum dan sesudah, lalu konfirmasi dengan PIN.
 
-**Skenario 3: pesan sendiri tanpa AI**
+**Skenario 3: pesan sendiri tanpa agen**
 
-1. Cari kereta di halaman **Cari transportasi** dan hotel di halaman **Cari hotel**.
-2. Tambahkan keduanya ke rencana perjalanan, isi data penumpang, lalu tekan **Pesan sekarang**.
-3. Alurnya sama: persetujuan, penahanan, lalu PIN.
+1. Buka halaman **Cari dan Pesan**, lalu pilih transportasi, hotel, dan tiket wisata.
+2. Lanjutkan ke **Konfirmasi**, isi data penumpang, lalu bayar dengan PIN.
 
 ## Akun demo
 
@@ -218,19 +197,19 @@ npm run eval                # menyusul: evaluasi agen dengan Gemini (memakai kuo
 | Keluarga Dewi (4 orang) | `demo3@travelwaee.test` | `demo12345` | `123456` |
 | Keluarga Sinta (4 orang) | `demo4@travelwaee.test` | `demo12345` | `123456` |
 
-Saldo dan data akun demo bisa dikembalikan ke keadaan awal lewat endpoint reset demo.
+Saldo dan data akun demo bisa dikembalikan ke keadaan awal lewat tombol untuk mengulang demo.
 
 ## Lisensi dan ucapan terima kasih
 
-Dirilis dengan lisensi **MIT** _(sesuaikan bila tim memilih lisensi lain)_.
+Dirilis dengan lisensi **Apache 2.0**, lihat [LICENSE](./LICENSE).
 
 Terima kasih kepada:
 
 - GDGoC IPB sebagai penyelenggara Tech League 2026
 - Google AI Studio (Gemini)
-- Komunitas open source di balik Next.js, shadcn/ui, Vercel AI SDK, Better Auth, Prisma, Neon, Vitest, dan Evalite
+- Komunitas open source di balik Next.js, shadcn/ui, Vercel AI SDK, Better Auth, Prisma, Neon, dan Vitest
 
-Sumber data lokasi: nama dan koordinat bandara dari [OurAirports](https://ourairports.com/data/) (domain publik), serta stasiun, terminal, dan tempat wisata dari [OpenStreetMap](https://www.openstreetmap.org/copyright) (© kontributor OpenStreetMap, ODbL). Jadwal, harga, operator, hotel, dan ulasan dibuat sendiri dan fiktif.
+Nama stasiun, bandara, terminal, dan tempat wisata adalah nama publik yang bisa dicek di [Wikipedia bahasa Indonesia](https://id.wikipedia.org). Jadwal, harga, operator, dan hotel dibuat sendiri dan fiktif.
 
 Alat AI yang dipakai saat pengembangan: Claude Code dan Antigravity.
 
@@ -239,6 +218,6 @@ Alat AI yang dipakai saat pengembangan: Claude Code dan Antigravity.
 | Peran | Nama |
 | --- | --- |
 | Frontend | Arya Putra Pratama |
-| Backend 1: data dan transaksi | Delvin Laurens |
-| Backend 2: pencarian dan perhitungan | Felix Benedicctus Setiawan |
+| Backend 1: endpoint, rencana, pembayaran, dan deploy | Delvin Laurens |
+| Backend 2: data, pencarian, bundle, dan perbaikan | Felix Benedicctus Setiawan |
 | LLM | Jeremy Zadrimman Kause |

@@ -1,22 +1,13 @@
-import { errorStatus, type ApiError, type Health } from "@buywaee/contracts";
+import type { Health } from "@buywaee/contracts";
+import { AppError } from "@buywaee/core";
 import { db } from "@buywaee/db";
+import { ok, withErrors } from "@/lib/api-route";
 
-export async function GET() {
+export const GET = withErrors(async () => {
   try {
     await db.$queryRaw`SELECT 1`;
   } catch {
-    return Response.json(
-      {
-        status: "error",
-        message: "Database tidak terjangkau",
-        data: { code: "INTERNAL_ERROR" },
-      } satisfies ApiError,
-      { status: errorStatus.INTERNAL_ERROR },
-    );
+    throw new AppError("INTERNAL_ERROR", "Database tidak terjangkau");
   }
-  return Response.json({
-    status: "success",
-    message: "Aplikasi berjalan",
-    data: { database: "ok" } satisfies Health,
-  });
-}
+  return ok("Aplikasi berjalan", { database: "ok" } satisfies Health);
+});

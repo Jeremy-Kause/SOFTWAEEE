@@ -63,7 +63,6 @@ Jalankan dari root repo.
 | `npm run typecheck` | Cek tipe semua paket |
 | `npm run lint -w web` | Lint aplikasi web |
 | `npm run build` | Build produksi |
-| `npm run db:up` | Nyalakan Postgres lokal (Docker harus jalan) |
-| `npm run db:migrate` | Migrasi database |
+| `npm run db:migrate` | Terapkan migrasi yang ada ke database di `.env` |
 | `npm run db:seed` | Isi database kosong dengan katalog sintetis dan akun demo |
 | `npm run agent:chat` | Coba agen di terminal (memakai kuota Gemini) |

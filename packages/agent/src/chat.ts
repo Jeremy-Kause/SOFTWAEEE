@@ -1,15 +1,17 @@
-import { generateText, isStepCount } from "ai";
+// Coba agen di terminal dengan Gemini sungguhan: npm run agent:chat -- "pertanyaan"
+import { db } from "@buywaee/db";
 import { createGemini } from "./llm/gemini";
-import { currentTimeTool } from "./tools/current-time";
+import { streamAgent } from "./stream-agent";
 
-const result = await generateText({
-  model: createGemini(),
-  tools: { get_current_time: currentTimeTool },
-  stopWhen: isStepCount(15), // batas langkah per giliran (SPEC.md)
-  prompt: process.argv.slice(2).join(" ") || "Jam berapa sekarang?",
-});
+const content = process.argv.slice(2).join(" ") || "Kota apa saja yang bisa dikunjungi?";
+const stream = streamAgent({ model: createGemini(), userId: "terminal", messages: [{ role: "user", content }] });
 
-for (const step of result.steps) {
-  for (const call of step.toolCalls) console.log("tool:", call.toolName, call.input);
+const reader = stream.getReader();
+for (let next = await reader.read(); !next.done; next = await reader.read()) {
+  const chunk = next.value;
+  if (chunk.type === "tool-input-available") console.log("tool:", chunk.toolName, chunk.input);
+  if (chunk.type === "text-delta") process.stdout.write(chunk.delta);
+  if (chunk.type === "error") console.error(chunk.errorText);
 }
-console.log(result.text);
+console.log();
+await db.$disconnect();

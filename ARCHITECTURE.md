@@ -57,7 +57,7 @@ packages/
   contracts/src/                      skema Zod, satu file per bidang (lihat bawah)
   core/src/<modul>/                   tabel di bawah
   db/                                 skema Prisma, migrasi, seed, data sintetis
-  agent/src/{llm,tools}/              satu tool per file
+  agent/src/{llm,tools}/              satu tool per file; loop agen di stream-agent.ts
   evals/                              skenario dan evaluasi agen
 tests/<area>/                         lihat tests/README.md
 templates/                            contoh awal route, tool, dan test
@@ -83,6 +83,28 @@ templates/                            contoh awal route, tool, dan test
 | `demo` | Simulasi gangguan dan ulang demo | Backend 1 |
 | `clock.ts` | Waktu "sekarang" (`DEMO_NOW`) dan jam server | Backend 1 |
 
+Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima `userId` dari sesi sebagai argumen pertama.
+
+| Endpoint | Fungsi | Modul |
+|---|---|---|
+| 2 | `getProfile` (sudah ada) | `payments` |
+| 3 | `listCities` (sudah ada) | `catalog` |
+| 4 | `searchTransports` (sudah ada) | `catalog` |
+| 5 | `searchHotels` (sudah ada) | `catalog` |
+| 6 | `searchAttractions` (sudah ada) | `catalog` |
+| 7 | `createBundle` (sudah ada) | `bundles` |
+| 8 | `createPlan` | `plans` |
+| 9 | `listPlans` | `plans` |
+| 10 | `getPlan` | `plans` |
+| 11 | `updatePlan` | `plans` |
+| 12 | `payPlan` | `payments` |
+| 13 | `createRepairs` (sudah ada) | `repairs` |
+| 14 | `approveRepair` | `payments` |
+| 15 | `rejectRepairs` | `payments` |
+| 16 | `refundPlan` | `payments` |
+| 19 | `disruptPlan` | `demo` |
+| 20 | `resetDemo` | `demo` |
+
 Aturan:
 
 - Halaman hanya mengambil data lewat `/api`; tidak mengimpor `db` atau `agent`. `contracts` boleh.
@@ -95,7 +117,7 @@ Aturan:
 |---|---|
 | Web | Next.js 16 (App Router), TypeScript, Tailwind CSS 4, shadcn/ui |
 | Runtime | Node.js 22.12 atau lebih baru, npm workspaces |
-| Database | Postgres di Neon (lokal lewat Docker), Prisma 7 |
+| Database | Postgres di Neon, Prisma 7 |
 | Login | Better Auth (email dan password akun demo) |
 | PIN | Hash dan cek dengan `better-auth/crypto`, tanpa dependency tambahan |
 | Agen | Vercel AI SDK 7 (`ai`, `@ai-sdk/google`), `@ai-sdk/react` di halaman |
@@ -106,8 +128,9 @@ Aturan:
 ## 5. API dan login
 
 - Semua endpoint menjawab `{ status, message, data }`. Pengecualiannya hanya stream `/api/chat`.
-- Login di `/api/auth/*`. Route yang butuh login membaca sesi dengan `auth.api.getSession({ headers: request.headers })`; `userId` hanya berasal dari sana.
+- Login di `/api/auth/*`. `withSession` di `apps/web/lib/session.ts` membaca sesi dengan `auth.api.getSession({ headers: request.headers })`; `userId` hanya berasal dari sana.
 - Data milik akun lain dijawab `NOT_FOUND`.
+- Error untuk pengguna dilempar sebagai `AppError(code, message, details?)` dari `core`. `withErrors` di `apps/web/lib/api-route.ts` mengubahnya menjadi jawaban; error lain dicatat di server dan dijawab `INTERNAL_ERROR`. Route yang butuh login memakai `withSession`, yang sudah mencakup keduanya.
 - Skema request, response, dan kode error ada di `packages/contracts`. [Docs/openapi.yml](./Docs/openapi.yml) dibuat darinya dengan `npm run openapi`; jangan diedit dengan tangan.
 
 ## 6. Alur agen
@@ -117,6 +140,8 @@ Aturan:
 3. Yang dikirim ke halaman: `text`, `tool-<nama>` (langkah kerja), dan `data-plan` berisi `planId`. Halaman lalu mengambil `GET /api/plans/:planId`.
 4. Pesan dan langkah disimpan kembali ke `chats`.
 5. Agen berhenti setelah bundle atau pilihan perbaikan tersimpan. Pengguna bertindak lewat tombol.
+
+Langkah 2 dan 3 dikerjakan `streamAgent({ model, userId, messages })` dari `@buywaee/agent`. Hasilnya stream yang siap dikirim route.
 
 | Tool | Endpoint setara |
 |---|---|
@@ -130,6 +155,9 @@ Aturan:
 | `create_repairs` | 13 |
 
 - `userId` untuk tool diambil dari sesi oleh server, bukan argumen dari model.
+- Error tool dikembalikan ke agen sebagai data `{ error: { code, message } }`. Isi error yang tidak dikenal hanya dicatat di server, karena hasil tool juga sampai ke browser.
+- Nama penumpang dan riwayat rencana tidak dikirim ke model.
+- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` belum ada di `core`. Sementara itu tool-nya menjawab error "belum tersedia" dari `tools/plan-functions.ts`; ganti dengan impor dari `core` begitu fungsinya masuk.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
@@ -157,11 +185,11 @@ Wajib dipenuhi oleh `payments`:
 
 | Lingkungan | Database | API key Gemini |
 |---|---|---|
-| Pengembangan | Postgres di Docker (port 5433), `npm run db:up` | Milik tiap anggota |
-| Evaluasi | Database lokal terpisah, di-reset tiap skenario | Milik tiap anggota |
-| Demo | Neon Postgres, aplikasi di Vercel | Key baru khusus demo |
+| Pengembangan | Neon, branch `dev` | Milik tiap anggota |
+| Evaluasi | Neon, branch terpisah yang di-reset tiap skenario | Milik tiap anggota |
+| Demo | Neon, branch utama; aplikasi di Vercel | Key baru khusus demo |
 
-- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `prisma migrate deploy`, lalu `npm run db:seed`. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
+- Neon: `DATABASE_URL` memakai koneksi *pooled* (host berisi `-pooler`), `DIRECT_URL` koneksi langsung, keduanya `sslmode=require`. Jalankan `npm run db:migrate` (isinya `prisma migrate deploy`), lalu `npm run db:seed`. Migrasi baru dibuat dengan `npx prisma migrate dev` di `packages/db`, hanya terhadap branch `dev`, karena perintah itu bisa mereset database. Aplikasi memakai `DATABASE_URL`, migrasi memakai `DIRECT_URL`.
 - Variabel: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `DEMO_MODE`, `DEMO_NOW`. File `.env` tidak pernah di-commit.
 - Kuota Gemini gratis dihitung per project Google. Tiap anggota memakai project sendiri, demo memakai project terpisah dengan satu cadangan yang ditukar manual di Vercel. Saat kuota habis, tampilkan pesan yang jelas.
 
@@ -173,7 +201,7 @@ Wajib dipenuhi oleh `payments`:
 | Pull request dan `main` | `npm run check` dan `npm run build` | `.github/workflows/ci.yml` |
 | `main` berubah | Deploy otomatis oleh Vercel yang terhubung ke repo GitHub | Pengaturan Vercel |
 
-- Vercel dengan **Root Directory** `apps/web`; variabel diisi di pengaturan Vercel.
+- Vercel dengan **Root Directory** `apps/web`; variabel diisi di pengaturan Vercel. Fungsi dijalankan di Singapura (`apps/web/vercel.json`), satu wilayah dengan Neon.
 - Migrasi Neon tidak ikut otomatis; jalankan sebelum merge yang mengubah skema.
 - Request di Vercel punya batas waktu. Target bundle atau perbaikan tampil maksimal 30 detik.
 - Alur utama sudah jalan di aplikasi ter-deploy paling lambat 2 Januari 2027, dan bisa diakses sampai 19 Januari 2027.
@@ -181,12 +209,12 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada:** kerangka paket, `/api/health`, login Better Auth, klien Gemini dengan satu tool contoh, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (belum dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (24 Desember 2026):** kerangka paket, endpoint 1–6 (cek aplikasi, akun, dan pencarian), login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, kerangka agen (8 tool dan loop 15 langkah; 4 tool rencana menunggu `core`), kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
-2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend).
+2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Pencarian sudah.
 3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
-4. Tool agen dan `/api/chat` (LLM). Bisa mulai bersamaan dengan langkah 2.
-5. Deploy, 10 skenario uji, lalu video.
+4. `/api/chat` dan prompt agen (LLM). Kerangka agen sudah.
+5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

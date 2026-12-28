@@ -33,7 +33,10 @@ import { describe, expect, it } from "vitest";
 
 describe("planTotal", () => {
   it("menjumlahkan harga semua pesanan", () => {
-    const items = [{ price: 1_400_000 }, { price: 1_500_000 }];
+    const items = [
+      { price: 1_400_000, status: "ACTIVE" },
+      { price: 1_500_000, status: "ACTIVE" },
+    ];
 
     const total = planTotal(items);
 
@@ -42,7 +45,7 @@ describe("planTotal", () => {
 });
 ```
 
-- **Satu file untuk satu unit**, dinamai menurut kode atau endpoint yang diuji: `tests/core/pricing/plan-total.test.ts`, `tests/api/health.test.ts`.
+- **Satu file untuk satu unit**, dinamai menurut kode atau endpoint yang diuji: `tests/core/pricing/totals.test.ts`, `tests/api/health.test.ts`.
 - **`describe`** berisi nama unit. **`it`** berisi hasil yang diharapkan, dalam kalimat bahasa Indonesia.
 - **Isi test berurutan:** siapkan, jalankan, periksa.
 - **Nilai yang diharapkan ditulis langsung**, tidak dihitung ulang dengan rumus yang sama.
@@ -64,4 +67,5 @@ Kalau bentuk jawaban berubah, ubah skema di `packages/contracts`, `Docs/API.md`,
 ## Di luar folder ini
 
 - Evaluasi agen dengan Gemini sungguhan ada di `packages/evals`, karena memakai kuota.
+- Contoh stream di `Docs/chat-stream/` dibuat oleh `tests/agent/stream-agent.test.ts`. Kalau bentuknya sengaja diubah, jalankan `npm test -- tests/agent -u`, lalu beri tahu Frontend.
 - Test komponen React perlu dependency tambahan (misalnya jsdom), jadi tanya tim dulu.

@@ -9,8 +9,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `api/attractions/route.ts` | `GET` | – |
 | `api/auth/[...all]/route.ts` | `GET`, `POST` | – |
+| `api/cities/route.ts` | `GET` | – |
 | `api/health/route.ts` | `GET` | – |
+| `api/hotels/route.ts` | `GET` | – |
+| `api/me/route.ts` | `GET` | – |
+| `api/transports/route.ts` | `GET` | – |
 | `layout.tsx` | `metadata`, `RootLayout` | – |
 | `page.tsx` | `Home` | – |
 
@@ -18,14 +23,30 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `api-route.ts` | `ok`, `withErrors`, `readQuery`, `readBody` | Bentuk jawaban, pembaca query dan isi request, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
 | `auth.ts` | `auth` | – |
+| `session.ts` | `withSession` | Pembungkus route yang butuh login: userId hanya berasal dari sesi, dan error ikut ditangani. |
 
 ## packages/agent/src
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `chat.ts` | – | Coba agen di terminal dengan Gemini sungguhan: npm run agent:chat -- "pertanyaan" |
 | `llm/gemini.ts` | `createGemini` | – |
-| `tools/current-time.ts` | `getCurrentTime`, `currentTimeTool` | Tool contoh untuk menguji function calling. Hapus setelah tool pertama dari core masuk. |
+| `plan-data.ts` | `withPlanData` | Sisipkan data-plan ke stream setelah tool berhasil menyimpan rencana, supaya halaman mengambil ulang isinya. |
+| `stream-agent.ts` | `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
+| `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
+| `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |
+| `tools/get-plan.ts` | `getPlanTool` | Tool pembaca isi rencana. |
+| `tools/index.ts` | `createTools` | Kumpulan 8 tool agen untuk satu pengguna. Bayar, setujui, tolak, dan refund sengaja bukan tool. |
+| `tools/list-cities.ts` | `listCitiesTool` | Tool daftar kota beserta ID-nya. |
+| `tools/plan-functions.ts` | `PlanFunctions`, `pendingPlanFunctions` | Fungsi rencana yang dipanggil tool. Bentuknya sama dengan fungsi core di ARCHITECTURE.md bagian 2. |
+| `tools/plan-result.ts` | `toPlanResult` | Ringkas rencana untuk model. Nama penumpang dan riwayat tidak diperlukan untuk menyusun atau memperbaiki rencana. |
+| `tools/search-attractions.ts` | `searchAttractionsTool` | Tool pencarian tempat wisata. |
+| `tools/search-hotels.ts` | `searchHotelsTool` | Tool pencarian kamar hotel. |
+| `tools/search-transports.ts` | `searchTransportsTool` | Tool pencarian transportasi. |
+| `tools/tool-result.ts` | `toToolResult`, `MAX_CANDIDATES` | Ubah error tool menjadi data { error }, supaya agen bisa menjelaskannya dan isinya tidak bocor ke browser. |
+| `tools/update-plan.ts` | `updatePlanTool` | Tool pengubah isi rencana yang belum dibayar. |
 
 ## packages/contracts/src
 
@@ -47,7 +68,40 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `index.ts` | – | Logika murni (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `bundles/budget-suggestions.ts` | `PricedChange`, `budgetSuggestions` | Pilih dan tulis saran saat budget tidak cukup, dari perubahan yang totalnya sudah dihitung. |
+| `bundles/bundle-items.ts` | `BundleTrip`, `toBundleItems` | Ubah bundle terpilih menjadi pesanan rencana, semuanya bergantung pada transportasi pergi (Docs/ERD.md, plan_items). |
+| `bundles/cheapest-bundle.ts` | `BundleOptions`, `Bundle`, `pickCheapestBundle` | Pilih kombinasi termurah yang jadwalnya cocok (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya. |
+| `bundles/create-bundle.ts` | `BundleRequest`, `createBundle` | Susun 1 bundle termurah yang masuk budget dan simpan sebagai rencana DRAFT (Docs/API.md, endpoint 7). |
+| `bundles/date-range.ts` | `dateRange`, `addDays`, `weekdayName` | Hitung dan tulis tanggal YYYY-MM-DD dalam bahasa Indonesia, mis. "5–7 Februari" atau "30 Januari–2 Februari". |
+| `bundles/find-bundle.ts` | `BundleSearch`, `BundleResult`, `findBundle` | Cari bahan bundle di katalog lalu pilih yang termurah, tanpa melihat budget dan tanpa menyimpan apa pun. |
+| `bundles/plan-title.ts` | `planTitle` | Judul rencana dari kota dan tanggalnya, mis. "Jakarta–Yogyakarta, 5–7 Februari". |
+| `bundles/schedule.ts` | `Schedule`, `ScheduleClash`, `checkSchedule` | Periksa apakah jadwal pesanan dalam satu rencana cocok, beserta alasan tiap bentrok (Docs/ERD.md, aturan 15). |
+| `bundles/suggest-changes.ts` | `suggestChanges` | Hitung total tiap perubahan dari katalog, lalu jadikan saran budget (SPEC.md bagian 2). Tidak menyimpan apa pun. |
+| `bundles/trip-changes.ts` | `TripChange`, `tripChanges` | Perubahan kecil pada permintaan bundle yang mungkin menurunkan totalnya. Belum dicek ke katalog. |
+| `bundles/visit-time.ts` | `visitTime` | Jam kunjungan wisata pada satu tanggal WIB (Docs/ERD.md, aturan 15). |
+| `catalog/attraction-results.ts` | `AttractionRow`, `isClosedOn`, `toAttractionResults` | Ubah baris tempat wisata menjadi hasil pencarian: buka di tanggal itu, termurah dulu. |
+| `catalog/attractions.ts` | `AttractionSearch`, `searchAttractions` | Cari tempat wisata yang buka pada satu tanggal (Docs/API.md, endpoint 6). |
+| `catalog/cities.ts` | `listCities` | Daftar kota yang bisa dipilih. |
+| `catalog/held-seats.ts` | `SeatHold`, `countHeldSeats` | Hitung kursi yang sedang ditahan pilihan perbaikan (Docs/ERD.md, aturan 7). |
+| `catalog/hotels.ts` | `HotelSearch`, `searchHotels` | Cari kamar hotel yang tersedia di semua malam menginap (Docs/API.md, endpoint 5). |
+| `catalog/room-results.ts` | `RoomRow`, `toRoomResults` | Ubah baris kamar menjadi hasil pencarian: tersedia setiap malam, termurah dulu. |
+| `catalog/transport-results.ts` | `TransportRow`, `toTransportResults` | Ubah baris keberangkatan menjadi hasil pencarian: kursi cukup, termurah dulu. |
+| `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
+| `catalog/wib.ts` | `toWib`, `fromWib` | Tulis waktu dalam WIB dengan akhiran +07:00, sesuai Docs/API.md. |
+| `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
+| `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
+| `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
+| `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
+| `pricing/rooms.ts` | `countRooms` | Hitung jumlah kamar dari jumlah orang dan kapasitas kamar. |
+| `pricing/totals.ts` | `planTotal`, `priceDiff` | Total rencana dan selisih biaya perbaikan (Docs/ERD.md, plans dan aturan 5). |
+| `repairs/create-repairs.ts` | `RepairRequest`, `createRepairs` | Susun 1 rekomendasi dan sampai 2 alternatif untuk rencana yang terganggu (Docs/API.md, endpoint 13). |
+| `repairs/find-replacements.ts` | `ReplacementSearch`, `findReplacements`, `findChosenReplacement` | Cari transportasi pengganti di katalog (Docs/ERD.md, aturan 7 dan 10). Tidak menyimpan apa pun. |
+| `repairs/pick-options.ts` | `PickedOption`, `pickOptions` | Pilih sampai 3 perbaikan dari semua yang layak, lalu tentukan rekomendasinya (Docs/ERD.md, aturan 13). |
+| `repairs/repair-candidate.ts` | `RepairItem`, `RepairTrip`, `RepairContext`, `RepairChangeDraft`, `RepairCandidate`, `arrivesAtNight`, `buildCandidate` | Sesuaikan hotel dan wisata dengan satu transportasi pengganti, lalu hitung selisih biayanya (Docs/ERD.md, aturan 5, 6, 15). |
+| `repairs/repair-options.ts` | `repairOptionInclude`, `RepairOptionRow`, `toRepairOptions` | Ubah pilihan perbaikan dari database menjadi bentuk API, termasuk teks sebelum dan sesudah (Docs/API.md). |
+| `repairs/repair-reason.ts` | `repairReason` | Alasan singkat tiap pilihan perbaikan, siap ditampilkan ke pengguna. |
+| `repairs/save-options.ts` | `saveOptions` | Simpan pilihan perbaikan dan tahan kursinya 15 menit; pilihan lama dibatalkan (Docs/ERD.md, aturan 7). |
 
 ## packages/db/data
 
