@@ -58,7 +58,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `bundles/bundle-items.ts` | `BundleTrip`, `toBundleItems` | Ubah bundle terpilih menjadi pesanan rencana, semuanya bergantung pada transportasi pergi (Docs/ERD.md, plan_items). |
 | `bundles/cheapest-bundle.ts` | `BundleOptions`, `Bundle`, `pickCheapestBundle` | Pilih kombinasi termurah yang jadwalnya cocok (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya. |
 | `bundles/create-bundle.ts` | `BundleRequest`, `createBundle` | Susun 1 bundle termurah yang masuk budget dan simpan sebagai rencana DRAFT (Docs/API.md, endpoint 7). |
-| `bundles/date-range.ts` | `dateRange` | Rentang tanggal dalam bahasa Indonesia, mis. "5–7 Februari" atau "30 Januari–2 Februari". |
+| `bundles/date-range.ts` | `dateRange`, `addDays`, `weekdayName` | Hitung dan tulis tanggal YYYY-MM-DD dalam bahasa Indonesia, mis. "5–7 Februari" atau "30 Januari–2 Februari". |
 | `bundles/find-bundle.ts` | `BundleSearch`, `BundleResult`, `findBundle` | Cari bahan bundle di katalog lalu pilih yang termurah, tanpa melihat budget dan tanpa menyimpan apa pun. |
 | `bundles/plan-title.ts` | `planTitle` | Judul rencana dari kota dan tanggalnya, mis. "Jakarta–Yogyakarta, 5–7 Februari". |
 | `bundles/schedule.ts` | `Schedule`, `ScheduleClash`, `checkSchedule` | Periksa apakah jadwal pesanan dalam satu rencana cocok, beserta alasan tiap bentrok (Docs/ERD.md, aturan 15). |
@@ -81,6 +81,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
 | `pricing/rooms.ts` | `countRooms` | Hitung jumlah kamar dari jumlah orang dan kapasitas kamar. |
 | `pricing/totals.ts` | `planTotal`, `priceDiff` | Total rencana dan selisih biaya perbaikan (Docs/ERD.md, plans dan aturan 5). |
+| `repairs/create-repairs.ts` | `RepairRequest`, `createRepairs` | Susun 1 rekomendasi dan sampai 2 alternatif untuk rencana yang terganggu (Docs/API.md, endpoint 13). |
+| `repairs/find-replacements.ts` | `ReplacementSearch`, `findReplacements`, `findChosenReplacement` | Cari transportasi pengganti di katalog (Docs/ERD.md, aturan 7 dan 10). Tidak menyimpan apa pun. |
+| `repairs/pick-options.ts` | `PickedOption`, `pickOptions` | Pilih sampai 3 perbaikan dari semua yang layak, lalu tentukan rekomendasinya (Docs/ERD.md, aturan 13). |
+| `repairs/repair-candidate.ts` | `RepairItem`, `RepairTrip`, `RepairContext`, `RepairChangeDraft`, `RepairCandidate`, `arrivesAtNight`, `buildCandidate` | Sesuaikan hotel dan wisata dengan satu transportasi pengganti, lalu hitung selisih biayanya (Docs/ERD.md, aturan 5, 6, 15). |
+| `repairs/repair-options.ts` | `repairOptionInclude`, `RepairOptionRow`, `toRepairOptions` | Ubah pilihan perbaikan dari database menjadi bentuk API, termasuk teks sebelum dan sesudah (Docs/API.md). |
+| `repairs/repair-reason.ts` | `repairReason` | Alasan singkat tiap pilihan perbaikan, siap ditampilkan ke pengguna. |
+| `repairs/save-options.ts` | `saveOptions` | Simpan pilihan perbaikan dan tahan kursinya 15 menit; pilihan lama dibatalkan (Docs/ERD.md, aturan 7). |
 
 ## packages/db/data
 
