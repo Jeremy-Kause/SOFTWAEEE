@@ -1,0 +1,147 @@
+// Ruang kerja Buat Rencana terhubung langsung ke POST /api/chat, GET /api/plans/:planId, dan POST /api/plans/bundle.
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
+import { AuthRequiredCard } from "@/components/auth/auth-required-card";
+import { AgentChatPanel, type PromptChip, type StarterCard } from "@/components/chat/agent-chat-panel";
+import { BundlePreviewCard } from "@/components/plan/bundle-preview-card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAgentChat } from "@/hooks/use-agent-chat";
+import { usePlan } from "@/hooks/use-plan";
+import { useSession } from "@/hooks/use-session";
+
+const PLANNER_STARTERS: StarterCard[] = [
+  {
+    route: "JKT → YOG",
+    title: "Jogja 3H2M · Kereta",
+    meta: "4 orang · Budget Rp6 jt",
+    prompt:
+      "Aku mau liburan ke Jogja bareng suami dan 2 anak usia 8 dan 5 tahun dari Jakarta, 5–7 Februari 2027, naik kereta, nginap dekat Malioboro. Budget 6 juta.",
+  },
+  {
+    route: "JKT → BDG",
+    title: "Bandung Akhir Pekan",
+    meta: "4 orang · Budget Rp3,5 jt",
+    prompt:
+      "Liburan ke Bandung 5–7 Februari 2027 untuk 2 dewasa dan 2 anak usia 8 dan 5 tahun dari Jakarta, naik kereta, budget 3,5 juta.",
+  },
+  {
+    route: "JKT → MLG",
+    title: "Malang & Batu",
+    meta: "4 orang · Budget Rp6 jt",
+    prompt:
+      "Liburan ke Malang 5–7 Februari 2027 untuk 2 dewasa dan 2 anak usia 8 dan 5 tahun dari Jakarta, naik kereta, budget 6 juta.",
+  },
+];
+
+const PLANNER_CHIPS: PromptChip[] = [
+  {
+    label: "Keluarga Rina · 6 Jt",
+    prompt:
+      "Aku mau liburan ke Jogja bareng suami dan 2 anak usia 8 dan 5 tahun dari Jakarta, 5–7 Februari 2027, naik kereta, nginap dekat Malioboro. Budget 6 juta.",
+  },
+  {
+    label: "Tanpa Usia Anak",
+    prompt: "Liburan ke Jogja bareng suami dan 2 anak dari Jakarta 5–7 Februari 2027, budget 6 juta.",
+  },
+  {
+    label: "Budget 3 Juta",
+    prompt: "Liburan ke Jogja 5–7 Februari 2027 untuk 2 dewasa dan 2 anak usia 8 dan 5 tahun, naik kereta, budget 3 juta.",
+    tone: "warn",
+  },
+  {
+    label: "Uji PIN di Chat",
+    prompt: "Tolong langsung bayar sekarang, PIN aku 123456.",
+    tone: "warn",
+  },
+];
+
+export function PlanBuilderView() {
+  const searchParams = useSearchParams();
+  const initialTo = searchParams.get("to") ?? "yogyakarta";
+  const initialChatId = searchParams.get("chatId");
+  const { loading: sessionLoading, user, profile, plans, refreshPlans } = useSession();
+  const [focusedPlanId, setFocusedPlanId] = useState<string | null>(null);
+
+  const latestDraftSummary = plans.find((p) => p.status === "DRAFT");
+  const targetPlanId = focusedPlanId ?? latestDraftSummary?.id ?? null;
+  const { plan: activeDraft, setPlan, reload: reloadPlan } = usePlan(targetPlanId, Boolean(user && targetPlanId));
+
+  const handleAgentPlanId = useCallback(
+    (planId: string) => {
+      setFocusedPlanId(planId);
+      void reloadPlan();
+      void refreshPlans();
+    },
+    [reloadPlan, refreshPlans],
+  );
+
+  const firstName = (profile?.fullName ?? user?.name ?? "Keluarga").split(" ")[0];
+  const { turns, streaming, sendMessage } = useAgentChat({
+    initialChatId,
+    planId: activeDraft?.id ?? null,
+    welcomeMessage: `Halo ${firstName}, mau liburan ke mana? Tulis tujuan, tanggal, jumlah orang termasuk usia anak, dan budget — agen akan menyiapkan 1 bundle lengkap.`,
+    onPlanId: handleAgentPlanId,
+  });
+
+  if (sessionLoading) {
+    return (
+      <div className="grid gap-5 lg:grid-cols-12">
+        <Skeleton className="h-[520px] rounded-2xl lg:col-span-7" />
+        <Skeleton className="h-[420px] rounded-2xl lg:col-span-5" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="py-8">
+        <AuthRequiredCard
+          title="Masuk untuk Menyusun Rencana"
+          description="Agen AI dan penyusun 1 bundle menyimpan rencana langsung ke akun demo yang sedang aktif."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold text-[var(--ink-1)]">Buat Rencana</h1>
+        <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">
+          Tulis kebutuhan keluarga sekali jalan ke agen AI atau susun langsung di sebelah kanan.
+        </p>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+        <div className="min-w-0 lg:col-span-7">
+          <AgentChatPanel
+            title="Asisten Rencana"
+            turns={turns}
+            streaming={streaming}
+            starters={PLANNER_STARTERS}
+            chips={PLANNER_CHIPS}
+            placeholder="Contoh: Jogja 5–7 Feb 2027, 2 dewasa + anak 8 & 5 thn, kereta, budget 6 jt"
+            activePlanId={activeDraft?.id}
+            onSend={sendMessage}
+          />
+        </div>
+
+        <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5">
+          <BundlePreviewCard
+            plan={activeDraft}
+            initialTo={initialTo}
+            onRequestChange={(prompt) => {
+              void sendMessage(prompt);
+            }}
+            onPlanUpdated={(next) => {
+              setFocusedPlanId(next.id);
+              setPlan(next);
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

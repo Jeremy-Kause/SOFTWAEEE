@@ -1,7 +1,6 @@
+// Halaman beranda TRAVELWAEEE.
+import { HomeHero } from "@/components/home/home-hero";
+
 export default function Home() {
-  return (
-    <main className="p-8">
-      <h1 className="text-2xl font-semibold">TRAVELWAEEE</h1>
-    </main>
-  );
+  return <HomeHero />;
 }
