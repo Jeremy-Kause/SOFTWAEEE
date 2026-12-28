@@ -1,0 +1,46 @@
+data: {"type":"start"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"text-1"}
+
+data: {"type":"text-delta","id":"text-1","delta":"Aku cek "}
+
+data: {"type":"text-delta","id":"text-1","delta":"kotanya dulu."}
+
+data: {"type":"text-end","id":"text-1"}
+
+data: {"type":"tool-input-available","toolCallId":"call-1-1","toolName":"list_cities","input":{}}
+
+data: {"type":"tool-output-available","toolCallId":"call-1-1","output":[{"id":"jakarta","name":"Jakarta"},{"id":"yogyakarta","name":"Yogyakarta"}],"dynamic":false}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"call-2-1","toolName":"create_bundle","input":{"from":"jakarta","to":"yogyakarta","startDate":"2027-02-05","endDate":"2027-02-07","adults":2,"childAges":[8,5],"budget":6000000,"modes":["TRAIN"],"hotelArea":"Malioboro"}}
+
+data: {"type":"tool-output-available","toolCallId":"call-2-1","output":{"id":"p1","title":"Jakarta–Yogyakarta, 5–7 Februari","status":"DRAFT","from":"Jakarta","to":"Yogyakarta","startDate":"2027-02-05","endDate":"2027-02-07","adults":2,"childAges":[8,5],"budget":6000000,"total":4700000,"summary":"Kereta pagi dipilih supaya anak tidak tiba terlalu malam.","items":[{"id":"i1","type":"TRANSPORT","refId":"trn-kn72-20270205","title":"KN 72 Jakarta–Yogyakarta","startAt":"2027-02-05T08:00:00+07:00","endAt":"2027-02-05T15:00:00+07:00","quantity":4,"price":1400000,"status":"ACTIVE","statusReason":null,"dependsOnItemId":null,"bookingCode":null},{"id":"i2","type":"HOTEL","refId":"room-griya-family","title":"Griya Malioboro, Family Room","startAt":"2027-02-05T14:00:00+07:00","endAt":"2027-02-07T12:00:00+07:00","quantity":1,"price":1500000,"status":"ACTIVE","statusReason":null,"dependsOnItemId":"i1","bookingCode":null},{"id":"i3","type":"ATTRACTION","refId":"atr-taman-sari","title":"Taman Sari","startAt":"2027-02-06T09:00:00+07:00","endAt":"2027-02-06T11:00:00+07:00","quantity":4,"price":400000,"status":"ACTIVE","statusReason":null,"dependsOnItemId":"i1","bookingCode":null},{"id":"i4","type":"TRANSPORT","refId":"trn-kn73-20270207","title":"KN 73 Yogyakarta–Jakarta","startAt":"2027-02-07T16:00:00+07:00","endAt":"2027-02-07T23:00:00+07:00","quantity":4,"price":1400000,"status":"ACTIVE","statusReason":null,"dependsOnItemId":"i1","bookingCode":null}],"disruption":null,"repairOptions":[]},"dynamic":false}
+
+data: {"type":"data-plan","data":{"planId":"p1"}}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"text-3"}
+
+data: {"type":"text-delta","id":"text-3","delta":"Ini bundle untuk kalian: "}
+
+data: {"type":"text-delta","id":"text-3","delta":"totalnya Rp4.700.000, "}
+
+data: {"type":"text-delta","id":"text-3","delta":"masih di bawah budget."}
+
+data: {"type":"text-end","id":"text-3"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

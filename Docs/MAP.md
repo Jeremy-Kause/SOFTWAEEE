@@ -31,8 +31,22 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
+| `chat.ts` | – | Coba agen di terminal dengan Gemini sungguhan: npm run agent:chat -- "pertanyaan" |
 | `llm/gemini.ts` | `createGemini` | – |
-| `tools/current-time.ts` | `getCurrentTime`, `currentTimeTool` | Tool contoh untuk menguji function calling. Hapus setelah tool pertama dari core masuk. |
+| `plan-data.ts` | `withPlanData` | Sisipkan data-plan ke stream setelah tool berhasil menyimpan rencana, supaya halaman mengambil ulang isinya. |
+| `stream-agent.ts` | `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
+| `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
+| `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |
+| `tools/get-plan.ts` | `getPlanTool` | Tool pembaca isi rencana. |
+| `tools/index.ts` | `createTools` | Kumpulan 8 tool agen untuk satu pengguna. Bayar, setujui, tolak, dan refund sengaja bukan tool. |
+| `tools/list-cities.ts` | `listCitiesTool` | Tool daftar kota beserta ID-nya. |
+| `tools/plan-functions.ts` | `PlanFunctions`, `pendingPlanFunctions` | Fungsi rencana yang dipanggil tool. Bentuknya sama dengan fungsi core di ARCHITECTURE.md bagian 2. |
+| `tools/plan-result.ts` | `toPlanResult` | Ringkas rencana untuk model. Nama penumpang dan riwayat tidak diperlukan untuk menyusun atau memperbaiki rencana. |
+| `tools/search-attractions.ts` | `searchAttractionsTool` | Tool pencarian tempat wisata. |
+| `tools/search-hotels.ts` | `searchHotelsTool` | Tool pencarian kamar hotel. |
+| `tools/search-transports.ts` | `searchTransportsTool` | Tool pencarian transportasi. |
+| `tools/tool-result.ts` | `toToolResult`, `MAX_CANDIDATES` | Ubah error tool menjadi data { error }, supaya agen bisa menjelaskannya dan isinya tidak bocor ke browser. |
+| `tools/update-plan.ts` | `updatePlanTool` | Tool pengubah isi rencana yang belum dibayar. |
 
 ## packages/contracts/src
 

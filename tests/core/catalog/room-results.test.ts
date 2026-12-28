@@ -43,4 +43,10 @@ describe("toRoomResults", () => {
 
         expect(toRoomResults([missing], 2, 4)).toEqual([]);
     });
+
+    it("mengurutkan kamar dari total termurah", () => {
+        const cheap = { ...family, id: "room-murah", nights: [{ price: 400_000, roomsLeft: 2 }, { price: 400_000, roomsLeft: 2 }] };
+
+        expect(toRoomResults([family, cheap], 2, 4).map((room) => room.roomId)).toEqual(["room-murah", "room-griya-family"]);
+    });
 });

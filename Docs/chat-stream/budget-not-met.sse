@@ -1,0 +1,26 @@
+data: {"type":"start"}
+
+data: {"type":"start-step"}
+
+data: {"type":"tool-input-available","toolCallId":"call-1-1","toolName":"create_bundle","input":{"from":"jakarta","to":"yogyakarta","startDate":"2027-02-05","endDate":"2027-02-07","adults":2,"childAges":[8,5],"budget":3000000,"modes":["TRAIN"],"hotelArea":"Malioboro"}}
+
+data: {"type":"tool-output-available","toolCallId":"call-1-1","output":{"error":{"cheapestTotal":4700000,"suggestions":["Kurangi 1 malam menginap","Berangkat hari Kamis"],"code":"BUDGET_NOT_MET","message":"Tidak ada bundle yang masuk budget"}},"dynamic":false}
+
+data: {"type":"finish-step"}
+
+data: {"type":"start-step"}
+
+data: {"type":"text-start","id":"text-2"}
+
+data: {"type":"text-delta","id":"text-2","delta":"Budgetnya belum cukup. "}
+
+data: {"type":"text-delta","id":"text-2","delta":"Kalian bisa mengurangi 1 malam atau berangkat hari Kamis."}
+
+data: {"type":"text-end","id":"text-2"}
+
+data: {"type":"finish-step"}
+
+data: {"type":"finish","finishReason":"stop"}
+
+data: [DONE]
+

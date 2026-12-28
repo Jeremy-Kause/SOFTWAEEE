@@ -67,4 +67,5 @@ Kalau bentuk jawaban berubah, ubah skema di `packages/contracts`, `Docs/API.md`,
 ## Di luar folder ini
 
 - Evaluasi agen dengan Gemini sungguhan ada di `packages/evals`, karena memakai kuota.
+- Contoh stream di `Docs/chat-stream/` dibuat oleh `tests/agent/stream-agent.test.ts`. Kalau bentuknya sengaja diubah, jalankan `npm test -- tests/agent -u`, lalu beri tahu Frontend.
 - Test komponen React perlu dependency tambahan (misalnya jsdom), jadi tanya tim dulu.
