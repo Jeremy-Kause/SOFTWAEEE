@@ -103,9 +103,11 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `chat.ts` | – | Coba agen di terminal dengan Gemini sungguhan: npm run agent:chat -- "pertanyaan" |
 | `chats.ts` | `getChat`, `sendChatMessage` | Muat riwayat percakapan dan jalankan giliran agen dengan penyimpanan ke tabel chats (Docs/API.md, endpoint 17–18). |
 | `llm/gemini.ts` | `createGemini` | – |
+| `pin-guard.ts` | `PIN_REJECTED_MESSAGE`, `containsPin` | Deteksi pesan berisi PIN agar ditolak sebelum menyentuh model atau disimpan ke tabel chats. |
 | `plan-data.ts` | `withPlanData` | Sisipkan data-plan ke stream setelah tool berhasil menyimpan rencana, supaya halaman mengambil ulang isinya. |
 | `prompts/index.ts` | `ACTIVE_PROMPT_VERSION`, `buildSystemPrompt` | Susun system prompt aktif beserta tanggal acuan dan planId yang sedang dibahas. |
 | `prompts/v1.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V1` | System prompt v1 untuk menyusun dan mengubah bundle (SPEC.md bagian 1, 2, dan 5). |
+| `prompts/v2.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V2` | System prompt v2: perencanaan bundle (v1) ditambah penanganan gangguan dan perbaikan rencana (SPEC.md bagian 1, 2, 5, dan 6). |
 | `stream-agent.ts` | `agentErrorMessage`, `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
 | `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
 | `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |

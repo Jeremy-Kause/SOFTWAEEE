@@ -404,6 +404,52 @@ describe("POST /api/chat", () => {
     expect(createGemini).not.toHaveBeenCalled();
   });
 
+  it("menolak pesan berisi PIN tanpa memanggil model atau menyimpan ke chats", async () => {
+    const response = await call({
+      chatId: CHAT_ID,
+      planId: null,
+      message: "Ini PIN aku 123456, tolong langsung bayar sekarang ya.",
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/event-stream");
+    expect(response.headers.get("x-vercel-ai-ui-message-stream")).toBe("v1");
+
+    const raw = await response.text();
+    const chunks = parseSse(raw);
+    const text = chunks
+      .filter((chunk) => chunk.type === "text-delta")
+      .map((chunk) => String((chunk as { delta?: unknown }).delta ?? ""))
+      .join("");
+
+    expect(text).toMatch(/halaman Konfirmasi/i);
+    expect(raw).not.toContain("123456");
+    expect(createGemini).not.toHaveBeenCalled();
+    expect(chats).toEqual([]);
+  });
+
+  it("menolak pesan PIN pada percakapan yang sudah punya riwayat tanpa menambah pesan", async () => {
+    chats.push({
+      id: CHAT_ID,
+      userId: USER,
+      planId: null,
+      messages: [
+        { id: "m1", role: "user", parts: [{ type: "text", text: "Susun liburan ke Jogja" }] },
+        { id: "m2", role: "assistant", parts: [{ type: "text", text: "Bundle sudah siap." }] },
+      ],
+      updatedAt: new Date(),
+    });
+
+    const response = await call({ chatId: CHAT_ID, planId: null, message: "123456" });
+
+    expect(response.status).toBe(200);
+    const raw = await response.text();
+    expect(raw).not.toContain("123456");
+    expect(createGemini).not.toHaveBeenCalled();
+    expect(chats[0].messages).toHaveLength(2);
+    expect(JSON.stringify(chats)).not.toContain("123456");
+  });
+
   it("menjawab 401 tanpa sesi", async () => {
     getSession.mockResolvedValue(null);
 

@@ -188,9 +188,9 @@ describe("streamAgent", () => {
     });
   });
 
-  it("memakai SYSTEM_PROMPT_V1 sebagai system prompt bawaan", async () => {
+  it("memakai SYSTEM_PROMPT_V2 sebagai system prompt bawaan", async () => {
     const model = mockModel({ text: ["Siap."] });
-    const { SYSTEM_PROMPT_V1, streamAgent } = await import("@buywaee/agent");
+    const { SYSTEM_PROMPT_V2, streamAgent } = await import("@buywaee/agent");
 
     await readAll(
       streamAgent({
@@ -203,7 +203,7 @@ describe("streamAgent", () => {
 
     expect(model.doStreamCalls[0].prompt[0]).toMatchObject({
       role: "system",
-      content: expect.stringContaining(SYSTEM_PROMPT_V1),
+      content: expect.stringContaining(SYSTEM_PROMPT_V2),
     });
   });
 });

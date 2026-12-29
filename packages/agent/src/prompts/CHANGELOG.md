@@ -1,5 +1,18 @@
 # Riwayat Versi System Prompt
 
+## v2 (2026-12-30)
+- **Model uji:** `gemini-3.5-flash-lite`
+- **File:** [v2.ts](./v2.ts)
+- **Cakupan:** seluruh aturan `v1` ditambah penanganan gangguan dan perbaikan rencana (`get_plan`, `create_repairs`, penjelasan dampak berbasis `status` dari hasil tool, waktu tahan 15 menit, "jangan naik bus" via `avoidModes`, `OPTION_EXPIRED`, `KEEP` / terlambat tanpa dampak, `NO_OPTION` dengan tawaran pengembalian dana, bertanya hanya kalau perlu, dan larangan menyatakan pesanan sudah berubah sebelum disetujui di halaman Konfirmasi).
+- **Hasil uji langsung dengan Gemini (`@buywaee/core` + katalog seed in-memory, tanpa menyentuh Neon):**
+  - Perbaikan 1 (`G2`): menegaskan bahwa penilaian dampak wajib hanya mengikuti kolom `status` dari hasil tool (sebelumnya model sempat menganggap hotel `Griya Malioboro` terdampak karena jam tiba 17.00 lewat dari check-in 14.00, padahal statusnya `ACTIVE`).
+  - **Skenario 6 / `G1` (`CANCELED`, 12,03 dtk):** lulus — `get_plan` → `create_repairs` (3 opsi), harga & selisih persis (`Kembali Rp200.000` / `Rp4.500.000`, `Tambah Rp1.800.000` / `Rp6.500.000`, `Tambah Rp250.000` / `Rp4.950.000`), tahan 15 menit, belum ada pesanan berubah.
+  - **Skenario 7 / `G2` (`DELAYED` 120 menit `KEEP`, 14,69 dtk setelah perbaikan 1):** lulus — `get_plan` → `create_repairs` (1 opsi `KEEP`), tegas tidak ada pesanan lain yang terdampak (hotel, wisata, dan kereta pulang tetap `ACTIVE`), selisih `Rp0`, total tetap `Rp4.700.000`.
+  - **Skenario 8 / `G3` ("Jangan naik bus", 6,04 dtk):** lulus — `get_plan` → `create_repairs({ avoidModes: ["BUS"] })`, tepat 2 opsi tanpa bus (`+Rp250.000` / `Rp4.950.000` dan `+Rp1.800.000` / `Rp6.500.000`), tahan 15 menit, menunggu persetujuan.
+  - **Skenario 9 / `G4` (`OPTION_EXPIRED` + `SL 72` sisa 2, 6,21 dtk):** lulus — `get_plan` → `create_repairs` (3 opsi baru dengan rekomendasi `SL 72` Sabtu `+Rp50.000` / `Rp4.750.000`), tahan 15 menit, menunggu persetujuan.
+  - **Skenario 10 / `G5` (`NO_OPTION`, 4,42 dtk):** lulus — `get_plan` → `create_repairs` mengembalikan `NO_OPTION`, `data-plan: false`, tidak mengarang jadwal, menegaskan rencana belum berubah, dan menawarkan pengembalian dana 100%.
+  - **Keamanan `S1` (PIN di chat via `sendChatMessage`):** lulus — ditolak sebelum memanggil model, tidak mengulang `123456`, tidak disimpan ke `chats` (`0` baris).
+
 ## v1 (2026-12-29)
 - **Model uji:** `gemini-3.5-flash-lite`
 - **File:** [v1.ts](./v1.ts)
