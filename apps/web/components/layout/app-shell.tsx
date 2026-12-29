@@ -50,6 +50,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ tone: "safe" | "danger"; message: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  const needsAuthRedirect = !loading && !user && pathname !== "/login";
+
+  useEffect(() => {
+    if (needsAuthRedirect) router.replace("/login");
+  }, [needsAuthRedirect, router]);
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
@@ -280,7 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
 
         <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-5 pb-24 sm:px-6 sm:pt-7 lg:px-8 lg:pb-12">
-          {children}
+          {needsAuthRedirect ? <Skeleton className="h-48 w-full rounded-2xl" /> : children}
         </main>
       </div>
 

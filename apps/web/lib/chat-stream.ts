@@ -1,6 +1,6 @@
 // Klien, utilitas transport useChat, dan parser SSE streaming untuk POST /api/chat (AI SDK 7 UIMessageStream + data-plan).
 import type { ErrorCode } from "@buywaee/contracts";
-import { ApiClientError } from "./api-client";
+import { ApiClientError, errorCodeMessage } from "./api-client";
 
 export interface AgentStep {
   id: string;
@@ -184,7 +184,7 @@ export function createAgentChatFetch(baseFetch: typeof fetch = fetch): typeof fe
           throw new ApiClientError(
             payload.data.code,
             response.status,
-            payload.message || "Gagal memproses pesan.",
+            errorCodeMessage(payload.data.code, payload.message),
             payload.data,
           );
         }
