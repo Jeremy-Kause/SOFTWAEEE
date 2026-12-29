@@ -38,7 +38,3 @@ desktop.ini
 # claude code: pengaturan pribadi dan salinan kerja
 .claude/settings.local.json
 .claude/worktrees/
-AGENTS.md
-CLAUDE.md 
-RULE.md
-.agents

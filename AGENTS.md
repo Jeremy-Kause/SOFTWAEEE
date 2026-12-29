@@ -41,7 +41,7 @@ Test di `tests/<area>` mengikuti pemilik kode yang diuji. Untuk mengubah folder 
 
 1. **Kenali peran pengguna:** cocokkan `git config user.name` dengan tabel tim di [Docs/BACKLOG.md](./Docs/BACKLOG.md). Kalau tidak ada yang cocok, tanya.
 2. **Baca dokumen** yang terkait di tabel atas.
-3. **Cek yang sudah ada** di [Docs/MAP.md](./Docs/MAP.md), lalu cari di kode. Pakai atau perluas sebelum membuat yang baru.
+3. **Cek yang sudah ada** di [Docs/MAP.md](./Docs/MAP.md), lalu cari di kode. Pakai atau perluas sebelum membuat yang baru. Untuk komponen UI baru: cari dulu di `shadcn/ui` (sesuaikan dengan token desain); buat komponen custom hanya jika tidak ada di `shadcn/ui` atau memang dirancang spesifik sejak awal.
 4. **Kerjakan** di tempat yang sesuai (RULE.md bagian 3), satu file satu tanggung jawab.
 5. **Tulis atau perbarui test** di `tests/`.
 6. **Perbarui peta** dengan `npm run map`, dan dokumen yang ikut berubah.

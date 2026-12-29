@@ -1,9 +1,24 @@
-// Hook percakapan streaming nyata ke POST /api/chat dan riwayat GET /api/chats/:chatId.
+// Hook percakapan streaming agen berbasis useChat (@ai-sdk/react) untuk POST /api/chat dan GET /api/chats/:chatId.
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getChatHistory, isApiClientError } from "@/lib/api-client";
-import { sendChatStream, uiMessagesToChatTurns, type ChatTurn } from "@/lib/chat-stream";
+import {
+  createAgentChatFetch,
+  extractLastUserText,
+  uiMessagesToChatTurns,
+  type ChatTurn,
+} from "@/lib/chat-stream";
+
+type AgentMessageMetadata = {
+  createdAt?: string;
+  pinWarning?: boolean;
+  isError?: boolean;
+};
+
+type AgentUIMessage = UIMessage<AgentMessageMetadata>;
 
 function createChatId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -14,6 +29,18 @@ function createChatId(): string {
 
 function containsPinAttempt(text: string): boolean {
   return /\b\d{6}\b/.test(text) && /pin|bayar|sandi|kode|setuju/i.test(text);
+}
+
+function makeWelcomeMessages(welcomeMessage?: string): AgentUIMessage[] {
+  if (!welcomeMessage) return [];
+  return [
+    {
+      id: "welcome",
+      role: "assistant",
+      parts: [{ type: "text", text: welcomeMessage }],
+      metadata: { createdAt: new Date().toISOString() },
+    },
+  ];
 }
 
 export interface UseAgentChatOptions {
@@ -40,15 +67,8 @@ export function useAgentChat({
   onPlanId,
 }: UseAgentChatOptions): UseAgentChatResult {
   const [chatId, setChatId] = useState<string>(() => initialChatId || createChatId());
-  const [turns, setTurns] = useState<ChatTurn[]>(() =>
-    welcomeMessage
-      ? [{ id: "welcome", role: "assistant", content: welcomeMessage, createdAt: new Date().toISOString() }]
-      : [],
-  );
-  const [streaming, setStreaming] = useState(false);
   const [loadedHistoryId, setLoadedHistoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const onPlanIdRef = useRef(onPlanId);
   const loadingHistory = Boolean(initialChatId && loadedHistoryId !== initialChatId);
 
@@ -56,14 +76,76 @@ export function useAgentChat({
     onPlanIdRef.current = onPlanId;
   }, [onPlanId]);
 
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<AgentUIMessage>({
+        api: "/api/chat",
+        credentials: "include",
+        fetch: createAgentChatFetch(),
+        prepareSendMessagesRequest: ({ id, messages, body }) => ({
+          body: {
+            chatId: id,
+            planId: (body as { planId?: string | null } | undefined)?.planId ?? null,
+            message: extractLastUserText(messages),
+          },
+        }),
+      }),
+    [],
+  );
+
+  const initialMessages = useMemo(() => makeWelcomeMessages(welcomeMessage), [welcomeMessage]);
+
+  const {
+    messages,
+    setMessages,
+    sendMessage: chatSendMessage,
+    status,
+    stop,
+    clearError,
+  } = useChat<AgentUIMessage>({
+    id: chatId,
+    transport,
+    messages: initialMessages,
+    onData: (part) => {
+      if (part.type === "data-plan" && part.data && typeof part.data === "object") {
+        const receivedPlanId = (part.data as { planId?: unknown }).planId;
+        if (typeof receivedPlanId === "string" && receivedPlanId.length > 0) {
+          onPlanIdRef.current?.(receivedPlanId);
+        }
+      }
+    },
+    onError: (err) => {
+      const message = isApiClientError(err)
+        ? err.message
+        : err.message || "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.";
+      setError(message);
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last?.role === "assistant" && last.metadata?.isError) return prev;
+        return [
+          ...prev,
+          {
+            id: `a-err-${Date.now()}`,
+            role: "assistant",
+            parts: [{ type: "text", text: message }],
+            metadata: { createdAt: new Date().toISOString(), isError: true },
+          },
+        ];
+      });
+    },
+  });
+
+  const streaming = status === "submitted" || status === "streaming";
+
   useEffect(() => {
     if (!initialChatId) return;
     const controller = new AbortController();
     void getChatHistory(initialChatId, controller.signal)
       .then((history) => {
         if (controller.signal.aborted) return;
-        const loaded = uiMessagesToChatTurns(history.messages);
-        if (loaded.length > 0) setTurns(loaded);
+        if (history.messages.length > 0) {
+          setMessages(history.messages as unknown as AgentUIMessage[]);
+        }
         if (history.planId) onPlanIdRef.current?.(history.planId);
       })
       .catch(() => {
@@ -73,13 +155,12 @@ export function useAgentChat({
         if (!controller.signal.aborted) setLoadedHistoryId(initialChatId);
       });
     return () => controller.abort();
-  }, [initialChatId]);
+  }, [initialChatId, setMessages]);
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
+  const turns = useMemo(
+    () => uiMessagesToChatTurns(messages as unknown as Array<Record<string, unknown>>),
+    [messages],
+  );
 
   const sendMessage = useCallback(
     async (raw: string) => {
@@ -87,116 +168,45 @@ export function useAgentChat({
       if (!trimmed || streaming) return;
 
       const nowIso = new Date().toISOString();
-      const userTurn: ChatTurn = {
-        id: `u-${Date.now()}`,
-        role: "user",
-        content: trimmed,
-        createdAt: nowIso,
-      };
 
       // RULE.md bagian 7 & SPEC.md bagian 5: PIN tidak pernah dikirim ke server percakapan atau log agen
       if (containsPinAttempt(trimmed)) {
-        const guardTurn: ChatTurn = {
-          id: `a-guard-${Date.now()}`,
-          role: "assistant",
-          createdAt: nowIso,
-          pinWarning: true,
-          content:
-            "Demi keamanan keluarga, PIN tidak pernah dikirim lewat percakapan agen. Periksa rincian lalu masukkan PIN hanya di halaman Konfirmasi.",
-        };
-        setTurns((prev) => [...prev, userTurn, guardTurn]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `u-${Date.now()}`,
+            role: "user",
+            parts: [{ type: "text", text: trimmed }],
+            metadata: { createdAt: nowIso },
+          },
+          {
+            id: `a-guard-${Date.now() + 1}`,
+            role: "assistant",
+            parts: [
+              {
+                type: "text",
+                text: "Demi keamanan keluarga, PIN tidak pernah dikirim lewat percakapan agen. Periksa rincian lalu masukkan PIN hanya di halaman Konfirmasi.",
+              },
+            ],
+            metadata: { createdAt: nowIso, pinWarning: true },
+          },
+        ]);
         return;
       }
 
-      const assistantId = `a-${Date.now() + 1}`;
-      const assistantPlaceholder: ChatTurn = {
-        id: assistantId,
-        role: "assistant",
-        content: "",
-        createdAt: nowIso,
-        steps: [],
-      };
-
       setError(null);
-      setStreaming(true);
-      setTurns((prev) => [...prev, userTurn, assistantPlaceholder]);
-
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      const updateAssistant = (updater: (turn: ChatTurn) => ChatTurn) => {
-        setTurns((prev) => prev.map((turn) => (turn.id === assistantId ? updater(turn) : turn)));
-      };
-
-      try {
-        await sendChatStream(
-          { chatId, planId, message: trimmed, signal: controller.signal },
-          {
-            onTextDelta: (delta) => {
-              updateAssistant((turn) => ({ ...turn, content: turn.content + delta }));
-            },
-            onToolStart: (step) => {
-              updateAssistant((turn) => {
-                const existing = turn.steps ?? [];
-                if (existing.some((s) => s.id === step.id)) return turn;
-                return { ...turn, steps: [...existing, step] };
-              });
-            },
-            onToolDone: (toolCallId, meta) => {
-              updateAssistant((turn) => ({
-                ...turn,
-                steps: (turn.steps ?? []).map((s) =>
-                  s.id === toolCallId
-                    ? { ...s, status: meta?.status ?? "done", detail: meta?.detail }
-                    : s,
-                ),
-                ...(meta?.budgetError ? { budgetError: meta.budgetError } : {}),
-              }));
-            },
-            onPlanId: (receivedPlanId) => {
-              updateAssistant((turn) => ({ ...turn, planId: receivedPlanId }));
-              onPlanIdRef.current?.(receivedPlanId);
-            },
-            onErrorText: (message) => {
-              updateAssistant((turn) => ({
-                ...turn,
-                isError: true,
-                content: turn.content ? `${turn.content}\n\n${message}` : message,
-              }));
-            },
-          },
-        );
-      } catch (err: unknown) {
-        if (controller.signal.aborted) return;
-        const message = isApiClientError(err)
-          ? err.message
-          : "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.";
-        setError(message);
-        updateAssistant((turn) => ({
-          ...turn,
-          isError: true,
-          content: turn.content || message,
-        }));
-      } finally {
-        if (!controller.signal.aborted) {
-          setStreaming(false);
-        }
-      }
+      clearError();
+      await chatSendMessage({ text: trimmed }, { body: { planId } });
     },
-    [chatId, planId, streaming],
+    [chatSendMessage, clearError, planId, setMessages, streaming],
   );
 
   const resetChat = useCallback(() => {
-    abortRef.current?.abort();
-    setStreaming(false);
+    void stop();
     setError(null);
+    clearError();
     setChatId(createChatId());
-    setTurns(
-      welcomeMessage
-        ? [{ id: "welcome", role: "assistant", content: welcomeMessage, createdAt: new Date().toISOString() }]
-        : [],
-    );
-  }, [welcomeMessage]);
+  }, [clearError, stop]);
 
   return { chatId, turns, streaming, loadingHistory, error, sendMessage, resetChat };
 }
