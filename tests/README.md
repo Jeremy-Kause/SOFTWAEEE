@@ -11,6 +11,7 @@ Semua test ada di folder ini, dipisah menurut bagian yang diuji. Runner-nya Vite
 | `tests/agent/` | Tool dan loop agen, dengan model tiruan | LLM |
 | `tests/web/` | Hook dan fungsi bantu web | Frontend |
 | `tests/repo/` | Peta kode (`Docs/MAP.md`) | Semua |
+| `tests/helpers/` | Bukan test: database tiruan dan contoh permintaan yang dipakai beberapa folder | Backend 1 |
 
 Folder yang belum ada dibuat saat test pertamanya ditulis.
 

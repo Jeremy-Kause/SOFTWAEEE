@@ -15,6 +15,10 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/health/route.ts` | `GET` | – |
 | `api/hotels/route.ts` | `GET` | – |
 | `api/me/route.ts` | `GET` | – |
+| `api/plans/[planId]/pay/route.ts` | `POST` | – |
+| `api/plans/[planId]/route.ts` | `GET`, `PUT` | – |
+| `api/plans/bundle/route.ts` | `POST` | – |
+| `api/plans/route.ts` | `GET`, `POST` | – |
 | `api/transports/route.ts` | `GET` | – |
 | `layout.tsx` | `metadata`, `viewport`, `RootLayout` | Root layout Next.js 16 memuat tipografi Plus Jakarta Sans & JetBrains Mono serta AppShell. |
 | `login/page.tsx` | `LoginPage` | Halaman Masuk untuk memilih atau login dengan akun demo TRAVELWAEEE. |
@@ -154,7 +158,19 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
 | `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `payments/booking-code.ts` | `bookingCode` | Kode pesanan simulasi, mis. "TWX7K2". |
+| `payments/check-passengers.ts` | `checkPassengers` | Pastikan data penumpang sesuai jumlah orang dan usia anak yang dipakai menghitung harga. |
+| `payments/pay-plan.ts` | `PayRequest`, `payPlan` | Setujui dan bayar satu rencana dari saldo simulasi (Docs/API.md, endpoint 12; ARCHITECTURE.md bagian 7). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
+| `payments/stock.ts` | `Tx`, `currentPrice`, `takeStock` | Harga katalog terbaru dan pengurangan stok satu pesanan, di dalam transaksi pembayaran (Docs/ERD.md, aturan 7 dan 11). |
+| `payments/verify-pin.ts` | `verifyPin` | Cek PIN; 3 kali salah terkunci 15 menit (SPEC.md bagian 4). Dipakai sebelum setiap persetujuan. |
+| `plans/create-plan.ts` | `PlanRequest`, `createPlan` | Simpan pilihan pengguna sendiri sebagai rencana DRAFT (Docs/API.md, endpoint 8). |
+| `plans/find-selection.ts` | `PlanItemInput`, `PlanTrip`, `Selection`, `findSelection` | Cari pesanan yang dipilih pengguna di katalog, beserta ketersediaannya. Tidak menyimpan apa pun. |
+| `plans/get-plan.ts` | `planInclude`, `PlanRow`, `findPlan`, `getPlan` | Baca satu rencana milik pengguna (Docs/API.md, endpoint 10). |
+| `plans/list-plans.ts` | `listPlans` | Ringkasan semua rencana milik pengguna, terbaru dulu (Docs/API.md, endpoint 9). |
+| `plans/plan-items.ts` | `toPlanItems` | Periksa jadwal pilihan pengguna, lalu ubah menjadi baris plan_items (Docs/ERD.md, plan_items dan aturan 15). |
+| `plans/to-plan.ts` | `toPlan` | Ubah rencana dari database menjadi bentuk Plan di API (Docs/API.md, "Bentuk Plan"). |
+| `plans/update-plan.ts` | `updatePlan` | Ganti seluruh pesanan pada rencana yang belum dibayar (Docs/API.md, endpoint 11). |
 | `pricing/people.ts` | `countPayingPeople` | Hitung orang yang membayar dan mendapat kursi (Docs/ERD.md, aturan 1). |
 | `pricing/rooms.ts` | `countRooms` | Hitung jumlah kamar dari jumlah orang dan kapasitas kamar. |
 | `pricing/totals.ts` | `planTotal`, `priceDiff` | Total rencana dan selisih biaya perbaikan (Docs/ERD.md, plans dan aturan 5). |

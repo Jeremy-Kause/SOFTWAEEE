@@ -310,7 +310,13 @@ Dipakai saat pengguna memilih sendiri lewat halaman Cari dan Pesan.
 }
 ```
 
-Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung backend. Kalau jadwalnya bentrok (ERD.md, aturan 15), respons `400 VALIDATION_ERROR` dengan `message` yang menjelaskan bagian mana.
+Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung backend. Kalau jadwalnya bentrok (ERD.md, aturan 15), respons `400 VALIDATION_ERROR` dengan `message` yang menjelaskan bagian mana. Kursi atau kamar yang tidak cukup dijawab `409 NOT_AVAILABLE`.
+
+Isi `items` juga ditolak dengan `400 VALIDATION_ERROR` kalau:
+
+- memuat lebih dari satu transportasi pergi, transportasi pulang, atau hotel (tempat wisata boleh lebih dari satu);
+- jam kunjungan dua tempat wisata bertumpuk;
+- ada pesanan di luar `startDate` sampai `endDate`, atau di luar kota asal dan tujuan rencana.
 
 ### 9. `GET /api/plans`
 
@@ -333,7 +339,7 @@ Respons: satu `Plan`.
 
 ### 11. `PUT /api/plans/:planId`
 
-Hanya untuk rencana `DRAFT`. Kirim daftar `items` yang lengkap, dan daftar lama akan diganti seluruhnya.
+Hanya untuk rencana `DRAFT`. Kirim daftar `items` yang lengkap, dan daftar lama akan diganti seluruhnya. Aturan isinya sama dengan endpoint 8. Kota, tanggal, dan jumlah orang tidak berubah; untuk itu buat rencana baru.
 
 ```json
 {
@@ -365,6 +371,16 @@ Menyetujui dan membayar sekaligus, hanya untuk rencana `DRAFT` (selain itu `INVA
 ```
 
 Respons: `Plan` berstatus `ACTIVE`, lengkap dengan `bookingCode`. Mulai saat ini rencananya dijaga.
+
+- `passengers` harus memuat semua orang di rencana: jumlahnya sama dengan `adults` ditambah `childAges`, dan usia yang di bawah 18 tahun sama dengan `childAges`. Kalau tidak, `400 VALIDATION_ERROR` sebelum PIN diperiksa.
+- Setelah `PRICE_CHANGED`, rencana sudah memuat harga terbaru. Ambil ulang endpoint 10, lalu minta pengguna menyetujui total yang baru.
+- Beberapa error membawa data tambahan di samping `code`:
+
+| `code` | Data tambahan |
+| --- | --- |
+| `PIN_WRONG` | `attemptsLeft`: sisa percobaan sebelum terkunci, misalnya `2` |
+| `PIN_LOCKED` | `lockedUntil`: waktu PIN bisa dicoba lagi. Salah yang ketiga langsung dijawab dengan kode ini |
+| `INSUFFICIENT_BALANCE` | `shortage`: kekurangan saldo dalam rupiah |
 
 ## Penjaga rencana
 

@@ -93,11 +93,11 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 5 | `searchHotels` (sudah ada) | `catalog` |
 | 6 | `searchAttractions` (sudah ada) | `catalog` |
 | 7 | `createBundle` (sudah ada) | `bundles` |
-| 8 | `createPlan` | `plans` |
-| 9 | `listPlans` | `plans` |
-| 10 | `getPlan` | `plans` |
-| 11 | `updatePlan` | `plans` |
-| 12 | `payPlan` | `payments` |
+| 8 | `createPlan` (sudah ada) | `plans` |
+| 9 | `listPlans` (sudah ada) | `plans` |
+| 10 | `getPlan` (sudah ada) | `plans` |
+| 11 | `updatePlan` (sudah ada) | `plans` |
+| 12 | `payPlan` (sudah ada) | `payments` |
 | 13 | `createRepairs` (sudah ada) | `repairs` |
 | 14 | `approveRepair` | `payments` |
 | 15 | `rejectRepairs` | `payments` |
@@ -157,7 +157,7 @@ Langkah 2 dan 3 dikerjakan `streamAgent({ model, userId, messages })` dari `@buy
 - `userId` untuk tool diambil dari sesi oleh server, bukan argumen dari model.
 - Error tool dikembalikan ke agen sebagai data `{ error: { code, message } }`. Isi error yang tidak dikenal hanya dicatat di server, karena hasil tool juga sampai ke browser.
 - Nama penumpang dan riwayat rencana tidak dikirim ke model.
-- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` belum ada di `core`. Sementara itu tool-nya menjawab error "belum tersedia" dari `tools/plan-functions.ts`; ganti dengan impor dari `core` begitu fungsinya masuk.
+- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah ada di `core`, tetapi belum disambungkan: tool-nya masih menjawab error "belum tersedia" dari `tools/plan-functions.ts`. Saat menyambungkan, panggil `updatePlan` dengan `actor` `"AGENT"`, dan baca ulang rencana dengan `getPlan` setelah `createRepairs` karena fungsi itu hanya mengembalikan pilihannya.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
