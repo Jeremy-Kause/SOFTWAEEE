@@ -34,6 +34,27 @@ export type DisruptRequest = ReturnType<typeof disruptRequestSchema.parse>;
 
 export type ClientErrorCode = ErrorCode | "ENDPOINT_UNAVAILABLE" | "NETWORK_ERROR";
 
+const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = {
+  VALIDATION_ERROR: "Data yang dikirim belum sesuai. Periksa kembali isianmu.",
+  UNAUTHORIZED: "Sesi belum aktif. Silakan masuk dengan akun demo terlebih dahulu.",
+  PIN_WRONG: "PIN salah. Belum ada yang berubah. Periksa kembali lalu coba lagi.",
+  PIN_LOCKED: "PIN terkunci sementara 15 menit. Rencana dan saldo tidak berubah.",
+  NOT_FOUND: "Data yang diminta tidak ditemukan.",
+  NOT_AVAILABLE: "Kursi atau kamar baru saja habis. Rencanamu belum berubah. Cari pengganti yang cocok.",
+  PRICE_CHANGED: "Harga berubah sejak kamu melihatnya. Belum ada yang dibayar. Periksa lagi lalu masukkan PIN kalau setuju.",
+  INSUFFICIENT_BALANCE: "Saldo simulasi tidak cukup. Pilih hotel atau transportasi yang lebih murah.",
+  INVALID_STATUS: "Aksi ini tidak sesuai dengan status rencana saat ini.",
+  OPTION_EXPIRED: "Waktu tahan 15 menit sudah lewat. Susun pilihan perbaikan baru.",
+  BUDGET_NOT_MET: "Belum ada kombinasi bundle yang masuk budget. Coba geser tanggal atau kurangi malam.",
+  NO_OPTION: "Tidak ada pengganti yang cocok. Kamu bisa memilih pengembalian dana.",
+  INTERNAL_ERROR: "Terjadi gangguan pada server. Coba muat ulang beberapa saat lagi.",
+};
+
+export function errorCodeMessage(code: ErrorCode, serverMessage?: string): string {
+  const trimmed = serverMessage?.trim();
+  return trimmed || ERROR_CODE_MESSAGES[code];
+}
+
 export class ApiClientError extends Error {
   readonly code: ClientErrorCode;
   readonly httpStatus: number;
@@ -84,7 +105,7 @@ async function parseErrorResponse(response: Response): Promise<ApiClientError> {
       return new ApiClientError(
         payload.data.code,
         response.status,
-        payload.message || "Permintaan ditolak oleh server.",
+        errorCodeMessage(payload.data.code, payload.message),
         payload.data,
       );
     }

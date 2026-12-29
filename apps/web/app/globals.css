@@ -46,11 +46,56 @@
   --neutral-line: rgba(255, 255, 255, 0.1);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Alias semantik shadcn/ui yang merujuk ke token Lunar-Earthrise */
+  --background: var(--void);
+  --foreground: var(--ink-1);
+  --card: var(--regolith);
+  --card-foreground: var(--ink-1);
+  --popover: var(--crater);
+  --popover-foreground: var(--ink-1);
+  --primary: var(--earth-solid);
+  --primary-foreground: #f8fbff;
+  --secondary: var(--crater);
+  --secondary-foreground: var(--ink-1);
+  --muted: var(--basalt);
+  --muted-foreground: var(--ink-3);
+  --accent: var(--ash-hover);
+  --accent-foreground: var(--ink-1);
+  --destructive: var(--danger-ink);
+  --destructive-foreground: #f8fbff;
+  --border: var(--hairline-mid);
+  --input: var(--hairline-mid);
+  --ring: var(--earth);
+  --radius: 0.625rem;
 }
 
 @theme inline {
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jb-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 @layer base {

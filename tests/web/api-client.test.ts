@@ -1,8 +1,10 @@
 // Pengujian unit klien HTTP api-client untuk respons sukses, kode error kontrak, dan endpoint belum tersedia.
+import { errorCodeSchema } from "@buywaee/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ApiClientError,
   createBundlePlan,
+  errorCodeMessage,
   getCities,
   getMe,
   getPlans,
@@ -113,5 +115,13 @@ describe("api-client", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")));
 
     await expect(getCities()).rejects.toMatchObject({ code: "NETWORK_ERROR", httpStatus: 0 });
+  });
+
+  it("memetakan seluruh 13 kode error kontrak ke pesan Bahasa Indonesia saat pesan server kosong", () => {
+    for (const code of errorCodeSchema.options) {
+      expect(errorCodeMessage(code, "").length).toBeGreaterThan(10);
+    }
+    expect(errorCodeMessage("PRICE_CHANGED", "  ")).toContain("Harga berubah");
+    expect(errorCodeMessage("PIN_WRONG", "PIN salah. Sisa 2 kali.")).toBe("PIN salah. Sisa 2 kali.");
   });
 });

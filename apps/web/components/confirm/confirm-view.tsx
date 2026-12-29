@@ -50,11 +50,22 @@ export function ConfirmView({ planId }: { planId: string }) {
     if (!plan) return [];
     const expectedCount = Math.max(1, plan.adults + plan.childAges.length);
     const seedFamily = findDemoAccountByEmail(user?.email)?.family ?? [];
-    const source = plan.passengers.length > 0 ? plan.passengers : seedFamily;
-    return Array.from({ length: expectedCount }, (_, idx) => ({
-      fullName: source[idx]?.fullName ?? (idx === 0 && profile?.fullName ? profile.fullName : `Penumpang ${idx + 1}`),
-      age: String(source[idx]?.age ?? (idx < plan.adults ? 34 : (plan.childAges[idx - plan.adults] ?? 7))),
-    }));
+    const hasPlanPassengers = plan.passengers.length > 0;
+    const source = hasPlanPassengers ? plan.passengers : seedFamily;
+    return Array.from({ length: expectedCount }, (_, idx) => {
+      const fullName =
+        source[idx]?.fullName ?? (idx === 0 && profile?.fullName ? profile.fullName : `Penumpang ${idx + 1}`);
+      let age: number;
+      if (hasPlanPassengers && source[idx]) {
+        age = source[idx].age;
+      } else if (idx < plan.adults) {
+        const seedAge = seedFamily[idx]?.age;
+        age = seedAge !== undefined && seedAge >= 18 ? seedAge : 34;
+      } else {
+        age = plan.childAges[idx - plan.adults] ?? 7;
+      }
+      return { fullName, age: String(age) };
+    });
   };
 
   const passengers = passengerDrafts ?? buildDefaultPassengers();

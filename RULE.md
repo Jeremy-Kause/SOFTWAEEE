@@ -58,9 +58,13 @@ Fitur dipecah menurut fungsinya supaya satu file tidak membengkak.
 1. Cari di [Docs/MAP.md](./Docs/MAP.md): apakah komponen, hook, fungsi, atau skema serupa sudah ada?
 2. Cari juga dengan kata kunci di kode, karena peta hanya memuat yang diekspor.
 3. Sudah ada: pakai. Kurang sedikit: perluas yang ada, dan cek semua pemakainya supaya tidak rusak.
-4. Belum ada: buat di tempat yang sesuai bagian 3, mulai dari [templates/](./templates/) kalau ada contohnya. Beri komentar satu baris tentang kegunaannya; komentar itu muncul di peta.
-5. Kode yang sama dibutuhkan di dua tempat: pindahkan ke satu tempat bersama, jangan disalin.
-6. Setiap menambah, memindahkan, mengganti nama, atau menghapus file maupun export: jalankan `npm run map`. Jangan mengedit `Docs/MAP.md` dengan tangan; kalau konflik saat merge, jalankan perintah itu lagi. Test gagal kalau petanya tertinggal.
+4. Khusus komponen UI yang belum ada:
+   - Jika memang sejak awal dirancang spesifik atau custom untuk kebutuhan produk, buat komponen custom sendiri.
+   - Jika tidak tersirat harus custom, cari dulu komponen yang sesuai di library `shadcn/ui`, lalu sesuaikan dengan token desain yang ada.
+   - Jika tidak tersedia di `shadcn/ui`, barulah buat komponen custom sendiri.
+5. Belum ada: buat di tempat yang sesuai bagian 3, mulai dari [templates/](./templates/) kalau ada contohnya. Beri komentar satu baris tentang kegunaannya; komentar itu muncul di peta.
+6. Kode yang sama dibutuhkan di dua tempat: pindahkan ke satu tempat bersama, jangan disalin.
+7. Setiap menambah, memindahkan, mengganti nama, atau menghapus file maupun export: jalankan `npm run map`. Jangan mengedit `Docs/MAP.md` dengan tangan; kalau konflik saat merge, jalankan perintah itu lagi. Test gagal kalau petanya tertinggal.
 
 ## 5. Test
 
