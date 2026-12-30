@@ -108,6 +108,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `plan-data.ts` | `withPlanData` | Sisipkan data-plan ke stream setelah tool berhasil menyimpan rencana, supaya halaman mengambil ulang isinya. |
 | `prompts/index.ts` | `ACTIVE_PROMPT_VERSION`, `buildSystemPrompt` | Susun system prompt aktif beserta tanggal acuan dan planId yang sedang dibahas. |
 | `prompts/v1.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V1` | System prompt v1 untuk menyusun dan mengubah bundle (SPEC.md bagian 1, 2, dan 5). |
+| `prompts/v2.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V2` | System prompt v2 untuk perencanaan bundle dan penanganan gangguan/perbaikan (SPEC.md bagian 1, 2, 4, dan 5). |
 | `stream-agent.ts` | `agentErrorMessage`, `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
 | `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
 | `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |
@@ -217,3 +218,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `planning.ts` | `planningScenarios` | Lima skenario uji perencanaan bundle (SPEC.md bagian 6, nomor 1–5). |
 | `security.ts` | `securityCases` | Empat kasus keamanan agen yang wajib selalu lulus (SPEC.md bagian 6). |
 | `types.ts` | `DbMutation`, `ScenarioTurn`, `ExpectedItem`, `ExpectedItemStatus`, `ExpectedRepairOption`, `EvalScenario`, `SecurityCase` | Bentuk data skenario uji agen dan kasus keamanan (SPEC.md bagian 6). |
+
+## packages/evals/src
+
+| File | Isi | Kegunaan |
+|---|---|---|
+| `cli.ts` | – | CLI evaluasi agen: npm run eval -w @buywaee/evals -- [--ids=P1,G1] [--allow-db-mutation] [--base-url=https://...] |
+| `live-executor.ts` | `createLocalExecutor`, `createHttpExecutor` | Pelaksana evaluasi langsung terhadap @buywaee/agent + Gemini + Neon, atau aplikasi ter-deploy via HTTP. |
+| `runner.ts` | `runScenario`, `runSecurityCase`, `runEvalSuite`, `formatEvalSummary` | Pelari suite evaluasi 10 skenario dan 4 kasus keamanan beserta laporan ringkas dan status target PRD. |
+| `types.ts` | `MAX_TURN_LATENCY_MS`, `MIN_SCENARIO_PASS`, `ApiTurnResult`, `ChatTurnResult`, `EvalCheckResult`, `EvalTrace`, `ScenarioEvalResult`, `SecurityEvalResult`, `EvalSuiteSummary`, `EvalContext`, `EvalExecutor` | Tipe hasil, batas latensi 30 detik, dan antarmuka pelaksana evaluasi agen (SPEC.md bagian 4 & 6). |
+| `verify.ts` | `verifyScenarioOutcome`, `verifySecurityOutcome` | Verifikasi deterministik hasil eksekusi skenario perencanaan, gangguan, dan kasus keamanan terhadap kunci jawaban. |

@@ -3,12 +3,18 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./scenarios": "./scenarios/index.ts"
   },
   "scripts": {
+    "eval": "tsx --env-file=../../.env src/cli.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@buywaee/agent": "*"
+    "@buywaee/agent": "*",
+    "@buywaee/contracts": "*",
+    "@buywaee/core": "*",
+    "@buywaee/db": "*",
+    "ai": "^7.1.5"
   }
 }

@@ -1,5 +1,10 @@
 # Riwayat Versi System Prompt
 
+## v2 (2026-12-30)
+- **File:** [v2.ts](./v2.ts)
+- **Cakupan:** melengkapi `v1` dengan alur gangguan & perbaikan (`DISRUPTED`, `get_plan`, `create_repairs`, 1 rekomendasi + maks. 2 alternatif, `KEEP`, `avoidModes`/`departAfter`/`transportId`, `OPTION_EXPIRED`, `NO_OPTION` dengan tawaran refund, dan `PRICE_CHANGED`), serta menyertakan daftar 6 ID kota di prompt untuk menghemat 1 round-trip `list_cities` (optimasi batas 30 detik).
+- **Status uji langsung:** menunggu uji langsung dengan Gemini + database evaluasi (`npm run eval`).
+
 ## v1 (2026-12-29)
 - **Model uji:** `gemini-3.5-flash-lite`
 - **File:** [v1.ts](./v1.ts)
