@@ -141,7 +141,7 @@ Aturan:
 4. Pesan dan langkah disimpan kembali ke `chats`.
 5. Agen berhenti setelah bundle atau pilihan perbaikan tersimpan. Pengguna bertindak lewat tombol.
 
-Langkah 2 dan 3 dikerjakan `streamAgent({ model, userId, messages })` dari `@buywaee/agent`. Hasilnya stream yang siap dikirim route.
+Langkah 2 sampai 4 dikerjakan `sendChatMessage` (memakai `streamAgent({ model, userId, messages })`) dari `@buywaee/agent`, dan riwayatnya dimuat lewat `getChat`. Hasil `sendChatMessage` berupa stream yang siap dikirim route.
 
 | Tool | Endpoint setara |
 |---|---|
@@ -157,8 +157,9 @@ Langkah 2 dan 3 dikerjakan `streamAgent({ model, userId, messages })` dari `@buy
 - `userId` untuk tool diambil dari sesi oleh server, bukan argumen dari model.
 - Error tool dikembalikan ke agen sebagai data `{ error: { code, message } }`. Isi error yang tidak dikenal hanya dicatat di server, karena hasil tool juga sampai ke browser.
 - Nama penumpang dan riwayat rencana tidak dikirim ke model.
-- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah ada di `core`, tetapi belum disambungkan: tool-nya masih menjawab error "belum tersedia" dari `tools/plan-functions.ts`. Saat menyambungkan, panggil `updatePlan` dengan `actor` `"AGENT"`, dan baca ulang rencana dengan `getPlan` setelah `createRepairs` karena fungsi itu hanya mengembalikan pilihannya.
+- `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah disambungkan lewat `corePlanFunctions` di `tools/plan-functions.ts`: `updatePlan` memakai `actor` `"AGENT"`, dan `createRepairs` diikuti `getPlan` karena fungsi `core`-nya hanya mengembalikan pilihannya.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
+- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v1`) dan dirakit lewat `buildSystemPrompt`.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
 ## 7. Pembayaran dan perbaikan

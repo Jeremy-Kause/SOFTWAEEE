@@ -11,6 +11,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 |---|---|---|
 | `api/attractions/route.ts` | `GET` | – |
 | `api/auth/[...all]/route.ts` | `GET`, `POST` | – |
+| `api/chat/route.ts` | `maxDuration`, `POST` | Kirim pesan ke agen dan jawab dengan stream AI SDK (Docs/API.md, endpoint 17). |
+| `api/chats/[chatId]/route.ts` | `GET` | Muat riwayat percakapan milik pengguna (Docs/API.md, endpoint 18). |
 | `api/cities/route.ts` | `GET` | – |
 | `api/health/route.ts` | `GET` | – |
 | `api/hotels/route.ts` | `GET` | – |
@@ -101,15 +103,18 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `chat.ts` | – | Coba agen di terminal dengan Gemini sungguhan: npm run agent:chat -- "pertanyaan" |
+| `chats.ts` | `getChat`, `sendChatMessage` | Muat riwayat percakapan dan jalankan giliran agen dengan penyimpanan ke tabel chats (Docs/API.md, endpoint 17–18). |
 | `llm/gemini.ts` | `createGemini` | – |
 | `plan-data.ts` | `withPlanData` | Sisipkan data-plan ke stream setelah tool berhasil menyimpan rencana, supaya halaman mengambil ulang isinya. |
-| `stream-agent.ts` | `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
+| `prompts/index.ts` | `ACTIVE_PROMPT_VERSION`, `buildSystemPrompt` | Susun system prompt aktif beserta tanggal acuan dan planId yang sedang dibahas. |
+| `prompts/v1.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V1` | System prompt v1 untuk menyusun dan mengubah bundle (SPEC.md bagian 1, 2, dan 5). |
+| `stream-agent.ts` | `agentErrorMessage`, `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
 | `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
 | `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |
 | `tools/get-plan.ts` | `getPlanTool` | Tool pembaca isi rencana. |
 | `tools/index.ts` | `createTools` | Kumpulan 8 tool agen untuk satu pengguna. Bayar, setujui, tolak, dan refund sengaja bukan tool. |
 | `tools/list-cities.ts` | `listCitiesTool` | Tool daftar kota beserta ID-nya. |
-| `tools/plan-functions.ts` | `PlanFunctions`, `pendingPlanFunctions` | Fungsi rencana yang dipanggil tool. Bentuknya sama dengan fungsi core di ARCHITECTURE.md bagian 2. |
+| `tools/plan-functions.ts` | `PlanFunctions`, `corePlanFunctions` | Fungsi rencana yang dipanggil tool. Bentuknya sama dengan fungsi core di ARCHITECTURE.md bagian 2. |
 | `tools/plan-result.ts` | `toPlanResult` | Ringkas rencana untuk model. Nama penumpang dan riwayat tidak diperlukan untuk menyusun atau memperbaiki rencana. |
 | `tools/search-attractions.ts` | `searchAttractionsTool` | Tool pencarian tempat wisata. |
 | `tools/search-hotels.ts` | `searchHotelsTool` | Tool pencarian kamar hotel. |
@@ -202,3 +207,13 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `index.ts` | `db` | Satu instance saja, supaya hot reload Next.js tidak terus membuka koneksi baru. |
+
+## packages/evals/scenarios
+
+| File | Isi | Kegunaan |
+|---|---|---|
+| `disruption.ts` | `disruptionScenarios` | Lima skenario uji gangguan dan perbaikan rencana (SPEC.md bagian 6, nomor 6–10). |
+| `index.ts` | `planningScenarios`, `disruptionScenarios`, `securityCases`, `allScenarios` | Daftar lengkap 10 skenario uji agen dan 4 kasus keamanan. |
+| `planning.ts` | `planningScenarios` | Lima skenario uji perencanaan bundle (SPEC.md bagian 6, nomor 1–5). |
+| `security.ts` | `securityCases` | Empat kasus keamanan agen yang wajib selalu lulus (SPEC.md bagian 6). |
+| `types.ts` | `DbMutation`, `ScenarioTurn`, `ExpectedItem`, `ExpectedItemStatus`, `ExpectedRepairOption`, `EvalScenario`, `SecurityCase` | Bentuk data skenario uji agen dan kasus keamanan (SPEC.md bagian 6). |
