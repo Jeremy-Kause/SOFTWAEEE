@@ -10,6 +10,7 @@ import {
   containsClientPin,
   createAgentChatFetch,
   extractLastUserText,
+  maskPin,
   uiMessagesToChatTurns,
   type ChatTurn,
 } from "@/lib/chat-stream";
@@ -39,22 +40,9 @@ function createChatId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function makeWelcomeMessages(welcomeMessage?: string): AgentUIMessage[] {
-  if (!welcomeMessage) return [];
-  return [
-    {
-      id: "welcome",
-      role: "assistant",
-      parts: [{ type: "text", text: welcomeMessage }],
-      metadata: { createdAt: new Date().toISOString() },
-    },
-  ];
-}
-
 export interface UseAgentChatOptions {
   initialChatId?: string | null;
   planId?: string | null;
-  welcomeMessage?: string;
   onPlanId?: (planId: string) => void;
 }
 
@@ -62,8 +50,6 @@ export interface UseAgentChatResult {
   chatId: string;
   turns: ChatTurn[];
   streaming: boolean;
-  loadingHistory: boolean;
-  error: string | null;
   sendMessage: (text: string) => Promise<void>;
   resetChat: () => void;
 }
@@ -71,14 +57,10 @@ export interface UseAgentChatResult {
 export function useAgentChat({
   initialChatId,
   planId = null,
-  welcomeMessage,
   onPlanId,
 }: UseAgentChatOptions): UseAgentChatResult {
   const [chatId, setChatId] = useState<string>(() => initialChatId || createChatId());
-  const [loadedHistoryId, setLoadedHistoryId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const onPlanIdRef = useRef(onPlanId);
-  const loadingHistory = Boolean(initialChatId && loadedHistoryId !== initialChatId);
 
   useEffect(() => {
     onPlanIdRef.current = onPlanId;
@@ -101,8 +83,6 @@ export function useAgentChat({
     [],
   );
 
-  const initialMessages = useMemo(() => makeWelcomeMessages(welcomeMessage), [welcomeMessage]);
-
   const {
     messages,
     setMessages,
@@ -113,7 +93,6 @@ export function useAgentChat({
   } = useChat<AgentUIMessage>({
     id: chatId,
     transport,
-    messages: initialMessages,
     onData: (part) => {
       if (part.type === "data-plan" && part.data && typeof part.data === "object") {
         const receivedPlanId = (part.data as { planId?: unknown }).planId;
@@ -125,8 +104,7 @@ export function useAgentChat({
     onError: (err) => {
       const message = isApiClientError(err)
         ? err.message
-        : err.message || "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.";
-      setError(message);
+        : err.message || "Asisten sedang bermasalah. Coba lagi, atau pilih sendiri di Katalog.";
       setMessages((prev) => {
         const last = prev[prev.length - 1];
         if (last?.role === "assistant" && last.metadata?.isError) return prev;
@@ -158,9 +136,6 @@ export function useAgentChat({
       })
       .catch(() => {
         // Riwayat baru mungkin belum tersimpan di server
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadedHistoryId(initialChatId);
       });
     return () => controller.abort();
   }, [initialChatId, setMessages]);
@@ -184,7 +159,7 @@ export function useAgentChat({
           {
             id: `u-${Date.now()}`,
             role: "user",
-            parts: [{ type: "text", text: trimmed }],
+            parts: [{ type: "text", text: maskPin(trimmed) }],
             metadata: { createdAt: nowIso },
           },
           {
@@ -197,7 +172,6 @@ export function useAgentChat({
         return;
       }
 
-      setError(null);
       clearError();
       await chatSendMessage({ text: trimmed }, { body: { planId } });
     },
@@ -206,10 +180,9 @@ export function useAgentChat({
 
   const resetChat = useCallback(() => {
     void stop();
-    setError(null);
     clearError();
     setChatId(createChatId());
   }, [clearError, stop]);
 
-  return { chatId, turns, streaming, loadingHistory, error, sendMessage, resetChat };
+  return { chatId, turns, streaming, sendMessage, resetChat };
 }

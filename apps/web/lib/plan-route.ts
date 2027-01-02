@@ -1,5 +1,7 @@
-// Rute kota satu rencana untuk peta, judul, dan tiket, serta pengelompokan kota per pulau.
+// Rute kota satu rencana untuk peta dan judul, serta pengelompokan kota per pulau.
 import type { City, Plan } from "@buywaee/contracts";
+import { formatDuration } from "@/lib/format";
+import type { TravelMode } from "@/lib/stations";
 
 // Nama kota berurutan, mis. ["Jakarta", "Malang", "Denpasar", "Jakarta"]. Transportasi yang sudah diganti dilewati.
 export function planCities({ items, from, to }: Pick<Plan, "items" | "from" | "to">): string[] {
@@ -8,14 +10,31 @@ export function planCities({ items, from, to }: Pick<Plan, "items" | "from" | "t
   return [trips[0].fromCity ?? from, ...trips.map(({ city }) => city)];
 }
 
-// "JKT ⇄ YOG" untuk pulang pergi, "JKT → MLG → DPS → JKT" untuk beberapa kota
-export function routeCodes(codes: string[]): string {
-  const isRoundTrip = codes.length === 3 && codes[0] === codes[2];
-  return isRoundTrip ? `${codes[0]} ⇄ ${codes[1]}` : codes.join(" → ");
+export interface MapLeg {
+  from: string; // nama kota
+  to: string;
+  mode: TravelMode;
+  tone: "primary" | "soft" | "canceled"; // soft: perjalanan pulang
+  label: string;
 }
 
-export function cityCode(cities: City[], name: string): string {
-  return cities.find((city) => city.name === name)?.code ?? name.slice(0, 3).toUpperCase();
+// Garis rute di peta dari transportasi yang masih berlaku
+export function mapLegs({ items, disruption }: Pick<Plan, "items"> & Partial<Pick<Plan, "disruption">>): MapLeg[] {
+  const rides = items.filter(({ type, status }) => type === "TRANSPORT" && status !== "REPLACED" && status !== "CANCELED");
+  const origin = rides[0]?.fromCity;
+  return rides.map(({ id, fromCity, city, mode, startAt, endAt }, i) => {
+    const isReturn = i > 0 && i === rides.length - 1 && city === origin;
+    const isCanceled = disruption?.type === "CANCELED" && disruption.itemId === id;
+    const duration = formatDuration(startAt, endAt);
+    const direction = rides.length === 2 && rides[1].city === origin ? (isReturn ? "Pulang, " : "Pergi, ") : "";
+    return {
+      from: fromCity ?? "",
+      to: city,
+      mode: mode ?? "TRAIN",
+      tone: isCanceled ? "canceled" : isReturn ? "soft" : "primary",
+      label: `${direction}${duration}`,
+    };
+  });
 }
 
 export function cityId(cities: City[], name: string): string {

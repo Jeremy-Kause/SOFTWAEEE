@@ -1,164 +1,139 @@
-// Daftar Perjalanan Saya terhubung langsung ke GET /api/plans dengan status muat, kosong, dan galat.
+// Perjalanan saya: rencana yang belum dan sudah disetujui, beserta tindakan yang cocok dengan statusnya.
 "use client";
 
 import Link from "next/link";
-import { AuthRequiredCard } from "@/components/auth/auth-required-card";
+import { PageBand } from "@/components/layout/page-band";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowRightIcon, LockIcon, RefreshIcon, SearchIcon, SparklesIcon, WrenchIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
-import { formatDateRange, formatRupiah, planStatusMeta } from "@/lib/format";
+import type { PlanSummary } from "@/lib/api-client";
+import { PHOTOS } from "@/lib/artwork";
+import { formatDateRange, formatRupiah } from "@/lib/format";
+
+interface Action {
+  label: string;
+  href: string;
+}
+
+// Tindakan utama lebih dulu
+function actionsFor({ id, status }: PlanSummary): [Action, Action] {
+  const open = { label: "Lihat", href: `/trips/${id}` };
+  switch (status) {
+    case "DRAFT":
+      return [
+        { label: "Setujui", href: `/trips/${id}/confirm` },
+        { label: "Ubah", href: `/plan/new?plan=${id}` },
+      ];
+    case "ACTIVE":
+      return [open, { label: "Tiket", href: `/trips/${id}/tickets` }];
+    case "DISRUPTED":
+      return [{ label: "Perbaiki", href: `/trips/${id}/repair` }, open];
+  }
+}
+
+function TripRow({ plan }: { plan: PlanSummary }) {
+  const [main, other] = actionsFor(plan);
+  const [route] = plan.title.split(",");
+  return (
+    <li>
+      <Card className="flex flex-wrap items-center gap-x-10 gap-y-5 p-6 sm:p-7">
+        <div className="min-w-0 flex-[1_1_16rem]">
+          <h3 className="text-[1.75rem] leading-tight tracking-[-0.03em]">{route}</h3>
+          <p className="mt-1 text-muted-foreground">{formatDateRange(plan.startDate, plan.endDate)}</p>
+          {plan.status === "DISRUPTED" ? <p className="mt-0.5 font-semibold text-destructive">Ada gangguan</p> : null}
+        </div>
+        <p className="figures text-[1.625rem] font-semibold">{formatRupiah(plan.total)}</p>
+        <div className="flex gap-2.5 max-sm:w-full">
+          <Button asChild className="max-sm:flex-1">
+            <Link href={main.href} aria-label={`${main.label} ${plan.title}`}>
+              {main.label}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="max-sm:flex-1">
+            <Link href={other.href} aria-label={`${other.label} ${plan.title}`}>
+              {other.label}
+            </Link>
+          </Button>
+        </div>
+      </Card>
+    </li>
+  );
+}
 
 export function TripListView() {
-  const { loading, user, plans, plansStatus, plansError, refreshPlans } = useSession();
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-12 w-56 rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="py-8">
-        <AuthRequiredCard
-          title="Masuk untuk Melihat Perjalanan"
-          description="Daftar rencana dan status penjagaan tersimpan per akun demo di database."
-        />
-      </div>
-    );
-  }
-
-  const sorted = [...plans].sort((a, b) => {
-    const order = { DISRUPTED: 0, ACTIVE: 1, DRAFT: 2 };
-    return order[a.status] - order[b.status];
-  });
+  const { profile, plans, plansStatus, plansError, refreshPlans } = useSession();
+  const sections = [
+    {
+      id: "belum",
+      title: "Belum disetujui",
+      plans: plans.filter(({ status }) => status === "DRAFT"),
+      empty: "Tidak ada rencana yang menunggu.",
+    },
+    {
+      id: "sudah",
+      title: "Sudah disetujui",
+      // Yang terganggu perlu ditangani lebih dulu
+      plans: plans
+        .filter(({ status }) => status !== "DRAFT")
+        .sort((a, b) => Number(b.status === "DISRUPTED") - Number(a.status === "DISRUPTED")),
+      empty: "Belum ada perjalanan yang disetujui.",
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-[var(--ink-1)]">Perjalanan Saya</h1>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-3)]">
-            {plansStatus === "loading" ? "Memuat daftar rencana…" : `${plans.length} rencana tersimpan`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={() => void refreshPlans()}>
-            <RefreshIcon size={13} />
-            Muat Ulang
-          </Button>
-          <Link href="/plan/new">
-            <Button size="md">
-              <SparklesIcon size={14} />
-              Buat Rencana
+    <>
+      <PageBand
+        photo={PHOTOS.bay}
+        title="Perjalanan saya"
+        subtitle={profile ? `Saldo simulasi ${formatRupiah(profile.balance)}` : undefined}
+        className="md:pt-10 md:pb-16"
+      />
+      <main className="mx-auto w-full max-w-312 flex-1 space-y-12 px-6 py-12">
+        {plansStatus === "error" ? (
+          <Alert tone="danger" title="Perjalanan belum bisa dimuat" className="space-y-3">
+            <p>{plansError}</p>
+            <Button size="sm" variant="outline" onClick={() => void refreshPlans()}>
+              Coba lagi
             </Button>
-          </Link>
-        </div>
-      </div>
-
-      {plansStatus === "loading" ? (
-        <div className="space-y-3">
-          <Skeleton className="h-28 w-full rounded-2xl" />
-          <Skeleton className="h-28 w-full rounded-2xl" />
-        </div>
-      ) : plansStatus === "unavailable" || plansStatus === "error" ? (
-        <Card className="space-y-4 p-6">
-          <Alert
-            tone={plansStatus === "unavailable" ? "info" : "danger"}
-            title={plansStatus === "unavailable" ? "Endpoint Rencana Belum Aktif" : "Gagal Memuat Perjalanan"}
-          >
-            {plansError}
           </Alert>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={() => void refreshPlans()}>
-              <RefreshIcon size={13} />
-              Coba Lagi
-            </Button>
-            <Link href="/search">
-              <Button size="sm">
-                <SearchIcon size={13} />
-                Buka Cari &amp; Pesan
+        ) : plansStatus !== "ready" && plans.length === 0 ? (
+          <div role="status" aria-label="Memuat perjalanan" className="space-y-4">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+          </div>
+        ) : plans.length === 0 ? (
+          <section className="space-y-5">
+            <h2 className="title-lg">Belum ada perjalanan</h2>
+            <div className="flex flex-wrap gap-2.5">
+              <Button asChild>
+                <Link href="/plan/new">Susun dengan AI</Link>
               </Button>
-            </Link>
-          </div>
-        </Card>
-      ) : sorted.length === 0 ? (
-        <Card className="space-y-4 p-8 text-center">
-          <p className="text-[15px] font-semibold text-[var(--ink-1)]">Belum ada rencana</p>
-          <p className="text-[13px] text-[var(--ink-3)]">
-            Buat 1 bundle keluarga lewat agen AI atau susun manual melalui katalog.
-          </p>
-          <div className="flex justify-center gap-2">
-            <Link href="/plan/new">
-              <Button>Buat Rencana</Button>
-            </Link>
-            <Link href="/search">
-              <Button variant="secondary">Cari Sendiri</Button>
-            </Link>
-          </div>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {sorted.map((plan) => {
-            const meta = planStatusMeta(plan.status);
-
-            return (
-              <Card
-                key={plan.id}
-                highlighted={plan.status === "DISRUPTED"}
-                className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-[15px] font-semibold text-[var(--ink-1)]">{plan.title}</h2>
-                    <Badge tone={meta.tone}>{meta.label}</Badge>
-                  </div>
-                  <p className="tabular text-[12px] text-[var(--ink-3)]">
-                    {formatDateRange(plan.startDate, plan.endDate)}
-                  </p>
-                </div>
-
-                <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[var(--hairline)] pt-3 sm:border-t-0 sm:pt-0">
-                  <p className="tabular font-mono text-[15px] font-bold text-[var(--ink-1)]">
-                    {formatRupiah(plan.total)}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    {plan.status === "DRAFT" ? (
-                      <Link href={`/trips/${plan.id}/confirm?mode=pay`}>
-                        <Button size="sm">
-                          <LockIcon size={13} />
-                          Bayar
-                        </Button>
-                      </Link>
-                    ) : plan.status === "DISRUPTED" ? (
-                      <Link href={`/trips/${plan.id}/repair`}>
-                        <Button size="sm" variant="danger">
-                          <WrenchIcon size={13} />
-                          Perbaiki
-                        </Button>
-                      </Link>
-                    ) : null}
-                    <Link href={`/trips/${plan.id}`}>
-                      <Button size="sm" variant="secondary">
-                        Detail
-                        <ArrowRightIcon size={13} />
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
+              <Button asChild variant="outline">
+                <Link href="/search/trains">Pilih sendiri</Link>
+              </Button>
+            </div>
+          </section>
+        ) : (
+          sections.map((section) => (
+            <section key={section.id} aria-labelledby={section.id} className="space-y-5">
+              <h2 id={section.id} className="title-lg">
+                {section.title}
+              </h2>
+              {section.plans.length ? (
+                <ul className="space-y-4">
+                  {section.plans.map((plan) => (
+                    <TripRow key={plan.id} plan={plan} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-xl bg-muted p-5">{section.empty}</p>
+              )}
+            </section>
+          ))
+        )}
+      </main>
+    </>
   );
 }

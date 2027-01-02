@@ -1,4 +1,4 @@
-// Halaman beranda TRAVELWAEEE.
+// Landing page.
 import { HomeHero } from "@/components/home/home-hero";
 
 export default function Home() {

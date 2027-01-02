@@ -73,5 +73,6 @@ export async function signInWithEmail(email: string, password: string): Promise<
 }
 
 export async function signOutSession(): Promise<void> {
-  await authClient.signOut();
+  const { error } = await authClient.signOut();
+  if (error) throw new Error("Belum bisa keluar. Coba lagi.");
 }

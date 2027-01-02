@@ -1,12 +1,15 @@
-// Halaman Perbaikan rencana untuk meninjau dampak gangguan dan membandingkan opsi pengganti.
+// Halaman Perbaikan rencana yang terganggu.
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RepairWorkspace } from "@/components/repair/repair-workspace";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PlanLoading } from "@/components/trip/plan-status-page";
+
+export const metadata: Metadata = { title: "Perbaikan" };
 
 export default async function RepairPage({ params }: PageProps<"/trips/[planId]/repair">) {
   const { planId } = await params;
   return (
-    <Suspense fallback={<Skeleton className="h-[520px] w-full" />}>
+    <Suspense fallback={<PlanLoading />}>
       <RepairWorkspace planId={planId} />
     </Suspense>
   );

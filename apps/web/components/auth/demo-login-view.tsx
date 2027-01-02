@@ -1,173 +1,117 @@
-// Halaman Masuk Akun Demo terhubung langsung ke Better Auth (/api/auth/sign-in/email) dan profil backend.
+// Halaman Masuk: pilih akun demo dengan satu klik, atau isi email dan kata sandinya.
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ArrowRightIcon, LockIcon, OrbitShieldIcon } from "@/components/ui/icons";
 import { InputField } from "@/components/ui/input";
 import { useSession } from "@/hooks/use-session";
-import { ARTWORK } from "@/lib/artwork";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, DEMO_PIN } from "@/lib/demo-accounts";
+import { PHOTOS } from "@/lib/artwork";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
+import { safePath } from "@/lib/safe-path";
 
 export function DemoLoginView() {
   const router = useRouter();
-  const { user, signIn } = useSession();
-  const [selectedEmail, setSelectedEmail] = useState(user?.email ?? DEMO_ACCOUNTS[0].email);
-  const [email, setEmail] = useState(user?.email ?? DEMO_ACCOUNTS[0].email);
-  const [password, setPassword] = useState(DEMO_PASSWORD);
-  const [submittingEmail, setSubmittingEmail] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const { signIn } = useSession();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busyEmail, setBusyEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const performLogin = async (targetEmail: string, targetPassword: string) => {
-    if (submittingEmail) return;
+  const enter = async (targetEmail: string, targetPassword: string) => {
+    if (busyEmail) return;
     setError(null);
-    setSubmittingEmail(targetEmail);
+    setBusyEmail(targetEmail);
     try {
       await signIn(targetEmail, targetPassword);
-      router.push("/");
+      router.push(safePath(searchParams.get("next")));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal masuk ke akun demo.");
-      setSubmittingEmail(null);
+      setError(err instanceof Error ? err.message : "Belum bisa masuk. Coba lagi.");
+      setBusyEmail(null);
     }
   };
-
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void performLogin(email.trim(), password);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void enter(email.trim(), password);
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-12 lg:items-stretch">
-      <div className="surface-focal relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 lg:col-span-5">
-        <div className="absolute inset-0">
-          <Image
-            src={ARTWORK.earthrise}
-            alt="Permukaan bulan dan sabit bumi"
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 420px"
-            className="object-cover object-[86%_center] opacity-75"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#07080b] via-[#07080b]/60 to-transparent"
-          />
-        </div>
-
-        <div className="relative flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--hairline-earth)] bg-[rgba(7,8,11,0.75)] text-[var(--earth-bright)]">
-            <OrbitShieldIcon size={17} />
-          </span>
-          <span className="text-[13px] font-bold tracking-[0.1em] text-[var(--ink-1)]">TRAVELWAEEE</span>
-        </div>
-
-        <div className="relative mt-28 space-y-2 lg:mt-0">
-          <h1 className="text-2xl font-bold leading-snug text-[var(--ink-1)]">
-            Satu rencana terhubung, dijaga sampai pulang.
-          </h1>
-          <p className="text-[13px] text-[var(--ink-2)]">
-            Masuk dengan salah satu akun demo resmi (PIN persetujuan: {DEMO_PIN}).
-          </p>
-        </div>
+    <div className="flex min-h-dvh flex-col md:flex-row">
+      <div className="relative m-3 h-48 overflow-hidden rounded-3xl bg-muted md:m-4 md:mr-0 md:h-auto md:flex-1">
+        <Image
+          src={PHOTOS.islands.src}
+          alt="Gugusan pulau karang hijau di laut biru kehijauan"
+          fill
+          loading="eager"
+          sizes="(max-width: 48rem) 100vw, 50vw"
+          className="object-cover object-[38%_50%]"
+        />
       </div>
 
-      <div className="space-y-5 lg:col-span-7">
-        <Card className="overflow-hidden">
-          <div className="border-b border-[var(--hairline)] px-5 py-4">
-            <h2 className="text-[15px] font-semibold text-[var(--ink-1)]">Akun Demo Keluarga</h2>
-          </div>
+      <main className="flex flex-1 flex-col p-6">
+        <div className="mx-auto flex w-full max-w-110 flex-1 flex-col">
+          <Link href="/" className="flex min-h-11 items-center text-lg font-bold tracking-wide">
+            TRAVELWAEEE
+          </Link>
 
-          <div className="divide-y divide-[var(--hairline)]">
-            {DEMO_ACCOUNTS.map((demo) => {
-              const selected = selectedEmail.toLowerCase() === demo.email.toLowerCase();
-              const isActiveSession = user?.email.toLowerCase() === demo.email.toLowerCase();
-              const isBusy = submittingEmail === demo.email;
+          <div className="flex flex-1 flex-col justify-center gap-7 py-6">
+            <div>
+              <h1 className="text-5xl leading-none tracking-[-0.045em]">Masuk</h1>
+              <p className="mt-3 text-muted-foreground">Pilih akun demo. Tidak perlu mendaftar.</p>
+            </div>
 
-              return (
-                <div
-                  key={demo.email}
-                  className={`flex flex-col gap-3 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                    selected ? "bg-[var(--crater)]" : "hover:bg-[var(--basalt)]"
-                  }`}
+            {error ? <Alert tone="danger">{error}</Alert> : null}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  disabled={busyEmail !== null}
+                  onClick={() => void enter(account.email, DEMO_PASSWORD)}
+                  className="min-h-16 rounded-lg border px-4 py-2 text-left leading-snug hover:border-primary hover:bg-muted disabled:text-muted-foreground"
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedEmail(demo.email);
-                      setEmail(demo.email);
-                      setPassword(DEMO_PASSWORD);
-                      setError(null);
-                    }}
-                    className="min-w-0 flex-1 cursor-pointer space-y-0.5 text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[var(--ink-1)]">{demo.fullName}</span>
-                      {isActiveSession ? <Badge tone="safe">Aktif</Badge> : null}
-                    </div>
-                    <p className="font-mono text-[11px] text-[var(--ink-3)]">
-                      {demo.email} · {demo.family.length} orang
-                    </p>
-                  </button>
-
-                  <div className="flex shrink-0 items-center justify-end gap-3">
-                    <Button
-                      size="sm"
-                      variant={selected ? "primary" : "secondary"}
-                      disabled={submittingEmail !== null}
-                      onClick={() => void performLogin(demo.email, DEMO_PASSWORD)}
-                    >
-                      {isBusy ? "Masuk…" : "Masuk"}
-                      <ArrowRightIcon size={13} />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card className="p-5">
-          {error ? (
-            <div className="mb-3">
-              <Alert tone="danger">{error}</Alert>
+                  <span className="block font-semibold">{account.fullName}</span>
+                  <span className="block text-[0.9375rem] text-muted-foreground">
+                    {busyEmail === account.email ? "Masuk…" : `Keluarga, ${account.family.length} orang`}
+                  </span>
+                </button>
+              ))}
             </div>
-          ) : null}
-          <form onSubmit={handleManualSubmit} className="grid gap-3 sm:grid-cols-2 sm:items-end">
-            <InputField
-              id="login-email"
-              label="Email"
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={submittingEmail !== null}
-              required
-            />
-            <InputField
-              id="login-password"
-              label="Kata Sandi"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={submittingEmail !== null}
-              required
-            />
-            <div className="flex items-center justify-between gap-3 sm:col-span-2">
-              <span className="font-mono text-[11px] text-[var(--ink-3)]">Sandi demo: {DEMO_PASSWORD}</span>
-              <Button type="submit" size="md" disabled={submittingEmail !== null}>
-                <LockIcon size={14} />
-                {submittingEmail ? "Memverifikasi…" : "Masuk"}
+
+            <form onSubmit={submit} className="space-y-4 border-t pt-6">
+              <h2 className="text-lg">Atau dengan email</h2>
+              <InputField
+                id="email"
+                label="Email"
+                type="email"
+                autoComplete="username"
+                required
+                placeholder={DEMO_ACCOUNTS[0].email}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <InputField
+                id="sandi"
+                label="Kata sandi"
+                type="password"
+                autoComplete="current-password"
+                required
+                hint={`Sandi semua akun demo: ${DEMO_PASSWORD}`}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <Button type="submit" size="lg" disabled={busyEmail !== null} className="w-full">
+                Masuk
               </Button>
-            </div>
-          </form>
-        </Card>
-      </div>
+            </form>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

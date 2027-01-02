@@ -171,21 +171,21 @@ npm run build               # build produksi
 **Skenario 1: pesan 1 bundle**
 
 1. Masuk dengan akun demo.
-2. Buka halaman **Buat Rencana**, lalu tulis: *"Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta naik kereta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."*
+2. Tulis di kolom halaman depan atau di menu **Asisten AI**: *"Aku mau liburan ke Jogja bareng suami dan 2 anak dari Jakarta naik kereta, 5–7 Februari. Budget 6 juta, mau nginap dekat Malioboro."*
 3. Jawab pertanyaan agen, misalnya usia kedua anak.
 4. Periksa bundle dan totalnya. Setujui, atau minta perubahan seperti "pulangnya sore saja".
-5. Di halaman **Konfirmasi**, isi data penumpang dan PIN. Bundle lalu muncul di **Perjalanan Saya**.
+5. Di halaman **Konfirmasi**, isi data penumpang dan PIN. Bundle dan tiketnya lalu muncul di **Perjalanan saya**.
 
 **Skenario 2: kereta pergi dibatalkan**
 
-1. Buka rencana yang sudah lunas di **Perjalanan Saya**, lalu tekan tombol simulasi gangguan.
+1. Buka rencana yang sudah lunas di **Perjalanan saya**. Di bagian **Simulasi gangguan**, pilih transportasinya, lalu tekan **Dibatalkan**.
 2. Lihat pesanan mana yang aman dan mana yang terdampak.
 3. Di halaman **Perbaikan**, bandingkan rekomendasi dan alternatif dari agen. Bisa juga minta perubahan seperti "jangan naik bus".
 4. Pilih satu, periksa rencana sebelum dan sesudah, lalu konfirmasi dengan PIN.
 
 **Skenario 3: pesan sendiri tanpa agen**
 
-1. Buka halaman **Cari dan Pesan**, lalu pilih transportasi, hotel, dan tiket wisata.
+1. Buka menu **Katalog**. Pilih kereta, pesawat, atau bus untuk pergi dan pulang, lalu hotel dan tiket wisata. Boleh juga hanya salah satunya.
 2. Lanjutkan ke **Konfirmasi**, isi data penumpang, lalu bayar dengan PIN.
 
 ## Akun demo

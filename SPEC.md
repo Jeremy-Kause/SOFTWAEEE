@@ -147,11 +147,11 @@ Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel
 
 ## 8. Kode yang belum selaras
 
-Per 2 Januari 2027, perjalanan beberapa kota, tiket wisata opsional, dan katalog 18 kota sudah ada di kode. Yang belum selaras dengan PRD:
+Per 2 Januari 2027, perjalanan beberapa kota, tiket wisata opsional, katalog 18 kota, dan halaman terpisah per layanan sudah ada di kode. Yang belum selaras dengan PRD:
 
 | Bagian | Keadaan sekarang di kode | Yang seharusnya | Pemilik |
 |---|---|---|---|
-| Pencarian per moda (`apps/web/app/search`, `packages/contracts`) | Satu halaman `/search` dan satu `GET /api/transports` dengan pilihan `mode` dan `timeWindow` | Halaman terpisah untuk kereta, pesawat, bus, hotel, dan wisata (PRD bagian 8 dan 9) | Frontend, Backend 1 |
-| Pesan sendiri untuk beberapa kota (`/search`, endpoint 8) | Hanya 1 kota pulang pergi; beberapa kota lewat agen atau formulir di Buat Rencana | Pilihan sendiri juga bisa memuat beberapa kota | Frontend, Backend 1 |
+| Stasiun dan rute per moda (`apps/web/lib/stations.ts`) | Disalin dari `packages/db/data` ke web; test gagal kalau keduanya berbeda | `GET /api/cities` memuat stasiun tiap kota dan kota yang tersambung per moda | Backend 1, Frontend |
+| Pesan sendiri untuk beberapa kota (`/search`, endpoint 8) | Hanya 1 kota pulang pergi; beberapa kota lewat agen atau formulir di halaman Buat Rencana | Pilihan sendiri juga bisa memuat beberapa kota | Frontend, Backend 1 |
 | Perbaikan beberapa kota (`packages/core/src/repairs`) | Hanya transportasi yang terganggu yang diganti | Transportasi berikutnya ikut diganti kalau tidak lagi menyambung | Backend 2 |
-| Detail per moda | Bagasi, tata kursi, dan fasilitas digabung di `transports.facilities` | Kolom sendiri untuk tata kursi dan titik naik bus, kalau halamannya sudah dipisah | Backend 1, Frontend |
+| Detail per moda | Bagasi dan fasilitas digabung di `transports.facilities`; tata kursi kereta dan bus masih contoh di `apps/web/lib/transport-details.ts` | Kolom sendiri untuk tata kursi | Backend 1, Frontend |

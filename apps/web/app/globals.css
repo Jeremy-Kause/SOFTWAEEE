@@ -1,78 +1,55 @@
 @import "tailwindcss";
 
 /*
- * Sistem token Lunar-Earthrise TRAVELWAEEE dengan kedalaman taktil:
- * Kanvas ruang gelap (#07080B), permukaan berlapis cahaya atas (inset highlight),
- * bayangan lembut multi-lapis, dan aksen tunggal biru sabit bumi (#5EA6F7).
+ * Token TRAVELWAEEE: biru laut dan putih.
+ * Komponen memakai nama semantik (bg-primary, text-muted-foreground), bukan kode warnanya.
  */
 :root {
-  --void: #07080b;
-  --basalt: #0d0f13;
-  --regolith: #13161c;
-  --crater: #1a1e26;
-  --ash-hover: #222731;
-  --inset: #090b0e;
+  --background: #ffffff;
+  --foreground: #1c2b33;
+  --card: #ffffff;
+  --card-foreground: #1c2b33;
+  --popover: #ffffff;
+  --popover-foreground: #1c2b33;
+  --primary: #0064e0;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf3ff;
+  --secondary-foreground: #0064e0;
+  --muted: #f1f5f8;
+  --muted-foreground: #4a5a64;
+  --accent: #f1f5f8;
+  --accent-foreground: #1c2b33;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #d5dfe6;
+  --input: #6b7c87; /* garis isian harus tetap terlihat, kontras 3:1 */
+  --ring: #0082fb;
+  --radius: 0.75rem;
 
-  --hairline: rgba(255, 255, 255, 0.065);
-  --hairline-mid: rgba(255, 255, 255, 0.11);
-  --hairline-strong: rgba(255, 255, 255, 0.18);
-  --hairline-earth: rgba(107, 168, 242, 0.38);
+  /* Status selain aman */
+  --warning: #8a4b00;
+  --warning-soft: #fff3e0;
+  --danger-soft: #fdeeec;
 
-  --ink-1: #f4f7fb;
-  --ink-2: #aeb8c7;
-  --ink-3: #727c8c;
-  --ink-4: #4d5563;
+  /* Peta */
+  --sea: #d0e5fc;
+  --coast: #a9cffc;
+  --route-soft: #62a8fa;
 
-  --earth: #5ea6f7;
-  --earth-bright: #98c8ff;
-  --earth-solid: #2b6dd1;
-  --earth-solid-hover: #245fb9;
-  --earth-wash: rgba(94, 166, 247, 0.12);
-
-  --safe-ink: #55c48c;
-  --safe-wash: rgba(85, 196, 140, 0.11);
-  --safe-line: rgba(85, 196, 140, 0.26);
-
-  --warn-ink: #e5ad4f;
-  --warn-wash: rgba(229, 173, 79, 0.11);
-  --warn-line: rgba(229, 173, 79, 0.28);
-
-  --danger-ink: #eb6b79;
-  --danger-wash: rgba(235, 107, 121, 0.12);
-  --danger-line: rgba(235, 107, 121, 0.3);
-
-  --neutral-ink: #a0a9b8;
-  --neutral-wash: rgba(255, 255, 255, 0.055);
-  --neutral-line: rgba(255, 255, 255, 0.1);
+  /* Tinggi kepala halaman, supaya pita biru di bawahnya bisa naik ke baliknya */
+  --header-height: 4.75rem;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
-  /* Alias semantik shadcn/ui yang merujuk ke token Lunar-Earthrise */
-  --background: var(--void);
-  --foreground: var(--ink-1);
-  --card: var(--regolith);
-  --card-foreground: var(--ink-1);
-  --popover: var(--crater);
-  --popover-foreground: var(--ink-1);
-  --primary: var(--earth-solid);
-  --primary-foreground: #f8fbff;
-  --secondary: var(--crater);
-  --secondary-foreground: var(--ink-1);
-  --muted: var(--basalt);
-  --muted-foreground: var(--ink-3);
-  --accent: var(--ash-hover);
-  --accent-foreground: var(--ink-1);
-  --destructive: var(--danger-ink);
-  --destructive-foreground: #f8fbff;
-  --border: var(--hairline-mid);
-  --input: var(--hairline-mid);
-  --ring: var(--earth);
-  --radius: 0.625rem;
+@media (width < 48rem) {
+  :root {
+    --header-height: 7.25rem;
+  }
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jb-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-geist), system-ui, -apple-system, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -92,177 +69,148 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-sea: var(--sea);
+  --color-coast: var(--coast);
+  --color-route-soft: var(--route-soft);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
 }
 
 @layer base {
-  html {
-    color-scheme: dark;
-    background-color: var(--void);
-    color: var(--ink-1);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  * {
+    border-color: var(--border);
   }
 
   body {
     min-height: 100dvh;
-    background-color: var(--void);
-    background-image: radial-gradient(ellipse 65% 38% at 78% -8%, rgba(94, 166, 247, 0.085) 0%, transparent 65%);
-    color: var(--ink-1);
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 1rem;
     line-height: 1.5;
-    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3 {
+    font-weight: 600;
     text-wrap: balance;
-    letter-spacing: -0.025em;
   }
 
   p {
     text-wrap: pretty;
   }
 
-  *:focus-visible {
-    outline: 2px solid var(--earth-bright);
-    outline-offset: 2px;
+  button:not(:disabled),
+  [role="button"],
+  summary {
+    cursor: pointer;
   }
 
-  ::selection {
-    background-color: rgba(94, 166, 247, 0.28);
-    color: var(--ink-1);
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  /* Di atas biru, garis fokus biru tidak terlihat */
+  .on-blue :focus-visible {
+    outline-color: #ffffff;
   }
 }
 
-/* Permukaan berdimensi dengan cahaya tepi atas & bayangan lembut (tidak datar) */
-.surface-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0%, rgba(255, 255, 255, 0) 56%), var(--regolith);
-  border: 1px solid var(--hairline-mid);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.065),
-    0 12px 30px -14px rgba(0, 0, 0, 0.78),
-    0 2px 6px rgba(0, 0, 0, 0.45);
+@utility title-xl {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
 
-.surface-elevated {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.005) 60%), var(--crater);
-  border: 1px solid var(--hairline-strong);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.095),
-    0 18px 40px -14px rgba(0, 0, 0, 0.85),
-    0 4px 10px rgba(0, 0, 0, 0.5);
+@utility title-lg {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
 
-.surface-focal {
-  background:
-    radial-gradient(ellipse 80% 55% at 100% 0%, rgba(94, 166, 247, 0.09) 0%, transparent 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.038) 0%, rgba(255, 255, 255, 0) 52%),
-    var(--regolith);
-  border: 1px solid var(--hairline-earth);
-  box-shadow:
-    inset 0 1px 0 rgba(152, 200, 255, 0.2),
-    0 20px 44px -18px rgba(43, 109, 209, 0.28),
-    0 6px 16px rgba(0, 0, 0, 0.55);
+@utility title-md {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
 }
 
-.surface-inset {
-  background-color: var(--inset);
-  border: 1px solid var(--hairline);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.52);
+/* Bilah gulir di dalam panel: tipis, supaya sudut bulatnya tetap terlihat.
+   relative: isi tersembunyi seperti <select> bawaan Radix ikut tergulir, tidak memanjangkan halaman. */
+@utility panel-scroll {
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--coast) transparent;
 }
 
-.btn-primary-depth {
-  background: linear-gradient(180deg, #3c84ea 0%, #245fbc 100%);
-  border: 1px solid rgba(152, 200, 255, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 8px 20px -8px rgba(59, 130, 230, 0.6),
-    0 2px 4px rgba(0, 0, 0, 0.45);
-}
-
-.btn-primary-depth:hover {
-  background: linear-gradient(180deg, #478ff2 0%, #2a68ca 100%);
-}
-
-.btn-secondary-depth {
-  background: linear-gradient(180deg, #212630 0%, #171a21 100%);
-  border: 1px solid var(--hairline-mid);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 4px 10px -4px rgba(0, 0, 0, 0.6);
-}
-
-.btn-secondary-depth:hover {
-  background: linear-gradient(180deg, #282e3a 0%, #1d212a 100%);
-  border-color: var(--hairline-strong);
-}
-
-.tabular {
+/* Angka harga dan jam: lebarnya sama supaya sejajar saat berubah */
+@utility figures {
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
-.safe-bottom {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+@layer components {
+  /* Foto di sisi kanan pita biru, memudar ke warna pitanya */
+  .band-photo {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 66%;
+    height: 100%;
+    mask-image:
+      linear-gradient(90deg, transparent 8px, #000 60%), linear-gradient(180deg, transparent 60px, #000 150px);
+    mask-composite: intersect;
+    mask-repeat: no-repeat;
+  }
+
+  @media (width < 48rem) {
+    .band-photo {
+      width: 100%;
+      height: 9.5rem;
+      mask-image: linear-gradient(180deg, transparent, #000 75%);
+    }
+  }
 }
 
-@keyframes pulse-step {
-  0%, 80%, 100% {
+@keyframes working {
+  50% {
     opacity: 0.25;
   }
-  40% {
-    opacity: 1;
-  }
 }
 
-.agent-dot {
-  animation: pulse-step 1.2s infinite var(--ease-out);
+.working-dot {
+  animation: working 1.1s ease-in-out infinite;
 }
 
-@keyframes route-flow {
-  from {
-    stroke-dashoffset: 24;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.route-flow {
-  animation: route-flow 1.6s linear infinite;
-}
-
-@keyframes modal-backdrop-in {
+@keyframes fade-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-@keyframes modal-panel-in {
+@keyframes rise-in {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(8px);
   }
 }
 
-.modal-backdrop-enter {
-  animation: modal-backdrop-in 160ms var(--ease-out) both;
+.animate-fade-in {
+  animation: fade-in 160ms var(--ease-out);
 }
 
-.modal-panel-enter {
-  animation: modal-panel-in 190ms var(--ease-out) both;
+.animate-rise-in {
+  animation: rise-in 200ms var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -271,6 +219,7 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
 }

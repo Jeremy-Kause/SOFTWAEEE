@@ -2,7 +2,7 @@
 import { ApiClientError, parseErrorResponse } from "./api-client";
 
 export const CLIENT_PIN_REJECTED_MESSAGE =
-  "PIN tidak boleh dikirim lewat percakapan. Demi keamanan, pesan ini tidak disimpan. Silakan periksa rincian rencana lalu masukkan PIN langsung di halaman Konfirmasi.";
+  "Jangan tulis PIN di percakapan. Pesan tadi tidak dikirim ke asisten. PIN hanya diisi di halaman Konfirmasi.";
 
 const BARE_PIN = /^\s*\d{3}[\s-]?\d{3}\s*$/;
 const PIN_KEYWORD = /\b(pin|passcode|sandi|kode\s*(pin|konfirmasi|bayar|rahasia|persetujuan|otp))\b/i;
@@ -13,6 +13,10 @@ export function containsClientPin(message: string): boolean {
   if (BARE_PIN.test(message)) return true;
   return PIN_KEYWORD.test(message) && SIX_DIGIT_CANDIDATE.test(message);
 }
+
+// Pesan berisi PIN tetap tampil di layar pengirimnya, tetapi angkanya disamarkan
+export const maskPin = (message: string): string =>
+  message.replace(/(?<![\d.,])\d{3}[\s-]?\d{3}(?![\d]|[.,]\d)/g, "••••••");
 
 export interface AgentStep {
   id: string;
@@ -40,18 +44,22 @@ export interface ChatTurn {
 }
 
 const TOOL_LABELS: Record<string, string> = {
-  list_cities: "Memeriksa daftar kota tersedia",
-  search_transports: "Mencari jadwal transportasi & sisa kursi",
-  search_hotels: "Mencari kamar hotel keluarga yang cocok",
-  search_attractions: "Mencari tempat wisata & jam buka",
-  create_bundle: "Menyusun 1 bundle terhubung sesuai budget",
-  get_plan: "Membaca rincian rencana perjalanan",
-  update_plan: "Memperbarui isi rencana & menghitung ulang total",
-  create_repairs: "Menyusun pilihan perbaikan & menahan kursi 15 menit",
+  list_cities: "Mengecek daftar kota",
+  search_transports: "Mencari kereta, pesawat, dan bus",
+  search_hotels: "Mencari hotel",
+  search_attractions: "Mencari tempat wisata",
+  create_bundle: "Menyusun rencana sesuai budget",
+  get_plan: "Membaca rencana",
+  update_plan: "Mengubah rencana",
+  create_repairs: "Menyusun pilihan pengganti",
 };
+const MODE_STEPS: Record<string, string> = { TRAIN: "Mencari kereta", PLANE: "Mencari pesawat", BUS: "Mencari bus" };
 
-export function toolStepLabel(toolName: string): string {
-  return TOOL_LABELS[toolName] ?? `Menjalankan langkah ${toolName}`;
+// input: masukan tool dari stream, untuk menyebut moda yang sedang dicari
+export function toolStepLabel(toolName: string, input?: unknown): string {
+  const mode = input && typeof input === "object" ? (input as { mode?: unknown }).mode : undefined;
+  if (toolName === "search_transports" && typeof mode === "string" && MODE_STEPS[mode]) return MODE_STEPS[mode];
+  return TOOL_LABELS[toolName] ?? "Mengecek data";
 }
 
 export function extractBudgetError(output: unknown): BudgetErrorInfo | undefined {
@@ -77,15 +85,15 @@ export function createAgentChatFetch(baseFetch: typeof fetch = fetch): typeof fe
       throw new ApiClientError(
         "NETWORK_ERROR",
         0,
-        "Tidak dapat terhubung ke server agen. Periksa koneksi atau gunakan halaman Cari & Pesan.",
+        "Asisten tidak bisa dihubungi. Periksa koneksi, atau pilih sendiri di Katalog.",
       );
     }
 
     if (!response.ok) {
       throw await parseErrorResponse(response, {
-        unavailable: "Endpoint percakapan agen (/api/chat) belum terpasang di server. Kamu tetap bisa menggunakan Cari & Pesan.",
-        unauthorized: "Masuk dengan akun demo terlebih dahulu untuk berbicara dengan agen.",
-        internal: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
+        unavailable: "Asisten belum tersedia. Anda tetap bisa memilih sendiri di Katalog.",
+        unauthorized: "Masuk dulu untuk berbicara dengan asisten.",
+        internal: "Asisten sedang bermasalah. Coba lagi, atau pilih sendiri di Katalog.",
       });
     }
 
@@ -129,7 +137,7 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
           : new Date().toISOString();
     const parts = Array.isArray(raw.parts) ? (raw.parts as Array<Record<string, unknown>>) : [];
 
-    let text = typeof raw.content === "string" ? raw.content : "";
+    const texts = typeof raw.content === "string" ? [raw.content] : [];
     const steps: AgentStep[] = [];
     let planId: string | undefined;
     let budgetError: BudgetErrorInfo | undefined;
@@ -139,7 +147,7 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
     for (const part of parts) {
       const partType = typeof part.type === "string" ? part.type : "";
       if (partType === "text" && typeof part.text === "string") {
-        text += part.text;
+        texts.push(part.text);
       } else if (partType === "data-plan" && part.data && typeof part.data === "object") {
         const pid = (part.data as { planId?: unknown }).planId;
         if (typeof pid === "string") planId = pid;
@@ -153,42 +161,34 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
         const callId = typeof part.toolCallId === "string" ? part.toolCallId : `${id}-${steps.length}`;
         const state = typeof part.state === "string" ? part.state : undefined;
 
-        if (state === "input-streaming" || state === "input-available") {
-          steps.push({
-            id: callId,
-            tool: toolName,
-            label: toolStepLabel(toolName),
-            status: "running",
-          });
-        } else if (state === "output-error") {
-          steps.push({
-            id: callId,
-            tool: toolName,
-            label: toolStepLabel(toolName),
-            status: "error",
-            detail: typeof part.errorText === "string" ? part.errorText : "ERROR",
-          });
-        } else {
-          const output = part.output;
-          const foundBudget = extractBudgetError(output);
-          if (foundBudget) budgetError = foundBudget;
-          const errCode =
-            output && typeof output === "object" ? (output as { error?: { code?: string } }).error?.code : undefined;
-          steps.push({
-            id: callId,
-            tool: toolName,
-            label: toolStepLabel(toolName),
-            status: errCode ? "error" : "done",
-            detail: errCode,
-          });
-        }
+        const isRunning = state === "input-streaming" || state === "input-available";
+        const output = part.output;
+        const errorCode =
+          state === "output-error"
+            ? typeof part.errorText === "string"
+              ? part.errorText
+              : "ERROR"
+            : output && typeof output === "object"
+              ? (output as { error?: { code?: string } }).error?.code
+              : undefined;
+        budgetError = extractBudgetError(output) ?? budgetError;
+        steps.push({
+          id: callId,
+          tool: toolName,
+          label: toolStepLabel(toolName, part.input),
+          status: isRunning ? "running" : errorCode ? "error" : "done",
+          ...(errorCode ? { detail: errorCode } : {}),
+        });
       }
     }
 
     turns.push({
       id,
       role,
-      content: text.trim(),
+      content: texts
+        .map((text) => text.trim())
+        .filter(Boolean)
+        .join("\n\n"),
       createdAt,
       ...(steps.length > 0 ? { steps } : {}),
       ...(planId ? { planId } : {}),

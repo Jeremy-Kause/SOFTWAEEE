@@ -38,7 +38,7 @@ Nomor endpoint mengikuti API.md.
 | Cari dan pesan | 3–6, 8 | katalog | `catalog` | Backend 2, Frontend |
 | Langkah kerja agen | 17, 18 | `chats` | (`packages/agent`) | LLM, Frontend |
 
-> **2 Januari 2027:** perjalanan beberapa kota, wisata opsional, dan katalog 18 kota sudah aktif. Pencarian terpisah per moda belum; lihat [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
+> **2 Januari 2027:** perjalanan beberapa kota, wisata opsional, katalog 18 kota, dan halaman pencarian terpisah per layanan sudah aktif. Yang masih kurang ada di [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
 
 ## 3. Folder
 
@@ -48,14 +48,17 @@ Folder yang belum ada dibuat saat file pertamanya ditulis. File baru mulai dari 
 apps/web/
   app/api/<path di API.md>/route.ts   satu route per endpoint
   app/login/                          Masuk
-  app/plan/new/                       Buat Rencana
+  app/plan/new/                       Buat Rencana (menu Asisten AI)
   app/trips/ dan app/trips/[planId]/  Perjalanan Saya
+  app/trips/[planId]/tickets/         Tiket
   app/trips/[planId]/repair/          Perbaikan
   app/trips/[planId]/confirm/         Konfirmasi (isi atau sebelum/sesudah, lalu PIN)
-  app/search/                         Cari dan pesan
+  app/search/[kind]/                  Cari dan pesan (menu Katalog): trains, flights, buses, hotels, attractions
   components/{auth,confirm,home,layout,plan,trip,repair,chat,search,ui}/
   hooks/use-<nama>.ts
-  lib/                                auth, pemanggil /api, format tampilan
+  lib/                                auth, pemanggil /api, draf pilihan sendiri, format tampilan
+  assets/                             foto latar halaman
+  public/images/                      peta Jawa dan ilustrasi wisata, hotel, dan kendaraan
 packages/
   contracts/src/                      skema Zod, satu file per bidang (lihat bawah)
   core/src/<modul>/                   tabel di bawah

@@ -1,37 +1,42 @@
-// Kontrol masukan cekung (inset shadow) berbasis primitif shadcn/ui dengan label ringkas dan galat aksesibel.
+// Isian dan pilihan berlabel, dengan petunjuk dan pesan galat di bawahnya.
 import { Label as LabelPrimitive } from "radix-ui";
-import type {
-  ComponentPropsWithoutRef,
-  InputHTMLAttributes,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from "react";
+import type { ComponentPropsWithoutRef, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-interface FieldWrapperProps {
+interface FieldProps {
   id: string;
   label: string;
   hint?: string;
   error?: string;
 }
 
-const INPUT_BASE =
-  "surface-inset w-full h-10 rounded-[10px] px-3 text-[13px] text-[var(--ink-1)] placeholder:text-[var(--ink-4)] transition-[border-color,box-shadow] duration-150 focus:border-[var(--earth)] focus:shadow-[inset_0_2px_6px_rgba(0,0,0,0.5),0_0_0_3px_rgba(94,166,247,0.14)] focus:outline-none";
+// Dipakai juga oleh pilihan stasiun dan jumlah orang supaya semua isian sama tinggi
+export const FIELD_CLASS =
+  "min-h-12 w-full rounded-lg border border-input bg-background px-3 text-foreground transition-[border-color,box-shadow] duration-150 focus-visible:border-primary disabled:cursor-not-allowed disabled:border-border disabled:bg-muted disabled:text-muted-foreground";
 
-export function Label({
-  className,
-  ...props
-}: ComponentPropsWithoutRef<typeof LabelPrimitive.Root>) {
-  return (
-    <LabelPrimitive.Root
-      className={cn("block text-[12px] font-medium text-[var(--ink-2)]", className)}
-      {...props}
-    />
-  );
+export function Label({ className, ...props }: ComponentPropsWithoutRef<typeof LabelPrimitive.Root>) {
+  return <LabelPrimitive.Root className={cn("block text-[0.9375rem] font-semibold", className)} {...props} />;
 }
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(INPUT_BASE, className)} {...props} />;
+const describedBy = ({ id, hint, error }: Pick<FieldProps, "id" | "hint" | "error">) =>
+  error || hint ? `${id}-note` : undefined;
+
+function Field({ id, label, hint, error, children }: FieldProps & { children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error || hint ? (
+        <p
+          id={`${id}-note`}
+          role={error ? "alert" : undefined}
+          className={cn("text-[0.9375rem]", error ? "text-destructive" : "text-muted-foreground")}
+        >
+          {error ?? hint}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function InputField({
@@ -41,28 +46,17 @@ export function InputField({
   error,
   className,
   ...props
-}: FieldWrapperProps & InputHTMLAttributes<HTMLInputElement>) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+}: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
+    <Field id={id} label={label} hint={hint} error={error}>
+      <input
         id={id}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(error && "!border-[var(--danger-line)]", className)}
+        aria-describedby={describedBy({ id, hint, error })}
+        className={cn(FIELD_CLASS, error && "border-2 border-destructive", className)}
         {...props}
       />
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-[11px] text-[var(--danger-ink)]">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[11px] text-[var(--ink-3)]">
-          {hint}
-        </p>
-      ) : null}
-    </div>
+    </Field>
   );
 }
 
@@ -74,65 +68,18 @@ export function SelectField({
   className,
   children,
   ...props
-}: FieldWrapperProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <Field id={id} label={label} hint={hint} error={error}>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(INPUT_BASE, "cursor-pointer", error && "!border-[var(--danger-line)]", className)}
+        aria-describedby={describedBy({ id, hint, error })}
+        className={cn(FIELD_CLASS, "cursor-pointer", error && "border-2 border-destructive", className)}
         {...props}
       >
         {children}
       </select>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-[11px] text-[var(--danger-ink)]">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[11px] text-[var(--ink-3)]">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export function TextareaField({
-  id,
-  label,
-  hint,
-  error,
-  className,
-  ...props
-}: FieldWrapperProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <textarea
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={cn(
-          "surface-inset min-h-24 w-full resize-y rounded-[10px] p-3 text-[13px] text-[var(--ink-1)] placeholder:text-[var(--ink-4)] focus:border-[var(--earth)] focus:outline-none",
-          error && "!border-[var(--danger-line)]",
-          className,
-        )}
-        {...props}
-      />
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-[11px] text-[var(--danger-ink)]">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[11px] text-[var(--ink-3)]">
-          {hint}
-        </p>
-      ) : null}
-    </div>
+    </Field>
   );
 }

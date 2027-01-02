@@ -1,6 +1,14 @@
-// Halaman Masuk untuk memilih atau login dengan akun demo TRAVELWAEEE.
+// Halaman Masuk dengan akun demo.
+import type { Metadata } from "next";
+import { Suspense } from "react";
 import { DemoLoginView } from "@/components/auth/demo-login-view";
 
+export const metadata: Metadata = { title: "Masuk" };
+
 export default function LoginPage() {
-  return <DemoLoginView />;
+  return (
+    <Suspense>
+      <DemoLoginView />
+    </Suspense>
+  );
 }

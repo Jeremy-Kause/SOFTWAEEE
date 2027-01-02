@@ -28,86 +28,149 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/plans/route.ts` | `GET`, `POST` | Daftar rencana dan pembuatan rencana manual dari katalog (Docs/API.md, endpoint 8–9). |
 | `api/repairs/[optionId]/approve/route.ts` | `POST` | Setujui satu pilihan perbaikan dengan PIN (Docs/API.md, endpoint 14). |
 | `api/transports/route.ts` | `GET` | Cari keberangkatan kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
-| `layout.tsx` | `metadata`, `viewport`, `RootLayout` | Root layout Next.js 16 memuat tipografi Plus Jakarta Sans & JetBrains Mono serta AppShell. |
-| `login/page.tsx` | `LoginPage` | Halaman Masuk untuk memilih atau login dengan akun demo TRAVELWAEEE. |
-| `page.tsx` | `Home` | Halaman beranda TRAVELWAEEE. |
-| `plan/new/page.tsx` | `NewPlanPage` | Halaman Buat Rencana untuk menyusun 1 bundle perjalanan keluarga bersama agen AI. |
-| `search/page.tsx` | `SearchPage` | Halaman Cari dan Pesan katalog transportasi, hotel, dan tempat wisata tanpa AI. |
-| `trips/[planId]/confirm/page.tsx` | `ConfirmPage` | Halaman Konfirmasi & PIN untuk pembayaran bundle, perubahan perbaikan, dan refund. |
-| `trips/[planId]/page.tsx` | `TripDetailPage` | Halaman detail satu rencana perjalanan beserta status penjagaan dan simulasi gangguan. |
-| `trips/[planId]/repair/page.tsx` | `RepairPage` | Halaman Perbaikan rencana untuk meninjau dampak gangguan dan membandingkan opsi pengganti. |
-| `trips/page.tsx` | `TripsPage` | Halaman daftar Perjalanan Saya. |
+| `error.tsx` | `ErrorPage` | Halaman saat tampilan gagal, dengan tombol untuk mencoba lagi. |
+| `layout.tsx` | `metadata`, `viewport`, `RootLayout` | Root layout: font Geist, sesi akun, dan kerangka semua halaman. |
+| `login/page.tsx` | `metadata`, `LoginPage` | Halaman Masuk dengan akun demo. |
+| `not-found.tsx` | `NotFound` | Halaman untuk alamat yang tidak ada. |
+| `page.tsx` | `Home` | Landing page. |
+| `plan/new/page.tsx` | `metadata`, `NewPlanPage` | Halaman Asisten AI untuk menyusun rencana lewat percakapan atau formulir. |
+| `search/[kind]/page.tsx` | `generateStaticParams`, `generateMetadata`, `CatalogPage` | Halaman katalog: /search/trains, /search/flights, /search/buses, /search/hotels, dan /search/attractions. |
+| `search/layout.tsx` | `SearchLayout` | Draf pilihan sendiri dibagi ke semua halaman katalog, jadi tidak hilang saat berpindah dari kereta ke hotel. |
+| `search/page.tsx` | `SearchPage` | Alihkan /search ke katalog yang cocok: kereta, atau moda yang tersedia untuk kota di ?to=. |
+| `trips/[planId]/confirm/page.tsx` | `metadata`, `ConfirmPage` | Halaman Konfirmasi dengan PIN: bayar rencana, setujui perbaikan, atau kembalikan dana. |
+| `trips/[planId]/page.tsx` | `metadata`, `TripDetailPage` | Halaman detail satu perjalanan. |
+| `trips/[planId]/repair/page.tsx` | `metadata`, `RepairPage` | Halaman Perbaikan rencana yang terganggu. |
+| `trips/[planId]/tickets/page.tsx` | `metadata`, `TicketsPage` | Halaman semua tiket satu perjalanan. |
+| `trips/page.tsx` | `metadata`, `TripsPage` | Halaman daftar Perjalanan saya. |
 
 ## apps/web/components
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `auth/auth-required-card.tsx` | `AuthRequiredCard` | Kartu permintaan login yang dipakai bersama pada halaman yang memerlukan sesi akun demo. |
-| `auth/demo-login-view.tsx` | `DemoLoginView` | Halaman Masuk Akun Demo terhubung langsung ke Better Auth (/api/auth/sign-in/email) dan profil backend. |
-| `chat/agent-chat-panel.tsx` | `PromptChip`, `StarterCard`, `AgentChatPanel` | Percakapan agen AI dengan streaming langkah kerja tool nyata dari POST /api/chat dan kartu mulai cepat. |
-| `confirm/confirm-receipt-card.tsx` | `ConfirmReceiptCard` | Kartu tanda terima setelah pembayaran, perbaikan, atau refund disetujui dengan PIN. |
-| `confirm/confirm-summary-sections.tsx` | `ConfirmSummarySections` | Bagian rincian konfirmasi untuk pembayaran bundle, perbandingan perbaikan sebelum/sesudah, dan refund 100%. |
-| `confirm/confirm-view.tsx` | `ConfirmView` | Halaman Konfirmasi & PIN dengan guard status rencana, hitung mundur tahan kursi 15 menit, dan persetujuan nyata. |
-| `home/home-hero.tsx` | `HomeHero` | Beranda TRAVELWAEEE terhubung langsung ke API sesi, kota, rencana, dan simulasi gangguan backend. |
-| `layout/account-switcher-modal.tsx` | `AccountSwitcherModal` | Modal ganti akun demo, tampilkan saldo dari GET /api/me, ulang simulasi, dan keluar sesi. |
-| `layout/app-shell.tsx` | `AppShell` | Shell aplikasi bersih dengan sesi Better Auth nyata, saldo dari GET /api/me, dan label simulasi selalu terlihat. |
-| `plan/bundle-preview-card.tsx` | `BundlePreviewCard` | Manifes 1 bundle berdimensi dengan fitur tukar leg langsung lewat PUT /api/plans/:planId dan katalog nyata. |
-| `plan/plan-builder-view.tsx` | `PlanBuilderView` | Ruang kerja Buat Rencana dengan sinkronisasi chatId di URL, pengalih draf, dan form bundle cepat. |
-| `plan/quick-bundle-form.tsx` | `QuickBundleForm` | Formulir penyusun cepat 1 bundle untuk satu atau beberapa kota lewat POST /api/plans/bundle, beserta saran budget. |
-| `plan/trip-legs-editor.tsx` | `TripLegsEditor` | Penyusun rute beberapa kota: kota singgah beserta lama menginap dan moda, lalu perjalanan pulang. |
-| `repair/repair-option-card.tsx` | `RepairOptionCard` | Kartu satu pilihan perbaikan berdimensi dengan bilah perbandingan budget dan pratinjau hover peta. |
-| `repair/repair-workspace.tsx` | `RepairWorkspace` | Ruang kerja Perbaikan terhubung langsung ke POST /api/plans/:planId/repairs, /reject, dan POST /api/chat. |
-| `search/catalog-results.tsx` | `CatalogResults` | Daftar kartu hasil pencarian katalog transportasi, hotel, dan tempat wisata dengan status muat, kosong, dan galat. |
-| `search/city-select.tsx` | `CitySelect` | Pilihan kota yang dikelompokkan per pulau, dipakai formulir rencana dan pencarian manual. |
-| `search/manual-search-view.tsx` | `ManualSearchView` | Halaman Cari & Pesan terhubung langsung ke katalog backend (pergi/pulang, hotel, wisata) dengan usia anak nyata. |
-| `search/search-basket-panel.tsx` | `SearchBasketPanel` | Panel keranjang pilihan manual (desktop sticky & dok mengambang mobile) beserta cek kecocokan jadwal. |
-| `trip/disruption-simulator-panel.tsx` | `DisruptionSimulatorPanel` | Panel simulasi gangguan terhubung langsung ke POST /api/demo/disrupt. |
-| `trip/indonesia-map.tsx` | `IndonesiaMap` | Peta Indonesia untuk rute di luar Jawa dan rute beberapa kota: busur tiap ruas, fokus rute, dan pratinjau pengganti. |
-| `trip/java-corridor-map.tsx` | `JavaCorridorMap` | Peta geografis asli Pulau Jawa interaktif: hover/klik hub, animasi rute, fokus zoom, dan pratinjau opsi perbaikan. |
-| `trip/route-map.tsx` | `RouteMap` | Pilih peta yang sesuai rutenya: peta Jawa untuk satu tujuan di Jawa, peta Indonesia untuk rute lainnya. |
-| `trip/ticket-pass-modal.tsx` | `TicketPassModal` | Modal E-Ticket / Boarding Pass digital dengan kode QR deterministik, rincian penumpang, dan status penjagaan. |
-| `trip/trip-detail-view.tsx` | `TripDetailView` | Detail satu rencana perjalanan dari GET /api/plans/:planId lengkap dengan peta, urutan tiket, dan simulasi gangguan. |
-| `trip/trip-list-view.tsx` | `TripListView` | Daftar Perjalanan Saya terhubung langsung ke GET /api/plans dengan status muat, kosong, dan galat. |
-| `trip/trip-timeline-card.tsx` | `TripTimelineCard` | Garis waktu pesanan terhubung dengan klik-langsung untuk membuka E-Ticket digital dan QR booking. |
-| `ui/alert.tsx` | `AlertTone`, `Alert` | Kotak pemberitahuan semantik datar dan tenang untuk peringatan maupun ringkasan status. |
-| `ui/badge.tsx` | `badgeVariants`, `Badge` | Penanda status ringkas dan terdesaturasi dengan pasangan titik/ikon serta teks. |
-| `ui/button.tsx` | `buttonVariants`, `Button` | Tombol taktil berdimensi (cahaya atas + bayangan + umpan balik tekan scale 0.98) berbasis pola shadcn/ui. |
-| `ui/card.tsx` | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | Kartu permukaan berlapis dengan highlight tepi atas dan bayangan ambient halus. |
-| `ui/dialog.tsx` | `Dialog`, `DialogTrigger`, `DialogPortal`, `DialogClose`, `DialogOverlay`, `DialogContent`, `DialogHeader`, `DialogFooter`, `DialogTitle`, `DialogDescription` | Primitif dialog aksesibel berbasis Radix UI (shadcn/ui) dengan gaya visual Lunar-Earthrise. |
-| `ui/icons.tsx` | `OrbitShieldIcon`, `SparklesIcon`, `CompassIcon`, `SearchIcon`, `TrainIcon`, `BusIcon`, `PlaneIcon`, `HotelIcon`, `TicketIcon`, `ShieldCheckIcon`, `AlertTriangleIcon`, `CheckCircleIcon`, `XCircleIcon`, `ClockIcon`, `WalletIcon`, `UsersIcon`, `LockIcon`, `ArrowRightIcon`, `ArrowLeftIcon`, `SendIcon`, `RefreshIcon`, `MapPinIcon`, `CalendarIcon`, `LinkChainIcon`, `StarIcon`, `HomeIcon`, `LogOutIcon`, `WrenchIcon`, `HistoryIcon`, `CloseIcon`, `PlusIcon`, `TrashIcon`, `planItemIcon` | Kumpulan ikon vektor konsisten (stroke 1.75) agar antarmuka tidak memakai emoji. |
-| `ui/input.tsx` | `Label`, `Input`, `InputField`, `SelectField`, `TextareaField` | Kontrol masukan cekung (inset shadow) berbasis primitif shadcn/ui dengan label ringkas dan galat aksesibel. |
-| `ui/modal.tsx` | `Modal` | Modal overlay aksesibel di atas Dialog Radix UI (shadcn/ui) dengan API prop kompatibel. |
-| `ui/pin-input.tsx` | `PinInput` | Input PIN 6 kotak taktil yang mendukung pengetikan, tempel, dan tombol isi cepat PIN demo. |
+| `auth/auth-required-card.tsx` | `AuthRequiredCard` | Ajakan masuk, tampil sebentar sebelum halaman yang butuh akun dialihkan ke halaman Masuk. |
+| `auth/demo-login-view.tsx` | `DemoLoginView` | Halaman Masuk: pilih akun demo dengan satu klik, atau isi email dan kata sandinya. |
+| `chat/agent-chat-panel.tsx` | `ChatSuggestion`, `AgentChatPanel` | Percakapan dengan asisten: pesan, langkah kerja, saran balasan, dan kolom tulis. |
+| `chat/agent-steps.tsx` | `AgentSteps` | Langkah kerja asisten: apa yang sedang dan sudah dicek. Langkah jawaban lama terlipat. |
+| `chat/rich-text.tsx` | `RichText` | Tampilkan jawaban asisten: paragraf, daftar, dan teks tebal. |
+| `confirm/confirm-form.tsx` | `Approval`, `ConfirmForm` | Persetujuan dengan PIN: bayar rencana, terapkan perbaikan, atau kembalikan dana. |
+| `confirm/confirm-receipt-card.tsx` | `ConfirmReceiptCard` | Tanda berhasil setelah rencana dibayar, diubah, atau dananya dikembalikan. |
+| `confirm/confirm-summary-sections.tsx` | `PaySummary`, `RepairSummary`, `RefundSummary` | Isi yang disetujui: semua pesanan, perubahan sebelum dan sesudah, atau pesanan yang dananya dikembalikan. |
+| `confirm/confirm-view.tsx` | `ConfirmView` | Halaman Konfirmasi. Menentukan apa yang sedang disetujui dari status rencana dan alamat halamannya. |
+| `confirm/passenger-fields.tsx` | `passengerFieldId`, `PassengerFields` | Nama penumpang dan usia dewasa. Usia anak sudah ditentukan saat rencana disusun. |
+| `home/home-hero.tsx` | `HomeHero` | Landing page: ceritakan liburan ke asisten, pilih katalog sendiri, atau mulai dari kota tujuan. |
+| `layout/account-switcher-modal.tsx` | `AccountSwitcherModal` | Akun demo: lihat saldo, ganti akun, ulangi demo, dan keluar. |
+| `layout/app-header.tsx` | `AppHeader` | Kepala halaman: nama aplikasi, tiga menu utama, dan akun dengan saldo simulasinya. |
+| `layout/app-shell.tsx` | `AppShell` | Kerangka semua halaman: penjaga login, kepala halaman, pemberitahuan gangguan, dan modal akun. |
+| `layout/page-band.tsx` | `PageBand` | Pita biru berfoto di atas tiap halaman, menyatu dengan kepala halaman. |
+| `layout/workspace-layout.tsx` | `WorkspaceView`, `WorkspaceLayout` | Ruang kerja asisten: percakapan di kiri, peta dan hasil di kanan. Di layar sempit keduanya bergantian. |
+| `plan/bundle-failure-alert.tsx` | `BundleFailure`, `toFailure`, `BundleFailureAlert` | Kenapa rencana tidak bisa disusun, saran yang bisa dicoba, dan tombol memakai budget termurah. |
+| `plan/bundle-preview-card.tsx` | `BundlePreviewCard` | Hasil rancangan: kota tujuan, peta rute, semua pesanan, total, dan tombol setujui. |
+| `plan/empty-plan-panel.tsx` | `EmptyPlanPanel` | Panel hasil sebelum ada rencana: peta Indonesia, kota yang bisa dipilih, dan draf yang belum dibayar. |
+| `plan/item-art.tsx` | `ItemArt` | Gambar satu pesanan: kendaraan, hotel, atau tempat wisatanya. |
+| `plan/item-schedule.tsx` | `ItemSchedule` | Jadwal satu pesanan. Barisnya hanya boleh patah di koma, supaya jam mulai dan selesai tidak terpisah. |
+| `plan/item-swap-dialog.tsx` | `ItemSwapDialog` | Ganti atau hapus satu pesanan di draf, dengan pilihan dari katalog untuk kota dan tanggal yang sama. |
+| `plan/plan-builder-view.tsx` | `PlanBuilderView` | Halaman Asisten AI: percakapan atau formulir di kiri, hasil rancangan dan petanya di kanan. |
+| `plan/quick-bundle-form.tsx` | `QuickBundleForm` | Formulir rencana tanpa percakapan, untuk satu atau beberapa kota. Hasilnya sama dengan yang disusun asisten. |
+| `plan/trip-legs-editor.tsx` | `TripLegsEditor` | Susunan rute beberapa kota: kota singgah, lama menginap, dan kendaraannya, lalu perjalanan pulang. |
+| `repair/avoid-modes.tsx` | `AvoidModes` | Tombol "Jangan naik": menyusun ulang pilihan pengganti tanpa kendaraan yang dihindari. |
+| `repair/hold-timer.tsx` | `HoldTimer` | Sisa waktu kursi pengganti ditahan (15 menit), atau keterangan bahwa waktunya habis. |
+| `repair/impact-list.tsx` | `ImpactList` | Status tiap pesanan setelah ada gangguan: yang terganggu, ikut terdampak, dan tetap aman. |
+| `repair/repair-option-card.tsx` | `RepairOptionCard` | Satu pilihan pengganti: apa, kapan, dampaknya ke pesanan lain, dan selisih biayanya. |
+| `repair/repair-result-panel.tsx` | `RepairResultPanel` | Dampak gangguan, peta dengan rute pengganti, dan pilihan perbaikan yang bisa dibandingkan dalam satu layar. |
+| `repair/repair-workspace.tsx` | `RepairWorkspace` | Halaman Perbaikan: percakapan dengan asisten di kiri, dampak dan pilihan pengganti di kanan. |
+| `search/attraction-card.tsx` | `AttractionCard` | Satu tempat wisata: gambar, jam buka, jam kunjungan, dan harga untuk semua orang. |
+| `search/attraction-catalog.tsx` | `AttractionCatalog` | Katalog wisata: kota, hari kunjungan, dan jumlah tiket. Yang bentrok dengan jadwal ditandai sebelum dipilih. |
+| `search/catalog-layout.tsx` | `CatalogLayout` | Susunan halaman katalog: pita foto, kotak pencarian, hasil, lalu bilah rencana. |
+| `search/catalog-results.tsx` | `CatalogResults` | Pembungkus hasil pencarian: sedang dimuat, gagal, kosong, atau isinya. |
+| `search/catalog-tabs.tsx` | `CatalogTabs` | Menu lima jenis katalog di atas isian pencarian. |
+| `search/city-select.tsx` | `CitySelect` | Pilihan kota yang dikelompokkan per pulau, untuk hotel, wisata, dan formulir rencana. |
+| `search/filter-chips.tsx` | `FilterChips` | Saringan hasil pencarian. Pilihannya diambil dari hasilnya sendiri, jadi berbeda untuk tiap jenis katalog. |
+| `search/hotel-card.tsx` | `HotelCard` | Satu hotel beserta tipe kamarnya. Jumlah kamar sudah dihitung untuk semua tamu. |
+| `search/hotel-catalog.tsx` | `HotelCatalog` | Katalog hotel: kota, tanggal menginap, dan tamu. Tanggalnya mengikuti transportasi yang sudah dipilih. |
+| `search/kind-icon.tsx` | `KindIcon` | Ikon untuk lima jenis katalog. |
+| `search/manual-search-view.tsx` | `ManualSearchView` | Halaman katalog untuk satu jenis, atau pencarian pengganti kalau datang dari halaman Perbaikan. |
+| `search/next-step-link.tsx` | `NextStepLink` | Ajakan ke langkah berikutnya setelah satu jenis pesanan dipilih. |
+| `search/people-picker.tsx` | `PeoplePicker` | Jumlah dewasa dan anak beserta usia tiap anak, karena usia menentukan harga dan kursi. |
+| `search/place-select.tsx` | `ANY_STATION`, `PlaceSelect` | Pilihan stasiun, bandara, atau terminal. Isinya hanya tempat yang benar-benar dilayani moda itu. |
+| `search/replacement-catalog.tsx` | `ReplacementCatalog` | Cari sendiri pengganti transportasi yang terganggu. Rute dan jumlah orangnya tetap; moda dan tanggalnya bebas. |
+| `search/search-basket-panel.tsx` | `SearchBasketPanel` | Bilah rencana di bawah layar katalog: yang sudah dan belum dipilih, masalah jadwal, total, dan tombol lanjut. |
+| `search/sort-select.tsx` | `SortSelect` | Urutan hasil pencarian. |
+| `search/transport-card.tsx` | `TransportCard` | Satu jadwal kereta, pesawat, atau bus: siapa, kapan, dari mana, detail khas modanya, dan harganya. |
+| `search/transport-catalog.tsx` | `TransportCatalog` | Katalog kereta, pesawat, atau bus: pilih jadwal pergi, lalu pulang, lalu lanjut ke hotel. |
+| `search/transport-leg-results.tsx` | `TransportLegResults` | Jadwal untuk satu arah perjalanan beserta saringan dan urutannya. Setelah dipilih, daftarnya terlipat. |
+| `search/transport-search-form.tsx` | `StationChoice`, `TransportSearchForm` | Isian pencarian kereta, pesawat, atau bus. Sebutan dan pilihan tempatnya mengikuti moda. |
+| `search/visit-day-picker.tsx` | `VisitDayPicker` | Pilih hari berwisata dari hari perjalanan, lengkap dengan yang sudah terjadwal di hari itu. |
+| `trip/disruption-simulator-panel.tsx` | `DisruptionSimulatorPanel` | Simulasi gangguan pada satu transportasi: dibatalkan atau terlambat. Setelahnya asisten langsung mencari pengganti. |
+| `trip/indonesia-map.tsx` | `IndonesiaMap` | Lapisan dasar peta Indonesia: garis pulau yang disederhanakan. |
+| `trip/java-corridor-map.tsx` | `JavaCorridorMap` | Lapisan dasar peta Pulau Jawa dari Esri. Tepi gambarnya dipudarkan supaya menyatu dengan laut di sekelilingnya. |
+| `trip/plan-status-page.tsx` | `PlanStatusPage`, `PlanLoading` | Halaman saat satu rencana sedang dimuat, tidak bisa dibuka, atau tidak butuh tindakan. |
+| `trip/route-map.tsx` | `RouteMap` | Peta rute perjalanan: garis tiap ruas, lama perjalanannya, dan nama kota. Di Jawa memakai peta Esri yang lebih rinci. |
+| `trip/ticket-card.tsx` | `TicketCard` | Satu tiket: jadwal, tempat, penumpang, kode booking, dan kode QR contoh. |
+| `trip/ticket-pass-modal.tsx` | `TicketPassModal` | Tiket satu pesanan dalam dialog, dibuka dari urutan perjalanan. |
+| `trip/tickets-view.tsx` | `TicketsView` | Semua tiket satu perjalanan, siap dicetak atau ditunjukkan. |
+| `trip/trip-detail-view.tsx` | `TripDetailView` | Detail satu perjalanan: urutan per hari, peta, total, penumpang, riwayat, dan simulasi gangguan. |
+| `trip/trip-list-view.tsx` | `TripListView` | Perjalanan saya: rencana yang belum dan sudah disetujui, beserta tindakan yang cocok dengan statusnya. |
+| `trip/trip-timeline-card.tsx` | `TripTimelineCard` | Urutan pesanan per hari beserta statusnya. Klik satu pesanan untuk melihat tiketnya. |
+| `ui/alert.tsx` | `AlertTone`, `Alert` | Kotak pemberitahuan untuk informasi, peringatan, dan kegagalan. |
+| `ui/badge.tsx` | `Badge` | Penanda status ringkas berupa teks berwarna. |
+| `ui/button.tsx` | `buttonVariants`, `Button` | Tombol berbasis pola shadcn/ui. Pakai asChild dengan <Link> untuk tautan yang tampil seperti tombol. |
+| `ui/card.tsx` | `Card` | Kotak isi: abu-abu di halaman putih, putih di halaman abu-abu, atau merah muda untuk gangguan. |
+| `ui/dialog.tsx` | `Dialog`, `DialogContent`, `DialogTitle`, `DialogDescription` | Dialog aksesibel berbasis Radix UI (shadcn/ui). Di ponsel muncul dari bawah layar. |
+| `ui/icons.tsx` | `TrainIcon`, `BusIcon`, `PlaneIcon`, `HotelIcon`, `TicketIcon`, `ClockIcon`, `ArrowRightIcon`, `ArrowLeftIcon`, `CloseIcon`, `PlusIcon`, `TrashIcon`, `MinusIcon`, `CheckIcon`, `ChevronDownIcon`, `SwapIcon`, `ArrowUpIcon` | Kumpulan ikon vektor konsisten (stroke 1.75) agar antarmuka tidak memakai emoji. |
+| `ui/input.tsx` | `FIELD_CLASS`, `Label`, `InputField`, `SelectField` | Isian dan pilihan berlabel, dengan petunjuk dan pesan galat di bawahnya. |
+| `ui/modal.tsx` | `Modal` | Dialog dengan judul, dipakai akun, tiket, dan ganti pesanan. |
+| `ui/pin-input.tsx` | `PinInput` | Enam kotak PIN di atas satu isian asli, jadi tetap bisa ditempel dan dibaca pembaca layar. |
+| `ui/popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverClose`, `PopoverContent` | Panel kecil yang terbuka dari tombolnya, berbasis Radix UI (shadcn/ui). |
 | `ui/progress-ring.tsx` | `ProgressRing` | Cincin progres melingkar bergaya Promptly dengan angka tabular untuk status kesiapan dan budget. |
-| `ui/skeleton.tsx` | `Skeleton` | Kerangka muat sementara dengan permukaan kawah halus tanpa lompatan tata letak. |
-| `ui/tabs.tsx` | `TabOption`, `Tabs` | Tab tersegmentasi berdimensi berbasis Radix UI Tabs (shadcn/ui) dengan navigasi keyboard WAI-ARIA. |
+| `ui/select.tsx` | `Select`, `SelectGroup`, `SelectValue`, `SelectTrigger`, `SelectContent`, `SelectLabel`, `SelectItem` | Daftar pilihan dengan isi bebas per baris, berbasis Radix UI (shadcn/ui). Mendukung panah dan ketik-untuk-mencari. |
+| `ui/skeleton.tsx` | `Skeleton` | Kotak abu-abu berdenyut selama isi halaman dimuat. |
+| `ui/tabs.tsx` | `Tabs` | Pilihan berdampingan, misalnya sekali jalan atau pulang pergi, berbasis Radix UI dengan navigasi panah. |
 
 ## apps/web/hooks
 
 | File | Isi | Kegunaan |
 |---|---|---|
 | `use-agent-chat.ts` | `UseAgentChatOptions`, `UseAgentChatResult`, `useAgentChat` | Hook percakapan streaming agen berbasis useChat (@ai-sdk/react) untuk POST /api/chat dan GET /api/chats/:chatId. |
-| `use-catalog-search.ts` | `CatalogSearchParams`, `ResourceSlice`, `UseCatalogSearchResult`, `useCatalogSearch` | Hook pencarian katalog transportasi (pergi/pulang), hotel, dan tempat wisata langsung ke API backend nyata. |
-| `use-plan.ts` | `UsePlanResult`, `usePlan` | Hook pengambilan detail satu rencana perjalanan dari GET /api/plans/:planId. |
+| `use-catalog-search.ts` | `CatalogState`, `useTransports`, `useRooms`, `useAttractions` | Hook pencarian katalog: transportasi, hotel, dan tempat wisata, beserta status muat dan galatnya. |
+| `use-element-size.ts` | `useElementSize` | Ukuran satu elemen di layar, diperbarui saat jendelanya berubah. null sebelum terpasang. |
+| `use-now.ts` | `useNow` | Waktu sekarang yang diperbarui tiap detik, untuk hitung mundur tahan kursi. |
+| `use-plan.ts` | `UsePlanResult`, `usePlan` | Hook isi satu rencana dari GET /api/plans/:planId. Rencana lama tetap tampil selama versi barunya dimuat. |
 | `use-session.ts` | `useSession` | Hook akses sesi autentikasi, profil saldo, daftar kota, dan ringkasan rencana dari API nyata. |
+| `use-trip-draft.ts` | `useTripDraft` | Hook akses draf pilihan sendiri di halaman katalog. |
 
 ## apps/web/lib
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `api-client.ts` | `BundleRequest`, `ChatHistory`, `City`, `CreatePlanRequest`, `DisruptRequest`, `PlanRef`, `PlanSummary`, `UpdatePlanRequest`, `PayPlanRequest`, `RepairPlanRequest`, `PinRequest`, `ClientErrorCode`, `errorCodeMessage`, `ApiClientError`, `isApiClientError`, `isEndpointUnavailable`, `isUnauthorizedError`, `parseErrorResponse`, `getHealth`, `getMe`, `getCities`, `getTransports`, `getHotels`, `getAttractions`, `createBundlePlan`, `createManualPlan`, `getPlans`, `getPlan`, `updatePlan`, `payPlan`, `createPlanRepairs`, `approveRepairOption`, `rejectPlanRepairs`, `refundPlanItem`, `getChatHistory`, `triggerDemoDisrupt`, `resetDemo` | Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts. |
+| `api-client.ts` | `BundleRequest`, `ChatHistory`, `City`, `CreatePlanRequest`, `DisruptRequest`, `PlanRef`, `PlanSummary`, `UpdatePlanRequest`, `PayPlanRequest`, `RepairPlanRequest`, `PinRequest`, `ClientErrorCode`, `errorCodeMessage`, `ApiClientError`, `isApiClientError`, `isUnauthorizedError`, `parseErrorResponse`, `getHealth`, `getMe`, `getCities`, `getTransports`, `getHotels`, `getAttractions`, `createBundlePlan`, `createManualPlan`, `getPlans`, `getPlan`, `updatePlan`, `payPlan`, `createPlanRepairs`, `approveRepairOption`, `rejectPlanRepairs`, `refundPlanItem`, `getChatHistory`, `triggerDemoDisrupt`, `resetDemo` | Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts. |
 | `api-route.ts` | `ok`, `withErrors`, `readQuery`, `readBody` | Bentuk jawaban, pembaca query dan isi request, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
-| `artwork.ts` | `ARTWORK`, `HubMeta`, `JAVA_HUBS`, `getHubMeta` | Aset peta Pulau Jawa gelap asli (Esri Dark Gray) dan koordinat proyeksi Web Mercator 6 kota. |
+| `artwork.ts` | `Photo`, `PHOTOS`, `VEHICLE_ART`, `ATTRACTION_PHOTOS`, `attractionArt`, `hotelArt`, `JAVA_MAP`, `JAVA_HUBS` | Foto, ilustrasi jenis tempat, dan letak kota di peta Jawa. |
 | `auth-client.ts` | `authClient`, `AuthSessionUser`, `formatAuthErrorMessage`, `readAuthSession`, `signInWithEmail`, `signOutSession` | Klien Better Auth sisi browser untuk login akun demo, baca sesi, dan logout lewat /api/auth. |
 | `auth.ts` | `auth` | Konfigurasi Better Auth sisi server untuk login akun demo tanpa pendaftaran luar. |
-| `chat-stream.ts` | `CLIENT_PIN_REJECTED_MESSAGE`, `containsClientPin`, `AgentStep`, `BudgetErrorInfo`, `ChatTurn`, `toolStepLabel`, `extractBudgetError`, `createAgentChatFetch`, `extractLastUserText`, `uiMessagesToChatTurns` | Utilitas transport useChat, penjaga PIN sisi browser, dan konversi UIMessage AI SDK 7 untuk POST /api/chat. |
+| `catalog-kinds.ts` | `CATALOG_KINDS`, `CatalogKind`, `KIND_LABEL`, `KIND_MODE`, `MODE_KIND`, `isCatalogKind`, `defaultOrigin`, `kindForCity` | Lima jenis katalog beserta alamat halamannya (/search/<jenis>), sebutannya, dan moda transportasinya. |
+| `chat-stream.ts` | `CLIENT_PIN_REJECTED_MESSAGE`, `containsClientPin`, `maskPin`, `AgentStep`, `BudgetErrorInfo`, `ChatTurn`, `toolStepLabel`, `extractBudgetError`, `createAgentChatFetch`, `extractLastUserText`, `uiMessagesToChatTurns` | Utilitas transport useChat, penjaga PIN sisi browser, dan konversi UIMessage AI SDK 7 untuk POST /api/chat. |
 | `demo-accounts.ts` | `DemoAccountMeta`, `DEMO_PASSWORD`, `DEMO_PIN`, `DEMO_ACCOUNTS`, `findDemoAccountByEmail`, `findDemoAccountByName` | Daftar kredensial publik akun demo hasil seed untuk tombol masuk cepat dan petunjuk PIN juri (SPEC.md bagian 5). |
-| `format.ts` | `BadgeTone`, `formatRupiah`, `formatPriceDiff`, `formatDateId`, `formatDateRange`, `formatTime`, `formatShortDateTime`, `formatDuration`, `countBillablePeople`, `formatCountdown`, `planStatusMeta`, `itemStatusMeta`, `repairLabelMeta`, `travelModeLabel`, `actorLabel` | Fungsi format rupiah, tanggal, jam lokal, durasi, dan label kontrak untuk seluruh halaman web. |
-| `indonesia-map.ts` | `MapPoint`, `MapBox`, `MAP_WIDTH`, `MAP_HEIGHT`, `project`, `ISLAND_PATHS`, `focusBox` | Garis pulau Indonesia yang disederhanakan (digambar sendiri dari perkiraan koordinat) dan proyeksinya ke kanvas peta. |
-| `plan-route.ts` | `planCities`, `routeCodes`, `cityCode`, `cityId`, `groupByIsland` | Rute kota satu rencana untuk peta, judul, dan tiket, serta pengelompokan kota per pulau. |
-| `search-helpers.ts` | `PlanItemInput`, `SearchBasketEntry`, `parseChildAges`, `nextDateIso`, `clampEndDate`, `defaultVisitDate`, `resolveTransportLegQuery`, `detectManualScheduleIssue` | Fungsi bantu murni untuk pencarian manual: parsing usia anak, arah pergi/pulang, dan cek jadwal cepat. |
-| `session-context.tsx` | `ResourceStatus`, `SessionContextValue`, `SessionContext`, `SessionProvider` | Penyedia sesi autentikasi Better Auth serta profil, daftar kota, dan ringkasan rencana dari API backend nyata. |
+| `draft-storage.ts` | `readDraft`, `saveDraft`, `clearDraft` | Simpan draf pilihan sendiri di browser, supaya tidak hilang saat halaman dimuat ulang atau pengguna kembali. |
+| `filters.ts` | `Filter`, `FilterGroup`, `filterGroups`, `applyFilters` | Filter hasil pencarian yang pilihannya diambil dari hasilnya sendiri, dipakai transportasi dan hotel. |
+| `format.ts` | `BadgeTone`, `formatRupiah`, `formatPriceDiff`, `formatDay`, `formatDateRange`, `formatZone`, `formatClock`, `formatTime`, `dayOffset`, `formatTimeRange`, `itemSchedule`, `formatShortDateTime`, `formatDuration`, `countBillablePeople`, `formatPeople`, `formatCountdown`, `itemStatusMeta`, `itemName`, `itemTypeLabel`, `repairLabel`, `travelModeLabel`, `actorLabel` | Fungsi format rupiah, tanggal, jam lokal, durasi, dan label kontrak untuk seluruh halaman web. |
+| `hotel-groups.ts` | `HotelGroup`, `groupRooms`, `HOTEL_FILTERS`, `HotelSort`, `sortHotels` | Kelompokkan tipe kamar per hotel, supaya satu hotel tidak tampil berulang di hasil pencarian. |
+| `indonesia-map.ts` | `MapPoint`, `MapBox`, `MAP_WIDTH`, `MAP_HEIGHT`, `project`, `ISLAND_PATHS`, `frameMap`, `arcBetween` | Garis pulau Indonesia yang disederhanakan (digambar sendiri dari perkiraan koordinat), proyeksi, dan bingkai peta rute. |
+| `passengers.ts` | `PassengerDraft`, `defaultPassengers`, `passengerErrors` | Isian penumpang di halaman Konfirmasi. Usia anak mengikuti rencana, karena menentukan harga yang disetujui. |
+| `plan-items.ts` | `isCurrent`, `replaceItem`, `planDestinations` | Ubah pesanan pada rencana menjadi isi PUT /api/plans/:planId, dan sebut kota tujuannya. |
+| `plan-route.ts` | `planCities`, `MapLeg`, `mapLegs`, `cityId`, `groupByIsland` | Rute kota satu rencana untuk peta dan judul, serta pengelompokan kota per pulau. |
+| `refit-draft.ts` | `Catalog`, `pickName`, `refitDraft` | Cari lagi pilihan yang sama di katalog setelah tanggal, jumlah orang, atau transportasi pada draf berubah. |
+| `rich-text.ts` | `RichSpan`, `RichBlock`, `parseRichText` | Uraikan Markdown sederhana dari jawaban agen (tebal, daftar, judul) menjadi blok yang aman ditampilkan React. |
+| `safe-path.ts` | `safePath` | Alamat tujuan setelah masuk. Hanya halaman di aplikasi ini, supaya tautan dari luar tidak bisa mengalihkan pengguna. |
+| `search-helpers.ts` | `addDays`, `daysBetween`, `defaultVisitDate` | Hitungan tanggal untuk pencarian: tambah hari, selisih hari, dan hari kunjungan bawaan. |
+| `session-context.tsx` | `ResourceStatus`, `SessionContextValue`, `SessionContext`, `SessionProvider` | Sesi login beserta profil, daftar kota, dan ringkasan rencana yang dipakai semua halaman. |
 | `session.ts` | `withSession` | Pembungkus route yang butuh login: userId hanya berasal dari sesi, dan error ikut ditangani. |
+| `stations.ts` | `TravelMode`, `Station`, `CATALOG_DATES`, `ISLANDS`, `STATIONS`, `cityName`, `isCity`, `citiesWith`, `reachableFrom`, `modesBetween`, `stationCode` | Stasiun, bandara, dan terminal tiap kota beserta kota yang tersambung langsung per moda, untuk pilihan asal dan tujuan. |
+| `transport-details.ts` | `transportDetails`, `TRANSPORT_FILTERS`, `TransportSort`, `sortTransports` | Detail, filter, dan urutan hasil pencarian yang khas untuk kereta, pesawat, dan bus. |
+| `trip-draft-context.tsx` | `DraftNotice`, `TripDraftValue`, `TripDraftContext`, `TripDraftProvider` | Draf pilihan sendiri yang dipakai bersama kelima halaman katalog: rute, tanggal, orang, dan pesanan yang dipilih. |
+| `trip-draft.ts` | `TripPick`, `PickOf`, `TripDraft`, `payingPeople`, `findPick`, `stayDates`, `withoutPick`, `withPick`, `moveStart`, `stalePicks`, `visitTimes`, `visitDays`, `visitClash`, `draftIssues`, `draftTotal`, `toPlanRequest` | Hitungan murni draf pilihan sendiri: tanggal menginap, jam kunjungan, bentrok jadwal, dan isi POST /api/plans. |
+| `trip-form.ts` | `MAX_LEGS`, `TripForm`, `SAMPLE_FORM`, `formCities`, `legModes`, `formProblem`, `updateLeg`, `removeStop`, `addStop`, `toBundleRequest` | Isi formulir rencana untuk satu atau beberapa kota, pemeriksaannya, dan permintaan ke POST /api/plans/bundle. |
+| `trip-request.ts` | `saveTripRequest`, `takeTripRequest` | Titipkan kalimat dari landing page ke halaman Asisten AI, juga kalau pengguna harus masuk dulu. |
+| `url-params.ts` | `setUrlParams` | Ubah parameter alamat tanpa memuat ulang, supaya percakapan dan draf yang terbuka tetap ada setelah halaman dimuat ulang. |
 | `utils.ts` | `cn` | Utilitas penggabungan kelas Tailwind standar shadcn/ui (clsx + tailwind-merge). |
 
 ## packages/agent/src

@@ -5,6 +5,7 @@ import {
   containsClientPin,
   createAgentChatFetch,
   extractLastUserText,
+  maskPin,
   toolStepLabel,
   uiMessagesToChatTurns,
 } from "@/lib/chat-stream";
@@ -16,6 +17,35 @@ describe("chat-stream", () => {
     expect(containsClientPin("PIN saya 123 456 tolong bayar")).toBe(true);
     expect(containsClientPin("Budget Rp6.000.000 untuk tanggal 2027-02-05")).toBe(false);
     expect(containsClientPin("Halo, saya mau ke Jogja")).toBe(false);
+  });
+
+  it("menyamarkan PIN di layar tanpa mengubah angka lain", () => {
+    expect(maskPin("PIN saya 123 456 tolong bayar")).toBe("PIN saya •••••• tolong bayar");
+    expect(maskPin("Budget Rp6.000.000, PIN 123456")).toBe("Budget Rp6.000.000, PIN ••••••");
+  });
+
+  it("menyebut moda yang sedang dicari pada langkah kerja", () => {
+    expect(toolStepLabel("search_transports", { mode: "TRAIN" })).toBe("Mencari kereta");
+    expect(toolStepLabel("search_transports", { mode: "PLANE" })).toBe("Mencari pesawat");
+    expect(toolStepLabel("search_transports", { from: "jakarta" })).toBe("Mencari kereta, pesawat, dan bus");
+    expect(toolStepLabel("search_hotels")).toBe("Mencari hotel");
+  });
+
+  it("memisahkan teks sebelum dan sesudah langkah kerja menjadi paragraf sendiri", () => {
+    const [turn] = uiMessagesToChatTurns([
+      {
+        id: "m1",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "Saya cek dulu." },
+          { type: "tool-search_transports", toolCallId: "t1", state: "output-available", input: { mode: "BUS" }, output: [] },
+          { type: "text", text: "Ada 2 bus." },
+        ],
+      },
+    ]);
+
+    expect(turn.content).toBe("Saya cek dulu.\n\nAda 2 bus.");
+    expect(turn.steps?.[0].label).toBe("Mencari bus");
   });
 
   it("mengonversi riwayat UIMessage menjadi ChatTurn beserta langkah tool dan planId", () => {

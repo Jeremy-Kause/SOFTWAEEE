@@ -1,4 +1,4 @@
-// Garis pulau Indonesia yang disederhanakan (digambar sendiri dari perkiraan koordinat) dan proyeksinya ke kanvas peta.
+// Garis pulau Indonesia yang disederhanakan (digambar sendiri dari perkiraan koordinat), proyeksi, dan bingkai peta rute.
 type LonLat = [longitude: number, latitude: number];
 export type MapPoint = { x: number; y: number };
 export type MapBox = { x: number; y: number; width: number; height: number };
@@ -9,7 +9,6 @@ export const MAP_HEIGHT = 385;
 const WEST = 94;
 const NORTH = 7;
 const UNITS_PER_DEGREE = MAP_WIDTH / 48;
-const MIN_FOCUS_WIDTH = 250; // sekitar 12 derajat, supaya rute pendek tidak terlalu diperbesar
 
 export const project = (longitude: number, latitude: number): MapPoint => ({
   x: (longitude - WEST) * UNITS_PER_DEGREE,
@@ -82,28 +81,51 @@ const ISLANDS: LonLat[][] = [
   [[131.2, -7.5], [131.6, -7.3], [131.3, -7.95]],
 ];
 
-export const ISLAND_PATHS = ISLANDS.map(
-  (outline) =>
-    `M${outline
-      .map(([longitude, latitude]) => project(longitude, latitude))
-      .map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`)
-      .join("L")}Z`,
-);
+const middle = (a: MapPoint, b: MapPoint): MapPoint => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const write = ({ x, y }: MapPoint) => `${x.toFixed(1)} ${y.toFixed(1)}`;
 
-const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
+// Sudutnya dibulatkan lewat titik tengah tiap sisi, karena garis lurusnya terlihat patah saat diperbesar
+export const ISLAND_PATHS = ISLANDS.map((outline) => {
+  const points = outline.map(([longitude, latitude]) => project(longitude, latitude));
+  const curves = points.map((point, i) => `Q${write(point)} ${write(middle(point, points[(i + 1) % points.length]))}`);
+  return `M${write(middle(points[points.length - 1], points[0]))}${curves.join("")}Z`;
+});
 
-// Bagian kanvas yang memuat semua titik rute beserta ruang di sekelilingnya
-export function focusBox(points: MapPoint[]): MapBox {
+const LABEL_SPACE = { x: 60, y: 48 }; // ruang untuk nama kota di tiap sisi, dalam piksel
+
+// Bagian peta yang memuat semua titik, dengan bentuk yang sama dengan wadahnya.
+// minWidth menahan rute pendek supaya tidak terlalu diperbesar; left dan right batas gambar, kalau ada.
+export function frameMap(
+  points: MapPoint[],
+  size: { width: number; height: number },
+  { minWidth = 160, left = -Infinity, right = Infinity } = {},
+): MapBox {
   const xs = points.map(({ x }) => x);
   const ys = points.map(({ y }) => y);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const ratio = MAP_WIDTH / MAP_HEIGHT;
-  const width = Math.min(MAP_WIDTH, Math.max((maxX - minX) * 1.35, (maxY - minY) * 1.8 * ratio, MIN_FOCUS_WIDTH));
-  const height = width / ratio;
+  const scale = Math.min(
+    Math.max(size.width - 2 * LABEL_SPACE.x, 40) / Math.max(maxX - minX, 1),
+    Math.max(size.height - 2 * LABEL_SPACE.y, 40) / Math.max(maxY - minY, 1),
+    size.width / minWidth,
+  );
+  const [width, height] = [size.width / scale, size.height / scale];
+  const centered = (minX + maxX - width) / 2;
   return {
-    x: clamp((minX + maxX) / 2 - width / 2, MAP_WIDTH - width),
-    y: clamp((minY + maxY) / 2 - height / 2, MAP_HEIGHT - height),
+    x: width < right - left ? Math.min(Math.max(centered, left), right - width) : centered,
+    y: (minY + maxY - height) / 2,
     width,
     height,
+  };
+}
+
+// Garis melengkung ke kiri arah jalan, jadi pergi dan pulang berada di sisi yang berlawanan
+export function arcBetween(from: MapPoint, to: MapPoint, bend: number): { path: string; middle: MapPoint } {
+  const control = {
+    x: (from.x + to.x) / 2 + (to.y - from.y) * bend,
+    y: (from.y + to.y) / 2 - (to.x - from.x) * bend,
+  };
+  return {
+    path: `M${from.x} ${from.y}Q${control.x} ${control.y} ${to.x} ${to.y}`,
+    middle: { x: (from.x + 2 * control.x + to.x) / 4, y: (from.y + 2 * control.y + to.y) / 4 },
   };
 }
