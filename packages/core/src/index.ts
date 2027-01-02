@@ -46,5 +46,7 @@ export * from "./payments/check-passengers";
 export * from "./payments/booking-code";
 export * from "./payments/pay-plan";
 export * from "./payments/approve-repair";
+export * from "./payments/reject-repairs";
+export * from "./payments/refund-plan";
 export * from "./demo/disrupt-plan";
 export * from "./demo/reset-demo";

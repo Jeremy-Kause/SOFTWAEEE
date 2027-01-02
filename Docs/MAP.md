@@ -20,6 +20,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/hotels/route.ts` | `GET` | Cari kamar hotel yang tersedia di seluruh malam menginap (Docs/API.md, endpoint 5). |
 | `api/me/route.ts` | `GET` | Ambil nama dan saldo akun demo yang sedang login (Docs/API.md, endpoint 2). |
 | `api/plans/[planId]/pay/route.ts` | `POST` | Setujui dan bayar satu rencana draf dengan PIN (Docs/API.md, endpoint 12). |
+| `api/plans/[planId]/refund/route.ts` | `POST` | Batalkan pesanan yang terganggu dan kembalikan dananya 100% dengan PIN (Docs/API.md, endpoint 16). |
+| `api/plans/[planId]/repairs/reject/route.ts` | `POST` | Tolak semua pilihan perbaikan yang sedang ditawarkan (Docs/API.md, endpoint 15). |
 | `api/plans/[planId]/repairs/route.ts` | `POST` | Susun pilihan perbaikan untuk rencana yang terganggu (Docs/API.md, endpoint 13). |
 | `api/plans/[planId]/route.ts` | `GET`, `PUT` | Baca atau ubah isi satu rencana draf milik pengguna (Docs/API.md, endpoint 10–11). |
 | `api/plans/bundle/route.ts` | `POST` | Susun 1 bundle dari kebutuhan keluarga dan simpan sebagai draf (Docs/API.md, endpoint 7). |
@@ -190,6 +192,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `payments/check-passengers.ts` | `checkPassengers` | Pastikan data penumpang sesuai jumlah orang dan usia anak yang dipakai menghitung harga. |
 | `payments/pay-plan.ts` | `PayRequest`, `payPlan` | Setujui dan bayar satu rencana dari saldo simulasi (Docs/API.md, endpoint 12; ARCHITECTURE.md bagian 7). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
+| `payments/refund-plan.ts` | `refundPlan` | Batalkan pesanan yang terganggu saja dan kembalikan dananya 100% dengan PIN (Docs/API.md, endpoint 16; Docs/ERD.md, aturan 9). |
+| `payments/reject-repairs.ts` | `rejectRepairs` | Tolak semua pilihan perbaikan yang ditawarkan tanpa mengubah pesanan rencana (Docs/API.md, endpoint 15). |
 | `payments/stock.ts` | `Tx`, `currentPrice`, `takeStock`, `returnStock` | Harga katalog terbaru dan pengurangan stok satu pesanan, di dalam transaksi pembayaran (Docs/ERD.md, aturan 7 dan 11). |
 | `payments/verify-pin.ts` | `verifyPin` | Cek PIN; 3 kali salah terkunci 15 menit (SPEC.md bagian 4). Dipakai sebelum setiap persetujuan. |
 | `plans/create-plan.ts` | `PlanRequest`, `createPlan` | Simpan pilihan pengguna sendiri sebagai rencana DRAFT (Docs/API.md, endpoint 8). |
