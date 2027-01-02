@@ -1,32 +1,20 @@
 // Halaman Konfirmasi. Menentukan apa yang sedang disetujui dari status rencana dan alamat halamannya.
 "use client";
 
-import type { Plan } from "@buywaee/contracts";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { ConfirmForm, type Approval } from "@/components/confirm/confirm-form";
+import { ConfirmForm } from "@/components/confirm/confirm-form";
 import { ConfirmReceiptCard } from "@/components/confirm/confirm-receipt-card";
 import { PageBand } from "@/components/layout/page-band";
 import { PlanLoading, PlanStatusPage } from "@/components/trip/plan-status-page";
 import { usePlan } from "@/hooks/use-plan";
+import { findApproval, type Approval } from "@/lib/approval";
 import { PHOTOS } from "@/lib/artwork";
 import { formatDateRange, formatPeople } from "@/lib/format";
 import { planDestinations } from "@/lib/plan-items";
 
 const TITLE = { PAY: "Konfirmasi", REPAIR: "Setujui perubahan", REFUND: "Kembalikan dana" };
 const DONE = { PAY: "Pembayaran berhasil", REPAIR: "Rencana diperbarui", REFUND: "Dana dikembalikan" };
-
-// null kalau tidak ada yang perlu disetujui
-function findApproval(plan: Plan, mode: string | null, optionId: string | null): Approval | null {
-  if (plan.status === "DRAFT") return { kind: "PAY" };
-  if (plan.status !== "DISRUPTED") return null;
-  if (mode === "refund") {
-    const canceled = plan.items.find(({ id }) => id === plan.disruption?.itemId);
-    return canceled ? { kind: "REFUND", canceled } : null;
-  }
-  const option = plan.repairOptions.find(({ id }) => id === optionId);
-  return option ? { kind: "REPAIR", option } : null;
-}
 
 export function ConfirmView({ planId }: { planId: string }) {
   const searchParams = useSearchParams();

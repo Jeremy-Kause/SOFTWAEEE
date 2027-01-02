@@ -52,7 +52,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `chat/agent-chat-panel.tsx` | `ChatSuggestion`, `AgentChatPanel` | Percakapan dengan asisten: pesan, langkah kerja, saran balasan, dan kolom tulis. |
 | `chat/agent-steps.tsx` | `AgentSteps` | Langkah kerja asisten: apa yang sedang dan sudah dicek. Langkah jawaban lama terlipat. |
 | `chat/rich-text.tsx` | `RichText` | Tampilkan jawaban asisten: paragraf, daftar, dan teks tebal. |
-| `confirm/confirm-form.tsx` | `Approval`, `ConfirmForm` | Persetujuan dengan PIN: bayar rencana, terapkan perbaikan, atau kembalikan dana. |
+| `confirm/confirm-form.tsx` | `ConfirmForm` | Persetujuan dengan PIN: bayar rencana, terapkan perbaikan, atau kembalikan dana. |
 | `confirm/confirm-receipt-card.tsx` | `ConfirmReceiptCard` | Tanda berhasil setelah rencana dibayar, diubah, atau dananya dikembalikan. |
 | `confirm/confirm-summary-sections.tsx` | `PaySummary`, `RepairSummary`, `RefundSummary` | Isi yang disetujui: semua pesanan, perubahan sebelum dan sesudah, atau pesanan yang dananya dikembalikan. |
 | `confirm/confirm-view.tsx` | `ConfirmView` | Halaman Konfirmasi. Menentukan apa yang sedang disetujui dari status rencana dan alamat halamannya. |
@@ -144,6 +144,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 |---|---|---|
 | `api-client.ts` | `BundleRequest`, `ChatHistory`, `City`, `CreatePlanRequest`, `DisruptRequest`, `PlanRef`, `PlanSummary`, `UpdatePlanRequest`, `PayPlanRequest`, `RepairPlanRequest`, `PinRequest`, `ClientErrorCode`, `errorCodeMessage`, `ApiClientError`, `isApiClientError`, `isUnauthorizedError`, `parseErrorResponse`, `getHealth`, `getMe`, `getCities`, `getTransports`, `getHotels`, `getAttractions`, `createBundlePlan`, `createManualPlan`, `getPlans`, `getPlan`, `updatePlan`, `payPlan`, `createPlanRepairs`, `approveRepairOption`, `rejectPlanRepairs`, `refundPlanItem`, `getChatHistory`, `triggerDemoDisrupt`, `resetDemo` | Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts. |
 | `api-route.ts` | `ok`, `withErrors`, `readQuery`, `readBody` | Bentuk jawaban, pembaca query dan isi request, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
+| `approval.ts` | `Approval`, `findApproval`, `amountOf`, `shortageOf` | Apa yang sedang disetujui di halaman Konfirmasi, jumlah uangnya, dan kekurangan saldonya. |
 | `artwork.ts` | `Photo`, `PHOTOS`, `VEHICLE_ART`, `ATTRACTION_PHOTOS`, `attractionArt`, `hotelArt`, `JAVA_MAP`, `JAVA_HUBS` | Foto, ilustrasi jenis tempat, dan letak kota di peta Jawa. |
 | `auth-client.ts` | `authClient`, `AuthSessionUser`, `formatAuthErrorMessage`, `readAuthSession`, `signInWithEmail`, `signOutSession` | Klien Better Auth sisi browser untuk login akun demo, baca sesi, dan logout lewat /api/auth. |
 | `auth.ts` | `auth` | Konfigurasi Better Auth sisi server untuk login akun demo tanpa pendaftaran luar. |

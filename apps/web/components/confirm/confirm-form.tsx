@@ -1,7 +1,7 @@
 // Persetujuan dengan PIN: bayar rencana, terapkan perbaikan, atau kembalikan dana.
 "use client";
 
-import type { Plan, PlanItem, RepairOption } from "@buywaee/contracts";
+import type { Plan } from "@buywaee/contracts";
 import Link from "next/link";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { passengerFieldId, PassengerFields } from "@/components/confirm/passenger-fields";
@@ -13,21 +13,12 @@ import { PinInput } from "@/components/ui/pin-input";
 import { useNow } from "@/hooks/use-now";
 import { useSession } from "@/hooks/use-session";
 import { approveRepairOption, isApiClientError, payPlan, refundPlanItem } from "@/lib/api-client";
+import { amountOf, shortageOf, type Approval } from "@/lib/approval";
 import { DEMO_PIN, findDemoAccountByEmail } from "@/lib/demo-accounts";
 import { formatRupiah, formatTime } from "@/lib/format";
 import { defaultPassengers, passengerErrors } from "@/lib/passengers";
 
-export type Approval =
-  | { kind: "PAY" }
-  | { kind: "REPAIR"; option: RepairOption }
-  | { kind: "REFUND"; canceled: PlanItem };
-
-// Yang dipotong dari saldo; minus berarti uangnya kembali
-function amountOf(plan: Plan, approval: Approval): number {
-  if (approval.kind === "PAY") return plan.total;
-  return approval.kind === "REPAIR" ? approval.option.priceDiff : -approval.canceled.price;
-}
-
+const LOCK_MS = 15 * 60_000;
 const SUBMIT = { PAY: "Bayar", REPAIR: "Setujui perubahan", REFUND: "Kembalikan dana" };
 
 interface ConfirmFormProps {
@@ -46,7 +37,7 @@ export function ConfirmForm({ plan, approval, onUpdated, onReload, onDone }: Con
   const [isChecked, setIsChecked] = useState(false); // kesalahan baru ditampilkan setelah dicoba dikirim
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
-  const [isLocked, setIsLocked] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const problemRef = useRef<HTMLDivElement>(null);
@@ -55,24 +46,23 @@ export function ConfirmForm({ plan, approval, onUpdated, onReload, onDone }: Con
   const option = approval.kind === "REPAIR" ? approval.option : null;
   const isExpired = option !== null && Date.parse(option.expiresAt) <= now;
   const amount = amountOf(plan, approval);
-  const balance = profile?.balance ?? 0;
-  const shortage = amount - balance;
+  const balance = profile?.balance;
+  const shortage = shortageOf(amount, balance);
+  const isLocked = lockedUntil > now;
   const errors = isChecked && approval.kind === "PAY" ? passengerErrors(passengers) : [];
 
   const explain = (error: unknown) => {
     setPin("");
     if (!isApiClientError(error)) return setProblem("Belum berhasil. Coba lagi.");
-    const { attemptsLeft, lockedUntil } = error.details ?? {};
+    const { attemptsLeft, lockedUntil: until } = error.details ?? {};
     if (error.code === "PIN_WRONG") {
       // Isiannya baru aktif lagi setelah kiriman selesai
       requestAnimationFrame(() => document.getElementById("pin")?.focus());
       return setPinError(typeof attemptsLeft === "number" ? `PIN salah. Sisa ${attemptsLeft} percobaan.` : error.message);
     }
     if (error.code === "PIN_LOCKED") {
-      setIsLocked(true);
-      return setPinError(
-        typeof lockedUntil === "string" ? `PIN terkunci sampai ${formatTime(lockedUntil)}.` : "PIN terkunci 15 menit.",
-      );
+      setLockedUntil(typeof until === "string" ? Date.parse(until) : Date.now() + LOCK_MS);
+      return setPinError(typeof until === "string" ? `PIN terkunci sampai ${formatTime(until)}.` : "PIN terkunci 15 menit.");
     }
     setProblem(error.message);
     // Dimuat ulang juga saat server gagal menjawab, supaya terlihat kalau ternyata sudah berhasil
@@ -146,9 +136,9 @@ export function ConfirmForm({ plan, approval, onUpdated, onReload, onDone }: Con
         <dl className="space-y-1 border-t pt-4">
           <div className="flex justify-between gap-4">
             <dt>Saldo simulasi</dt>
-            <dd className="figures">{formatRupiah(balance)}</dd>
+            <dd className="figures">{balance === undefined ? "Memuat…" : formatRupiah(balance)}</dd>
           </div>
-          {shortage <= 0 ? (
+          {balance !== undefined && shortage === 0 ? (
             <div className="flex justify-between gap-4 font-semibold">
               <dt>Setelah ini</dt>
               <dd className="figures">{formatRupiah(balance - amount)}</dd>
@@ -168,7 +158,10 @@ export function ConfirmForm({ plan, approval, onUpdated, onReload, onDone }: Con
             <Link href={`/trips/${plan.id}/repair`}>Cari pilihan baru</Link>
           </Button>
         ) : shortage > 0 ? (
-          <Alert tone="danger">Saldo kurang {formatRupiah(shortage)}. Ganti pesanan dengan yang lebih murah.</Alert>
+          <Alert tone="danger">
+            Saldo kurang {formatRupiah(shortage)}.{" "}
+            {option ? "Pilih pengganti yang lebih murah." : "Ganti pesanan dengan yang lebih murah."}
+          </Alert>
         ) : (
           <>
             <PinInput
