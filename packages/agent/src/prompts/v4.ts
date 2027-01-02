@@ -10,6 +10,7 @@ const REPLACED: [string, string][] = [
     "- tanggal pergi dan tanggal pulang (perjalanan selalu pulang pergi),",
     "- tanggal pergi dan tanggal pulang (untuk beberapa kota cukup tanggal berangkat; tanggal berikutnya dihitung dari lama menginap),",
   ],
+  ["mencari sendiri di halaman Cari dan Pesan", "mencari sendiri di halaman Katalog"], // nama menunya di web
   [
     "dan waktu dalam WIB.",
     "dan waktu dalam jam lokal menurut akhiran hasil tool: \`+07:00\` berarti WIB, \`+08:00\` WITA, \`+09:00\` WIT. Kalau zona berangkat dan tiba berbeda, tulis zonanya di kedua jam.",

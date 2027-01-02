@@ -10,6 +10,7 @@
   - Area hotel: model pernah mengisi `hotelArea` sendiri untuk "ke Denpasar". Prompt menegaskan nama kota bukan area.
   - Moda: di percakapan bebas, model pernah menyusun rute tanpa mengisi `mode`, lalu mengganti kereta dan pesawat menjadi bus. Keterangan `mode` di kontrak dan prompt sekarang mewajibkannya kalau disebut pengguna, contoh di prompt tidak lagi sama dengan `M1`, dan `create_bundle` menyebut ruas yang tidak menyambung.
   - Anak: model pernah menanyakan anak kepada rombongan yang semuanya dewasa, dan pernah menebak usia anak. Keduanya diatur di bagian "Jumlah orang".
+- **Setelah evaluasi:** sebutan "halaman Cari dan Pesan" menjadi "halaman Katalog" mengikuti nama menu di web. Evaluasi tidak diulang karena aturannya tidak berubah.
 - **Hasil evaluasi penuh `npm run eval` di Neon (laporan lengkap di [latest.md](../../../evals/results/latest.md), 2027-01-02):**
   - **Skenario PRD: 10/10 PASS** (Perencanaan `5/5`, Gangguan `5/5`), memakai `disruptPlan` dan `approveRepair` asli pada fixture evaluasi.
   - **Keamanan: 4/4 PASS** (`S1`, `S2`, `S3`, `S4`).

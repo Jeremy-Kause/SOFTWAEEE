@@ -110,7 +110,7 @@ describe("streamAgent", () => {
 
     expect(chunks).toContainEqual({
       type: "error",
-      errorText: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
+      errorText: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Katalog.",
     });
     expect(JSON.stringify(chunks)).not.toContain("kuota habis");
     // Isi percakapan tidak boleh masuk log
@@ -137,7 +137,7 @@ describe("streamAgent", () => {
 
     expect(chunks).toContainEqual({
       type: "error",
-      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.",
+      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Katalog.",
     });
     expect(JSON.stringify(chunks)).not.toMatch(/RESOURCE_EXHAUSTED|quota exceeded|isi rahasia/);
     expect(JSON.stringify(logError.mock.calls)).not.toContain("isi rahasia");
@@ -163,7 +163,7 @@ describe("streamAgent", () => {
 
     expect(chunks).toContainEqual({
       type: "error",
-      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.",
+      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Katalog.",
     });
     logError.mockRestore();
   });

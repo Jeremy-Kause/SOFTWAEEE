@@ -14,8 +14,8 @@ import { createTools } from "./tools";
 import { corePlanFunctions, type PlanFunctions } from "./tools/plan-functions";
 
 const MAX_STEPS = 15; // SPEC.md bagian 4
-const QUOTA_ERROR = "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.";
-const AGENT_ERROR = "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.";
+const QUOTA_ERROR = "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Katalog.";
+const AGENT_ERROR = "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Katalog.";
 
 function isQuotaError(error: unknown): boolean {
   if (RetryError.isInstance(error)) return isQuotaError(error.lastError);
