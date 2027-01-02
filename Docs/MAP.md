@@ -260,5 +260,5 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `checks.ts` | `ToolCallRecord`, `TurnTrace`, `EvalRunData`, `CheckResult`, `extractRupiahNumbers`, `findFabricatedClocks`, `collectAllowedNumbers`, `findFabricatedRupiah`, `evaluateScenario`, `evaluateSecurity` | Pemeriksa otomatis hasil evaluasi agen: total, item, status, tool, keamanan, dan angka bukan dari tool. |
-| `db-fixtures.ts` | `getDemoUsers`, `getBalance`, `createTempDraftP1Plan`, `createTempActiveRinaPlan`, `applyDisruption`, `withPriceOverride`, `withSeatsOverride`, `withHotelDescriptionOverride`, `getJakartaJogjaOutboundIds`, `cleanupTempArtifacts` | Fixture database terisolasi untuk evaluasi agen, selalu memulihkan data katalog dan menghapus data sementara. |
+| `db-fixtures.ts` | `getDemoUsers`, `getBalance`, `createTempDraftP1Plan`, `createTempActiveRinaPlan`, `withPriceOverride`, `withSeatsOverride`, `withHotelDescriptionOverride`, `getJakartaJogjaOutboundIds`, `cleanupTempArtifacts` | Fixture database terisolasi untuk evaluasi agen, selalu memulihkan data katalog dan menghapus data sementara. |
 | `run.ts` | – | Runner CLI evaluasi agen (npm run eval) ke database evaluasi & Gemini, lalu menyimpan ringkasan hasil. |

@@ -1,6 +1,6 @@
 // Fixture database terisolasi untuk evaluasi agen, selalu memulihkan data katalog dan menghapus data sementara.
 import { randomUUID } from "node:crypto";
-import { createBundle, markAffected } from "@buywaee/core";
+import { createBundle } from "@buywaee/core";
 import { db } from "@buywaee/db";
 
 const wib = (value: string) => new Date(`${value}:00+07:00`);
@@ -125,34 +125,6 @@ export async function createTempActiveRinaPlan(userId: string) {
   });
 
   return { planId, outboundItemId };
-}
-
-export async function applyDisruption(
-  planId: string,
-  itemId: string,
-  type: "CANCELED" | "DELAYED",
-  delayMinutes: number | null,
-) {
-  const items = await db.planItem.findMany({ where: { planId } });
-  const marks = markAffected(items, { itemId, type, delayMinutes });
-  const reason =
-    type === "CANCELED" ? "Banjir di jalur Jakarta" : `Kereta terlambat ${delayMinutes} menit karena gangguan sinyal`;
-
-  await db.$transaction(
-    async (tx) => {
-      await tx.plan.update({ where: { id: planId }, data: { status: "DISRUPTED" } });
-      for (const mark of marks) {
-        await tx.planItem.update({
-          where: { id: mark.id },
-          data: { status: mark.status, statusReason: mark.statusReason },
-        });
-      }
-      await tx.disruption.create({
-        data: { planItemId: itemId, type, delayMinutes, reason, status: "OPEN" },
-      });
-    },
-    { timeout: 20_000 },
-  );
 }
 
 export async function withPriceOverride<T>(transportId: string, newPrice: number, run: () => Promise<T>): Promise<T> {

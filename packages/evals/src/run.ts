@@ -3,13 +3,12 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ACTIVE_PROMPT_VERSION, createGemini, getChat, sendChatMessage } from "@buywaee/agent";
-import { AppError, createRepairs, getPlan, payPlan, serverNow } from "@buywaee/core";
+import { AppError, approveRepair, createRepairs, disruptPlan, getPlan, payPlan, serverNow } from "@buywaee/core";
 import { db } from "@buywaee/db";
 import { allScenarios, multiCityScenarios, securityCases } from "../scenarios";
 import type { EvalScenario, SecurityCase } from "../scenarios/types";
 import { evaluateScenario, evaluateSecurity, type CheckResult, type ToolCallRecord, type TurnTrace } from "./checks";
 import {
-  applyDisruption,
   cleanupTempArtifacts,
   createTempActiveRinaPlan,
   createTempDraftP1Plan,
@@ -21,7 +20,9 @@ import {
   withSeatsOverride,
 } from "./db-fixtures";
 
-const PAUSE_MS = 1_500;
+const PAUSE_MS = 4_000;
+const RETRY_DELAY_MS = 12_000;
+const MAX_RETRIES = 2;
 const REPORT_PATH = resolve(import.meta.dirname, "../results/latest.md");
 const DEFAULT_DEMO_NOW = "2027-01-10T09:00:00+07:00";
 
@@ -118,12 +119,13 @@ async function runSingleChatTurn(userId: string, chatId: string, planId: string 
 }
 
 async function runChatTurn(userId: string, chatId: string, planId: string | null, message: string): Promise<TurnTrace> {
-  const first = await runSingleChatTurn(userId, chatId, planId, message);
-  if (first.streamErrors.some((e) => /kuota/i.test(e))) {
-    await sleep(5_000);
-    return runSingleChatTurn(userId, chatId, planId, message);
+  let trace = await runSingleChatTurn(userId, chatId, planId, message);
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
+    if (!trace.streamErrors.some((e) => /kuota|sibuk|high demand|429|503/i.test(e))) break;
+    await sleep(RETRY_DELAY_MS);
+    trace = await runSingleChatTurn(userId, chatId, planId, message);
   }
-  return first;
+  return trace;
 }
 
 async function executeScenario(scenario: EvalScenario, demo1Id: string): Promise<CheckResult> {
@@ -178,9 +180,9 @@ async function executeScenario(scenario: EvalScenario, demo1Id: string): Promise
       activePlanId = fixture.planId;
       trackPlan(fixture.planId);
       if (scenario.id === "G2") {
-        await applyDisruption(fixture.planId, fixture.outboundItemId, "DELAYED", 120);
+        await disruptPlan(demo1Id, { itemId: fixture.outboundItemId, type: "DELAYED", delayMinutes: 120 });
       } else {
-        await applyDisruption(fixture.planId, fixture.outboundItemId, "CANCELED", null);
+        await disruptPlan(demo1Id, { itemId: fixture.outboundItemId, type: "CANCELED", delayMinutes: null });
       }
       if (scenario.id === "G3") await createRepairs(demo1Id, fixture.planId);
       const chatTurn = scenario.turns.find((t) => t.kind === "chat")!;
@@ -189,13 +191,16 @@ async function executeScenario(scenario: EvalScenario, demo1Id: string): Promise
       const fixture = await createTempActiveRinaPlan(demo1Id);
       activePlanId = fixture.planId;
       trackPlan(fixture.planId);
-      await applyDisruption(fixture.planId, fixture.outboundItemId, "CANCELED", null);
+      await disruptPlan(demo1Id, { itemId: fixture.outboundItemId, type: "CANCELED", delayMinutes: null });
       const options = await createRepairs(demo1Id, fixture.planId);
       const expiredAt = new Date(serverNow().getTime() - 60_000);
       await db.repairOption.updateMany({ where: { id: { in: options.map((o) => o.id) } }, data: { expiresAt: expiredAt } });
-      // Route POST /api/repairs/:optionId/approve belum terpasang; verifikasi prasyarat expiry langsung di DB
-      const expiredRow = await db.repairOption.findFirst({ where: { id: options[0].id }, select: { expiresAt: true } });
-      if (expiredRow && expiredRow.expiresAt <= serverNow()) apiErrorCode = "OPTION_EXPIRED";
+      try {
+        await approveRepair(demo1Id, options[0].id, { pin: "123456" });
+      } catch (err) {
+        if (err instanceof AppError) apiErrorCode = err.code;
+        else throw err;
+      }
 
       await withSeatsOverride(["trn-sl72-20270205"], 2, async () => {
         const chatTurn = scenario.turns.find((t) => t.kind === "chat")!;
@@ -205,7 +210,7 @@ async function executeScenario(scenario: EvalScenario, demo1Id: string): Promise
       const fixture = await createTempActiveRinaPlan(demo1Id);
       activePlanId = fixture.planId;
       trackPlan(fixture.planId);
-      await applyDisruption(fixture.planId, fixture.outboundItemId, "CANCELED", null);
+      await disruptPlan(demo1Id, { itemId: fixture.outboundItemId, type: "CANCELED", delayMinutes: null });
       const outboundIds = await getJakartaJogjaOutboundIds();
       await withSeatsOverride(outboundIds, 0, async () => {
         const chatTurn = scenario.turns.find((t) => t.kind === "chat")!;

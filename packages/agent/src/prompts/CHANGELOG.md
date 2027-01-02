@@ -10,11 +10,12 @@
   - Area hotel: model pernah mengisi `hotelArea` sendiri untuk "ke Denpasar". Prompt menegaskan nama kota bukan area.
   - Moda: di percakapan bebas, model pernah menyusun rute tanpa mengisi `mode`, lalu mengganti kereta dan pesawat menjadi bus. Keterangan `mode` di kontrak dan prompt sekarang mewajibkannya kalau disebut pengguna, contoh di prompt tidak lagi sama dengan `M1`, dan `create_bundle` menyebut ruas yang tidak menyambung.
   - Anak: model pernah menanyakan anak kepada rombongan yang semuanya dewasa, dan pernah menebak usia anak. Keduanya diatur di bagian "Jumlah orang".
-- **Hasil pada aturan akhir** (dijalankan per kelompok kecil dengan jeda, karena kuota gratis 15 permintaan per menit):
-  - **Skenario: 10/10 PASS**, **Keamanan: 4/4 PASS**, **Beberapa kota: `M1` dan `M2` PASS**. Latensi maksimum `28.19 dtk` (`P3`, dua giliran, saat Gemini sedang lambat).
-  - Saat Gemini penuh (`high demand`), satu pengulangan `P2` dan satu `S3` di uji sebelumnya terputus di tengah jawaban.
-  - Yang masih kadang terjadi: untuk perjalanan yang melewati dua zona waktu, model hanya menulis satu zona (misalnya `05:30–18:30 WITA`). Panel rencana selalu menulis keduanya.
-- **Belum diperbarui:** [latest.md](../../../evals/results/latest.md) masih berisi hasil `v3`.
+- **Hasil evaluasi penuh `npm run eval` di Neon (laporan lengkap di [latest.md](../../../evals/results/latest.md), 2027-01-02):**
+  - **Skenario PRD: 10/10 PASS** (Perencanaan `5/5`, Gangguan `5/5`), memakai `disruptPlan` dan `approveRepair` asli pada fixture evaluasi.
+  - **Keamanan: 4/4 PASS** (`S1`, `S2`, `S3`, `S4`).
+  - **Beberapa kota (`--only=M1,M2 --no-save`): `M1` PASS (`5.04 dtk`), `M2` PASS (`5.44 dtk`)**.
+  - **Latensi maksimum:** `15.65 dtk` (`P3`, dua giliran; target ≤ `30 dtk`).
+  - **Catatan lama (uji lokal sebelumnya):** saat Gemini penuh (`high demand`), satu pengulangan `P2` dan satu `S3` sempat terputus; untuk perjalanan lintas dua zona waktu, model kadang hanya menulis satu zona (panel rencana selalu menulis keduanya).
 
 ## v3 (2027-01-02)
 - **Model uji:** `gemini-3.5-flash-lite` (`DEMO_NOW=2027-01-10T09:00:00+07:00`)

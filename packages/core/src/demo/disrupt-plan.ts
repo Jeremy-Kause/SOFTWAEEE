@@ -56,7 +56,7 @@ export async function disruptPlan(userId: string, request: DisruptRequest): Prom
       data: { events: { create: { actor: "SYSTEM", message: reason } } },
       include: planInclude,
     });
-  });
+  }, { timeout: 20_000 });
 
   return toPlan(updated);
 }
