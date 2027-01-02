@@ -1,6 +1,6 @@
 # PRD TRAVELWAEEE: Penjaga Perjalanan
 
-22 Desember 2026 · Septyo
+22 Desember 2026 · Septyo *(revisi usulan 30 Desember 2026 — Opsi C: cakupan multi-kota, pencarian transportasi terpisah per moda, wisata opsional, dan 1–6 penumpang; menunggu kesepakatan tim sebelum ubah kontrak/skema/kode)*
 
 TRAVELWAEEE menyusun seluruh rencana liburan keluarga dalam sekali jalan, lalu menjaganya sampai pulang. Agen AI memberi **1 bundle** berisi transportasi, hotel, dan tiket wisata. Kalau satu pesanan terganggu, agen mencari pesanan lain yang ikut terdampak dan menyiapkan perbaikannya untuk disetujui keluarga.
 
@@ -24,7 +24,7 @@ Asisten AI travel yang sudah ada, misalnya milik [Agoda](https://www.agoda.com/p
 3. Menemukan semua pesanan yang terdampak satu gangguan dan menyiapkan perbaikannya.
 4. Memastikan keputusan tetap di tangan keluarga.
 
-**Pengguna utama:** orang tua yang mengatur liburan dalam negeri untuk 2–6 orang, termasuk anak.
+**Pengguna utama:** pelancong solo maupun orang tua yang mengatur liburan dalam negeri untuk **1–6 orang** (termasuk anak), baik 1 kota pulang-pergi maupun **beberapa kota berurutan (multi-kota)** di Pulau Jawa. Tiket wisata bersifat **opsional** sesuai kebutuhan.
 
 **Contoh:** Rina membawa suami dan 2 anaknya dari Jakarta ke Yogyakarta naik kereta, 5–7 Februari 2027, dengan budget Rp6.000.000. Pada pagi keberangkatan, keretanya dibatalkan karena banjir.
 
@@ -115,7 +115,7 @@ Delapan fitur ini semuanya wajib.
 
 | Fitur utama | Yang bisa dilakukan | Selesai jika |
 |---|---|---|
-| **Rencana sekali jalan** | Menulis kebutuhan sekali, lalu menerima 1 bundle lengkap yang masih bisa diubah | Berisi transportasi, hotel, dan tiket wisata; jadwalnya cocok; totalnya masuk budget |
+| **Rencana sekali jalan** | Menulis kebutuhan sekali (1 kota pulang-pergi atau multi-kota, tiap segmen boleh berbeda moda, wisata opsional), lalu menerima 1 bundle lengkap yang masih bisa diubah | Berisi transportasi semua segmen, hotel tiap kota singgah, dan tiket wisata bila diminta; jadwalnya berurutan cocok; totalnya masuk budget |
 | **Perjalanan Saya** | Melihat bundle yang sudah dibayar sebagai satu rencana berurutan | Rencana tersimpan; hubungan antar pesanan dan status aman atau terdampak terlihat |
 | **Penjaga rencana** | Mengetahui pesanan yang ikut terdampak saat satu pesanan terganggu | Kereta batal atau terlambat bisa disimulasikan; semua pesanan terdampak ditandai beserta alasannya |
 | **Perbaikan rencana** | Menerima 1 rekomendasi jadwal ulang atau pengganti, dan sampai 2 alternatif | Jadwal cocok; kursi cukup untuk semua anggota; selisih biaya benar |
@@ -124,8 +124,8 @@ Delapan fitur ini semuanya wajib.
 | Fitur dasar | Yang bisa dilakukan | Selesai jika |
 |---|---|---|
 | **Akun demo** | Masuk dan melihat saldo simulasi | Juri bisa masuk tanpa mendaftar |
-| **Cari dan pesan** | Memesan transportasi, hotel, dan tiket wisata tanpa AI | Pesanan yang dibayar langsung muncul di Perjalanan Saya |
-| **Langkah kerja agen** | Melihat apa yang sedang dicek dan dicari agen | Setiap langkah tampil dengan bahasa yang mudah dipahami |
+| **Cari dan pesan** | Memesan sendiri tanpa AI melalui halaman/grup terpisah per layanan: Kereta, Pesawat, Bus, Hotel, dan Wisata | Setiap moda menampilkan detail khususnya; pesanan yang dibayar langsung muncul di Perjalanan Saya |
+| **Langkah kerja agen** | Melihat apa yang sedang dicek dan dicari agen secara berurutan (cari kereta/pesawat/bus, hotel, wisata bila perlu, lalu susun bundle) | Setiap langkah tampil berurutan dengan bahasa yang mudah dipahami |
 
 ## 6. Aturan penting
 
@@ -156,7 +156,10 @@ Satu alur harus berjalan penuh sebelum **6 Januari 2027 pukul 23.59 WIB**: pengg
 
 - Delapan fitur di bagian 5.
 - Dua jenis gangguan: kereta dibatalkan dan kereta terlambat.
-- Kereta, bus, dan pesawat untuk beberapa rute di Pulau Jawa, untuk bundle maupun pengganti.
+- Kereta, bus, dan pesawat untuk jaringan rute antar kota di Pulau Jawa (termasuk antar kota non-Jakarta seperti Yogyakarta ↔ Surabaya), untuk bundle maupun pengganti.
+- **Perjalanan ke beberapa kota sekaligus (multi-kota) di Pulau Jawa**, termasuk perjalanan solo maupun keluarga (1–6 orang) dengan kombinasi moda berbeda per segmen.
+- **Pencarian transportasi terpisah per moda** (kereta, pesawat, bus) dengan detail khusus tiap moda (stasiun/bandara/terminal, bagasi pesawat, tata kursi, titik naik bus), baik untuk halaman manual maupun langkah agen.
+- **Tiket wisata opsional** (hanya dimasukkan jika diminta atau sesuai preferensi pengguna).
 - Penyesuaian hotel dan tiket wisata yang ikut terdampak.
 - Satu akun demo dengan rencana lunas, dan tombol untuk mengulang simulasi dari awal.
 
@@ -172,7 +175,6 @@ Satu alur harus berjalan penuh sebelum **6 Januari 2027 pukul 23.59 WIB**: pengg
 - Kabar gangguan langsung dari operator. Semua gangguan berasal dari tombol simulasi.
 - Bayar DP atau cicilan.
 - Kapal laut, sewa mobil, dan perjalanan luar negeri.
-- Perjalanan ke beberapa kota sekaligus.
 - Aplikasi ponsel. Versi lomba dibuat untuk web di laptop.
 
 ## 9. Data dan tampilan
@@ -193,7 +195,7 @@ Tampilannya sederhana dan punya gaya sendiri, bukan tiruan aplikasi travel lain.
 | Perjalanan Saya | Urutan perjalanan, status tiap pesanan, tombol simulasi gangguan |
 | Perbaikan | Dampak gangguan, langkah kerja agen, percakapan, pilihan pengganti |
 | Konfirmasi | Isi bundle, atau rencana sebelum dan sesudah beserta selisih biaya, lalu PIN |
-| Cari dan pesan | Pencarian sederhana untuk transportasi, hotel, dan tiket wisata |
+| Cari dan pesan | Halaman/grup pencarian terpisah per layanan: Kereta (`/search/trains`), Pesawat (`/search/flights`), Bus (`/search/buses`), Hotel (`/search/hotels`), dan Wisata (`/search/attractions`) |
 
 ## 10. Ukuran keberhasilan
 

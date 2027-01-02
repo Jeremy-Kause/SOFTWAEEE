@@ -4,7 +4,7 @@ Kesepakatan antara frontend, backend, dan AI: 20 endpoint beserta request dan re
 
 Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Zod di `packages/contracts`. Kalau kontrak berubah, ubah berkas ini dan skemanya, lalu jalankan `npm run openapi`. Test gagal kalau ketiganya tidak cocok.
 
-**Status:** disetujui tim, 24 Desember 2026. Perubahan dibicarakan dulu lalu dicatat di berkas ini.
+**Status:** v1 (20 endpoint di bawah) disetujui tim, 24 Desember 2026 dan aktif di kode saat ini. Usulan revisi v2 (Opsi C: multi-kota & pemecahan pencarian transportasi per moda) ditulis terpisah di bagian akhir dokumen sebagai bahan diskusi tim.
 
 | Peran | Nama | Setuju |
 | --- | --- | --- |
@@ -565,3 +565,103 @@ Tanpa body. Tersedia 3–5 akun demo supaya juri tidak saling menimpa. Menghapus
 3. **Ada gangguan:** 19 → 17 → agen memanggil 13 → 10 → 14.
 4. **Cari pengganti sendiri:** 4 → 13 dengan `transportId` → 14.
 5. **Tidak ada yang cocok:** 15, lalu 16 bila ingin uangnya kembali.
+
+## Usulan revisi v2 (Multi-kota & pemecahan transportasi — bahan diskusi tim)
+
+> Bagian ini **belum aktif** di `packages/contracts` maupun `Docs/openapi.yml`. Setelah tim sepakat, pindahkan perubahan ke kontrak v1–20 di atas, perbarui skema Zod, lalu jalankan `npm run openapi`.
+
+| Peran | Nama | Setuju v2 |
+| --- | --- | --- |
+| Frontend | Arya | [ ] |
+| Backend 1 | Delvin | [ ] |
+| Backend 2 | Felix | [ ] |
+| AI | Jeremy | [ ] |
+
+### Pemetaan endpoint & tool agen v2
+
+| Kode | Endpoint v2 | Perubahan dari v1 | Tool agen |
+| --- | --- | --- | --- |
+| V2-1 | `GET /api/trains` | Memecah `GET /api/transports?mode=TRAIN`. Tambah query opsional `timeWindow` (`MORNING` 05.00–11.59, `AFTERNOON` 12.00–17.59, `EVENING` 18.00–23.59) dan `class`. Respons memakai `stationFrom`, `stationTo`, `class`, `seatLayout`, `facilities` | `search_trains` |
+| V2-2 | `GET /api/flights` | Memecah `GET /api/transports?mode=PLANE`. Tambah query opsional `timeWindow` dan `class`. Respons memakai `airportFrom`, `airportTo`, `cabinBaggageKg`, `checkedBaggageKg`, `facilities` | `search_flights` |
+| V2-3 | `GET /api/buses` | Memecah `GET /api/transports?mode=BUS`. Tambah query opsional `timeWindow` dan `class`. Respons memakai `terminalFrom`, `terminalTo`, `boardingPoint`, `seatLayout`, `facilities` | `search_buses` |
+| V2-4 | `POST /api/plans/bundle` | Mendukung `legs` (daftar segmen multi-kota berurutan) dan `includeAttraction` (`boolean`, opsional). Untuk 1 kota pulang-pergi lama tetap didukung atau dikonversi menjadi 2 segmen | `create_bundle` |
+| V2-5 | `POST /api/plans` & `PUT /api/plans/:planId` | Menerima `stops` beserta beberapa segmen `TRANSPORT` dan beberapa `HOTEL` lintas kota; validasi jadwal berurutan antar segmen (`legSequence`) | `update_plan` (hanya `PUT`) |
+| V2-6 | Bentuk `Plan` v2 | Menambah `stops` (`sequence`, `city`, `arrivalDate`, `departureDate`, `nights`) dan `legSequence` pada setiap elemen `items` | `get_plan` |
+
+*(Endpoint akun, hotel, wisata, pembayaran, gangguan, perbaikan, refund, chat, dan demo tetap sama seperti v1; perbaikan `create_repairs` dan `markAffected` mengikuti rantai `dependsOnItemId` multi-segmen di ERD.md.)*
+
+### Contoh `POST /api/plans/bundle` v2 (kasus solo multi-kota tanpa wisata)
+
+```json
+{
+  "adults": 1,
+  "childAges": [],
+  "budget": 10000000,
+  "includeAttraction": false,
+  "legs": [
+    {
+      "from": "yogyakarta",
+      "to": "jakarta",
+      "date": "2027-01-02",
+      "mode": "TRAIN",
+      "timeWindow": "MORNING",
+      "nights": 2,
+      "hotelArea": null
+    },
+    {
+      "from": "jakarta",
+      "to": "surabaya",
+      "date": "2027-01-04",
+      "mode": "PLANE",
+      "timeWindow": null,
+      "nights": 2,
+      "hotelArea": null
+    },
+    {
+      "from": "surabaya",
+      "to": "yogyakarta",
+      "date": "2027-01-06",
+      "mode": "TRAIN",
+      "timeWindow": "MORNING",
+      "nights": 0,
+      "hotelArea": null
+    }
+  ]
+}
+```
+
+*(Catatan: `GET /api/transports` v1 dapat dipertahankan sementara sebagai endpoint gabungan atau digantikan penuh setelah seluruh pemanggil FE/agen bermigrasi ke V2-1 s.d. V2-3.)*
+
+### Contoh respons `GET /api/flights` v2
+
+```json
+[
+  {
+    "id": "trn-as90-20270104",
+    "operator": "Angkasa Satu",
+    "code": "AS 90",
+    "class": "Ekonomi",
+    "airportFrom": "Bandara Soekarno-Hatta",
+    "airportTo": "Bandara Juanda",
+    "departAt": "2027-01-04T12:30:00+07:00",
+    "arriveAt": "2027-01-04T14:00:00+07:00",
+    "cabinBaggageKg": 7,
+    "checkedBaggageKg": 20,
+    "facilities": ["Bagasi kabin 7 kg", "Bagasi tercatat 20 kg"],
+    "price": 900000,
+    "totalPrice": 900000,
+    "seatsLeft": 40
+  }
+]
+```
+
+### Perluasan `Plan` v2 (`stops` & `legSequence`)
+
+```json
+{
+  "stops": [
+    { "sequence": 1, "city": "Jakarta", "arrivalDate": "2027-01-02", "departureDate": "2027-01-04", "nights": 2 },
+    { "sequence": 2, "city": "Surabaya", "arrivalDate": "2027-01-04", "departureDate": "2027-01-06", "nights": 2 }
+  ]
+}
+```

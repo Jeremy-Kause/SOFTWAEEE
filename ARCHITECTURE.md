@@ -34,8 +34,10 @@ Nomor endpoint mengikuti API.md.
 | Perbaikan rencana | 13 | `repair_options`, `repair_changes` | `repairs` | Backend 2, LLM, Frontend |
 | Persetujuan dan pembaruan | 12, 14, 15, 16 | `payments`, `plan_events` | `payments` | Backend 1, Frontend |
 | Akun demo | 2, 20 | `user`, `profiles` | `demo` | Backend 1 |
-| Cari dan pesan | 3–6, 8 | katalog | `catalog` | Backend 2, Frontend |
+| Cari dan pesan | 3–6, 8 *(usulan v2: `/trains`, `/flights`, `/buses`)* | katalog | `catalog` | Backend 2, Frontend |
 | Langkah kerja agen | 17, 18 | `chats` | (`packages/agent`) | LLM, Frontend |
+
+> **Catatan revisi v2 (30 Desember 2026 — Opsi C):** cakupan multi-kota, wisata opsional, dan pemecahan pencarian transportasi per moda sedang diusulkan untuk didiskusikan tim; rincian perbedaannya dengan kode v1 tercatat di [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
 
 ## 3. Folder
 
@@ -49,7 +51,7 @@ apps/web/
   app/trips/ dan app/trips/[planId]/  Perjalanan Saya
   app/trips/[planId]/repair/          Perbaikan
   app/trips/[planId]/confirm/         Konfirmasi (isi atau sebelum/sesudah, lalu PIN)
-  app/search/                         Cari dan pesan
+  app/search/                         Cari dan pesan (usulan v2: {trains,flights,buses,hotels,attractions}/)
   components/{plan,trip,repair,chat,search,ui}/
   hooks/use-<nama>.ts
   lib/                                auth, pemanggil /api, format tampilan
@@ -89,7 +91,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 |---|---|---|
 | 2 | `getProfile` (sudah ada) | `payments` |
 | 3 | `listCities` (sudah ada) | `catalog` |
-| 4 | `searchTransports` (sudah ada) | `catalog` |
+| 4 | `searchTransports` (sudah ada; *usulan v2 dipecah ke `searchTrains`, `searchFlights`, `searchBuses`*) | `catalog` |
 | 5 | `searchHotels` (sudah ada) | `catalog` |
 | 6 | `searchAttractions` (sudah ada) | `catalog` |
 | 7 | `createBundle` (sudah ada) | `bundles` |
@@ -159,7 +161,8 @@ Langkah 2 sampai 4 dikerjakan `sendChatMessage` (memakai `streamAgent({ model, u
 - Nama penumpang dan riwayat rencana tidak dikirim ke model.
 - `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah disambungkan lewat `corePlanFunctions` di `tools/plan-functions.ts`: `updatePlan` memakai `actor` `"AGENT"`, dan `createRepairs` diikuti `getPlan` karena fungsi `core`-nya hanya mengembalikan pilihannya.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
-- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v1`) dan dirakit lewat `buildSystemPrompt`.
+- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v2`, mencakup perencanaan bundle serta gangguan/perbaikan) dan dirakit lewat `buildSystemPrompt`.
+- *Usulan v2 (Opsi C):* 8 tool di atas diperluas menjadi **10 tool** dengan memecah `search_transports` menjadi `search_trains`, `search_flights`, dan `search_buses`, serta mengarahkan agen memanggil tool pencarian secara berurutan per moda/kota sebelum `create_bundle`.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
 ## 7. Pembayaran dan perbaikan
@@ -175,7 +178,7 @@ Wajib dipenuhi oleh `payments`:
 
 ## 8. Data
 
-- Tabel mengikuti ERD.md: 17 tabel aplikasi ditambah 4 tabel Better Auth.
+- Tabel mengikuti ERD.md: 17 tabel aplikasi (v1 aktif) ditambah 4 tabel Better Auth. *Usulan v2 (Opsi C):* tambah tabel ke-18 `plan_stops`, kolom detail nullable per moda di `transports`, `legSequence` di `plan_items`, serta perluasan jaringan rute antar kota Pulau Jawa (lihat [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8).
 - Uang `Int` rupiah. ID katalog berupa teks yang mudah dibaca, ID transaksi UUID.
 - Waktu disimpan UTC dan ditampilkan dalam WIB.
 - Data sintetis dibuat generator dengan seed tetap. Daftar yang wajib ada untuk demo tercatat di ERD.md.
