@@ -70,9 +70,14 @@ type Writes = {
 /** Isi tabel plans; test boleh membaca dan mengubahnya langsung */
 export const plans: PlanRow[] = [];
 
+/** Isi tabel chats; test boleh membaca dan mengubahnya langsung */
+export const chats: { id: string; userId: string; planId?: string | null }[] = [];
+
 const pinHash = await hashPassword(PIN);
+const profileNames: Record<string, string> = { [USER]: "Rina Wulandari", [OTHER_USER]: "Maya Puspita" };
 export const profiles = [USER, OTHER_USER].map((id) => ({
   id,
+  fullName: profileNames[id],
   balance: 10_000_000,
   pinHash,
   pinAttempts: 0,
@@ -80,8 +85,21 @@ export const profiles = [USER, OTHER_USER].map((id) => ({
 }));
 
 // Tabel yang bisa berubah; dipakai untuk membatalkan transaksi dan mengulang isi awal
-const tables: object[][] = [plans, profiles, transports, roomNights];
-const save = () => tables.map((rows) => rows.map((row) => ({ row, copy: { ...row } })));
+const tables: object[][] = [plans, chats, profiles, transports, roomNights];
+const cloneRow = (row: object) => {
+  if ("items" in row && Array.isArray((row as PlanRow).items)) {
+    const plan = row as PlanRow;
+    return {
+      ...plan,
+      items: plan.items.map((item) => ({ ...item, disruptions: [...item.disruptions] })),
+      events: [...plan.events],
+      passengers: [...plan.passengers],
+      payments: [...plan.payments],
+    };
+  }
+  return { ...row };
+};
+const save = () => tables.map((rows) => rows.map((row) => ({ row, copy: cloneRow(row) })));
 const restore = (saved: ReturnType<typeof save>) =>
   saved.forEach((rows, i) => tables[i].splice(0, tables[i].length, ...rows.map(({ row, copy }) => Object.assign(row, copy))));
 const initial = save();
@@ -124,14 +142,23 @@ const withRelations = (plan: PlanRow) => ({
     }),
 });
 
-// Syarat where: nilai yang sama, atau rentang { gte, lt }
+// Syarat where: nilai yang sama, Date, { in }, { some }, atau rentang { gte, lt }
 type Where = Record<string, unknown>;
-const matches = (row: object, where: Where) =>
+const sameValue = (a: unknown, b: unknown) =>
+  a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+const matches = (row: object, where: Where): boolean =>
   Object.entries(where).every(([key, wanted]) => {
-    const value = (row as Where)[key] as number;
-    if (!wanted || typeof wanted !== "object") return value === wanted;
-    const { gte, lt } = wanted as { gte?: number; lt?: number };
-    return (gte === undefined || value >= gte) && (lt === undefined || value < lt);
+    const value = (row as Where)[key];
+    if (!wanted || typeof wanted !== "object" || wanted instanceof Date) return sameValue(value, wanted);
+    const cond = wanted as { gte?: number; lt?: number; in?: unknown[]; some?: Where };
+    if ("in" in cond && cond.in) return cond.in.some((candidate) => sameValue(value, candidate));
+    if ("some" in cond && cond.some) {
+      return Array.isArray(value) && value.some((entry) => matches(entry as object, cond.some!));
+    }
+    return (
+      (cond.gte === undefined || (value as number) >= cond.gte) &&
+      (cond.lt === undefined || (value as number) < cond.lt)
+    );
   });
 const assign = (row: object, data: Where) => {
   for (const [key, change] of Object.entries(data)) {
@@ -154,6 +181,11 @@ export const planDb = {
   transport: {
     updateMany: updateMany(transports),
     findUnique: vi.fn(async ({ where }) => transports.find((row) => row.id === where.id) ?? null),
+    findUniqueOrThrow: vi.fn(async ({ where }) => {
+      const row = transports.find((entry) => entry.id === where.id);
+      if (!row) throw new Error(`Transport tidak ditemukan: ${where.id}`);
+      return row;
+    }),
     findMany: vi.fn(async ({ where }) =>
       transports.filter(
         (row) =>
@@ -180,6 +212,11 @@ export const planDb = {
   },
   attraction: {
     findMany: vi.fn(async ({ where }) => catalog.attractions.filter((row) => row.cityId === where.cityId)),
+    findUniqueOrThrow: vi.fn(async ({ where }) => {
+      const row = catalog.attractions.find((entry) => entry.id === where.id);
+      if (!row) throw new Error(`Attraction tidak ditemukan: ${where.id}`);
+      return row;
+    }),
   },
   repairChange: { findMany: vi.fn(async (): Promise<object[]> => []) },
   plan: {
@@ -196,13 +233,19 @@ export const planDb = {
         status: "DRAFT",
         createdAt: new Date(),
         ...data,
-        passengers: [],
+        passengers: data.passengers?.create ?? [],
         items: newItems(data),
         events: newEvents(data),
-        payments: [],
+        payments: data.payments?.create ? [data.payments.create] : [],
       } as PlanRow;
       plans.push(plan);
       return withRelations(plan);
+    }),
+    deleteMany: vi.fn(async ({ where }: { where: Where }) => {
+      const kept = plans.filter((row) => !matches(row, where));
+      const count = plans.length - kept.length;
+      plans.splice(0, plans.length, ...kept);
+      return { count };
     }),
     updateMany: updateMany(plans),
     // Daftar diganti, bukan ditambah di tempat, supaya transaksi yang batal bisa dikembalikan
@@ -225,6 +268,44 @@ export const planDb = {
     update: vi.fn(async ({ where, data }) => {
       const plan = plans.find((row) => row.items.some((item) => item.id === where.id))!;
       plan.items = plan.items.map((item) => (item.id === where.id ? { ...item, ...data } : item));
+    }),
+    updateMany: vi.fn(async ({ where, data }: { where: Where; data: Where }) => {
+      let count = 0;
+      for (const plan of plans) {
+        if ("planId" in where && !matches({ planId: plan.id }, { planId: where.planId })) continue;
+        for (const item of plan.items) {
+          assign(item, data);
+          count += 1;
+        }
+      }
+      return { count };
+    }),
+  },
+  disruption: {
+    create: vi.fn(async ({ data }) => {
+      const item = plans.flatMap((plan) => plan.items).find((entry) => entry.id === data.planItemId)!;
+      const disruption = { id: randomUUID(), ...data, createdAt: new Date(), options: [] };
+      item.disruptions = [...item.disruptions, disruption];
+      return disruption;
+    }),
+  },
+  chat: {
+    deleteMany: vi.fn(async ({ where }: { where: Where }) => {
+      const kept = chats.filter((row) => !matches(row, where));
+      const count = chats.length - kept.length;
+      chats.splice(0, chats.length, ...kept);
+      return { count };
+    }),
+  },
+  payment: {
+    deleteMany: vi.fn(async ({ where }: { where: Where }) => {
+      let count = 0;
+      for (const plan of plans) {
+        if (!matches({ planId: plan.id }, where)) continue;
+        count += plan.payments.length;
+        plan.payments = [];
+      }
+      return { count };
     }),
   },
   profile: {

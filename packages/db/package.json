@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./sample-plan": "./src/sample-plan.ts"
   },
   "scripts": {
     "db:generate": "prisma generate",

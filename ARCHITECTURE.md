@@ -105,8 +105,8 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 14 | `approveRepair` | `payments` |
 | 15 | `rejectRepairs` | `payments` |
 | 16 | `refundPlan` | `payments` |
-| 19 | `disruptPlan` | `demo` |
-| 20 | `resetDemo` | `demo` |
+| 19 | `disruptPlan` (sudah ada) | `demo` |
+| 20 | `resetDemo` (sudah ada) | `demo` |
 
 Aturan:
 
@@ -216,9 +216,9 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (2 Januari 2027):** kerangka paket, endpoint 1–12 dan 17–18, login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
+**Sudah ada (2 Januari 2027):** kerangka paket, endpoint 1–12 dan 17–20, login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
 
-**Belum ada:** endpoint 13–16 dan 19–20 beserta fungsi `core` untuk `approveRepair`, `rejectRepairs`, `refundPlan`, `disruptPlan`, dan `resetDemo`.
+**Belum ada:** endpoint 13–16 beserta fungsi `core` untuk `approveRepair`, `rejectRepairs`, dan `refundPlan`.
 
 Urutan yang disarankan, satu alur penuh dulu:
 

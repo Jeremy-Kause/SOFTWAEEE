@@ -14,6 +14,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/chat/route.ts` | `maxDuration`, `POST` | Kirim pesan ke agen dan jawab dengan stream AI SDK (Docs/API.md, endpoint 17). |
 | `api/chats/[chatId]/route.ts` | `GET` | Muat riwayat percakapan milik pengguna (Docs/API.md, endpoint 18). |
 | `api/cities/route.ts` | `GET` | Daftar kota yang tersedia pada katalog (Docs/API.md, endpoint 3). |
+| `api/demo/disrupt/route.ts` | `POST` | Simulasikan gangguan pada transportasi rencana ACTIVE (Docs/API.md, endpoint 19). |
+| `api/demo/reset/route.ts` | `POST` | Ulangi akun demo ini ke kondisi awal tanpa mengubah akun lain (Docs/API.md, endpoint 20). |
 | `api/health/route.ts` | `GET` | Cek kesehatan aplikasi dan koneksi database (Docs/API.md, endpoint 1). |
 | `api/hotels/route.ts` | `GET` | Cari kamar hotel yang tersedia di seluruh malam menginap (Docs/API.md, endpoint 5). |
 | `api/me/route.ts` | `GET` | Ambil nama dan saldo akun demo yang sedang login (Docs/API.md, endpoint 2). |
@@ -175,6 +177,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `catalog/transports.ts` | `TransportSearch`, `searchTransports` | Cari kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
 | `catalog/wib.ts` | `toLocal`, `fromLocal`, `offsetOf`, `zoneName`, `toWib`, `fromWib` | Tulis dan baca waktu dalam jam lokal kota: WIB, WITA, atau WIT, dengan akhiran zonanya sesuai Docs/API.md. |
 | `clock.ts` | `demoNow`, `serverNow`, `isUuid` | Waktu acuan demo (DEMO_NOW), jam server, dan validator UUID bersama. |
+| `demo/disrupt-plan.ts` | `disruptPlan` | Simulasikan gangguan pada transportasi rencana ACTIVE lalu tandai pesanan terdampak (Docs/API.md, endpoint 19). |
+| `demo/reset-demo.ts` | `resetDemo` | Hapus rencana akun ini, kembalikan stok dan saldo, lalu buat ulang rencana contoh (Docs/API.md, endpoint 20). |
 | `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
 | `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
@@ -182,7 +186,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `payments/check-passengers.ts` | `checkPassengers` | Pastikan data penumpang sesuai jumlah orang dan usia anak yang dipakai menghitung harga. |
 | `payments/pay-plan.ts` | `PayRequest`, `payPlan` | Setujui dan bayar satu rencana dari saldo simulasi (Docs/API.md, endpoint 12; ARCHITECTURE.md bagian 7). |
 | `payments/profile.ts` | `getProfile` | Nama dan saldo pengguna (Docs/API.md, endpoint 2). |
-| `payments/stock.ts` | `Tx`, `currentPrice`, `takeStock` | Harga katalog terbaru dan pengurangan stok satu pesanan, di dalam transaksi pembayaran (Docs/ERD.md, aturan 7 dan 11). |
+| `payments/stock.ts` | `Tx`, `currentPrice`, `takeStock`, `returnStock` | Harga katalog terbaru dan pengurangan stok satu pesanan, di dalam transaksi pembayaran (Docs/ERD.md, aturan 7 dan 11). |
 | `payments/verify-pin.ts` | `verifyPin` | Cek PIN; 3 kali salah terkunci 15 menit (SPEC.md bagian 4). Dipakai sebelum setiap persetujuan. |
 | `plans/create-plan.ts` | `PlanRequest`, `createPlan` | Simpan pilihan pengguna sendiri sebagai rencana DRAFT (Docs/API.md, endpoint 8). |
 | `plans/find-selection.ts` | `PlanItemInput`, `PlanTrip`, `SelectedLeg`, `findSelection` | Cari pesanan yang dipilih pengguna di katalog, lalu tempatkan di ruasnya. Tidak menyimpan apa pun. |
@@ -230,6 +234,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | File | Isi | Kegunaan |
 |---|---|---|
 | `index.ts` | `db` | Satu instance saja, supaya hot reload Next.js tidak terus membuka koneksi baru. |
+| `sample-plan.ts` | `DEMO_BALANCE`, `DEMO_FAMILIES`, `sampleFamilyFor`, `createSamplePlan` | Pembuat rencana contoh aktif untuk akun demo, dipakai bersama oleh seed dan reset demo. |
 
 ## packages/evals/scenarios
 

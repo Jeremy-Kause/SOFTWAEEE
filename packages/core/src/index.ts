@@ -45,3 +45,5 @@ export * from "./payments/verify-pin";
 export * from "./payments/check-passengers";
 export * from "./payments/booking-code";
 export * from "./payments/pay-plan";
+export * from "./demo/disrupt-plan";
+export * from "./demo/reset-demo";

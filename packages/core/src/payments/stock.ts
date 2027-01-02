@@ -11,7 +11,7 @@ export type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 type Item = PlanRow["items"][number];
 
 // Check-in 14.00 dan check-out 12.00 jatuh di tanggal yang sama di WIB, WITA, dan WIT, jadi cukup dibaca dalam WIB
-function stay({ startAt, endAt }: Item) {
+function stay({ startAt, endAt }: Pick<Item, "startAt" | "endAt">) {
     const checkIn = new Date(toWib(startAt).slice(0, 10));
     const checkOut = new Date(toWib(endAt).slice(0, 10));
     return { dates: { gte: checkIn, lt: checkOut }, nightCount: (checkOut.getTime() - checkIn.getTime()) / DAY_MS };
@@ -58,5 +58,23 @@ export async function takeStock(tx: Tx, item: Item): Promise<void> {
         if (count !== nightCount) {
             throw new AppError("NOT_AVAILABLE", `Kamar ${room.hotel.name} sudah habis. Rencanamu belum berubah.`);
         }
+    }
+}
+
+export async function returnStock(
+    tx: Tx,
+    item: Pick<Item, "transportId" | "roomId" | "startAt" | "endAt" | "quantity">,
+): Promise<void> {
+    if (item.transportId) {
+        await tx.transport.updateMany({
+            where: { id: item.transportId },
+            data: { seatsLeft: { increment: item.quantity } },
+        });
+    }
+    if (item.roomId) {
+        await tx.roomNight.updateMany({
+            where: { roomId: item.roomId, date: stay(item).dates },
+            data: { roomsLeft: { increment: item.quantity } },
+        });
     }
 }
