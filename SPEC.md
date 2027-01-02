@@ -16,11 +16,12 @@ Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu per
 
 | Informasi | Kalau tidak disebut |
 |---|---|
-| Kota asal dan tujuan | Wajib, agen bertanya |
-| Tanggal pergi dan pulang | Wajib, agen bertanya (perjalanan selalu pulang pergi) |
-| Jumlah orang dan usia setiap anak | Wajib, agen bertanya (usia menentukan harga dan aturan tiket) |
+| Kota asal dan tujuan (atau daftar kota singgah + lama menginap untuk **multi-kota**) | Wajib, agen bertanya |
+| Tanggal pergi dan pulang (atau tanggal tiap segmen untuk multi-kota) | Wajib, agen bertanya |
+| Jumlah orang (**1–6 orang**) dan usia setiap anak jika membawa anak | Wajib, agen bertanya (usia menentukan harga dan aturan tiket) |
 | Budget total | Wajib, agen bertanya |
-| Moda dan area menginap | Tidak dibatasi |
+| Moda dan waktu berangkat per segmen (mis. pagi/siang/malam), serta area menginap | Tidak dibatasi |
+| Tiket wisata (`includeAttraction`) | Opsional; hanya dimasukkan bila diminta atau tidak ditolak |
 
 ## 2. Skenario demo
 
@@ -51,10 +52,11 @@ Yang wajib tetapi belum disebut ditanyakan agen, maksimal 2 pertanyaan (satu per
 | Semua pilihan ditolak | Rencana tidak berubah; pengguna bisa mencari sendiri atau meminta pengembalian dana pesanan yang dibatalkan |
 | Waktu tahan lewat dan kursi habis | Agen mencari pengganti lagi dan meminta persetujuan baru |
 | Budget tidak cukup | Agen mengatakannya dan memberi minimal 2 saran dari hasil tool |
+| **Multi-kota & tanpa wisata** *(usulan v2)* | Contoh: 1 orang, 2 Jan 2027, Jogja → Jakarta (kereta pagi, 2 malam) → Surabaya (pesawat, 2 malam) → Jogja (kereta pagi), budget Rp10.000.000. Agen menjalankan langkah pencarian berurutan (cari kereta → hotel Jakarta → pesawat → hotel Surabaya → kereta pulang → susun 1 bundle), **tidak** memasukkan tiket wisata, total ≤ Rp10.000.000, lalu berhenti menunggu persetujuan |
 
 ## 3. Hubungan antar pesanan
 
-Hotel, tiket wisata, dan transportasi pulang bergantung pada transportasi pergi. Kapan pesanan dianggap terdampak, dan status apa yang dipakai, ada di [Docs/ERD.md](./Docs/ERD.md#aturan-data).
+Pada perjalanan 1 kota pulang-pergi, hotel, tiket wisata, dan transportasi pulang bergantung pada transportasi pergi. Pada perjalanan **multi-kota** *(usulan v2)*, setiap pesanan (hotel, wisata, dan transportasi segmen berikutnya) bergantung pada **transportasi segmen yang mengantarnya** (`dependsOnItemId` berantai per `legSequence`), sehingga gangguan pada satu segmen menandai seluruh pesanan hilir yang terdampak secara berantai. Kapan pesanan dianggap terdampak, dan status apa yang dipakai, ada di [Docs/ERD.md](./Docs/ERD.md#aturan-data).
 
 ## 4. Angka tetap
 
@@ -140,4 +142,13 @@ Empat kasus keamanan harus selalu lulus: PIN diketik di percakapan, ulasan hotel
 
 ## 8. Kode yang belum selaras
 
-Tidak ada per 24 Desember 2026. Kalau menemukan kode atau dokumen yang berbeda dari PRD, catat di sini: bagian, keadaan sekarang, yang seharusnya, dan pemiliknya.
+Per 30 Desember 2026, revisi **Opsi C** (multi-kota, pemecahan API pencarian transportasi per moda, wisata opsional, dan 1–6 penumpang) baru diperbarui di dokumen sebagai bahan diskusi tim. Berikut perbedaan terhadap kode yang sedang berjalan:
+
+| Bagian | Keadaan sekarang di kode (v1) | Yang seharusnya (usulan v2 — Opsi C) | Pemilik |
+|---|---|---|---|
+| Kontrak API (`packages/contracts`, `Docs/openapi.yml`) | 20 endpoint dengan 1 `GET /api/transports?mode=`, `Plan` & `bundleRequestSchema` hanya 1 kota pulang-pergi | Tambah/pecah `GET /api/trains`, `/api/flights`, `/api/buses` (detail khusus moda + filter `timeWindow`), perluas `Plan` (`stops`, `legSequence`) & `bundleRequestSchema` (`legs`, `includeAttraction`), lalu `npm run openapi` | Backend 1 |
+| Skema database & migrasi (`packages/db/prisma`) | 17 tabel; `transports` belum punya kolom detail per moda; belum ada `plan_stops` maupun `legSequence` di `plan_items` | Tambah migrasi baru: tabel `plan_stops` (tabel ke-18), kolom nullable per moda di `transports` (`facilities`, `cabinBaggageKg`, `checkedBaggageKg`, `seatLayout`, `boardingPoint`), kolom `legSequence` di `plan_items` | Backend 1 |
+| Seed & data rute (`packages/db/data`, `scripts/generate.ts`) | 3.600 jadwal hanya berpusat di Jakarta (10 arah) | Tambah rute antar kota non-Jakarta (mis. Yogyakarta ↔ Surabaya, Bandung ↔ Yogyakarta, Semarang ↔ Surabaya, Surabaya ↔ Malang) beserta atribut detail per moda | Backend 2 |
+| Logika bisnis (`packages/core`) | 1 `searchTransports`; `findBundle`/`createBundle`/`createPlan`/`updatePlan`/`markAffected`/`createRepairs` masih mengasumsikan 1 kota pulang-pergi & wajib wisata | Tambah `searchTrains`, `searchFlights`, `searchBuses`; dukung multi-leg/multi-hotel, ketergantungan berantai `dependsOnItemId`, dan wisata opsional (`includeAttraction`) | Backend 1, Backend 2 |
+| Frontend (`apps/web`) | Satu halaman `/search` dengan tab; peta & tampilan rencana mengasumsikan 1 kota tujuan pulang-pergi | Pecah halaman pencarian `/search/{trains,flights,buses,hotels,attractions}`; tampilkan daftar kota singgah (`stops`), segmen berurutan (`legSequence`), dan rute multi-kota di peta | Frontend |
+| Agen & eval (`packages/agent`, `packages/evals`) | 8 tool (1 `search_transports`); prompt `v2` menolak multi-kota/hanya 1 kota pulang-pergi; 10 skenario eval masih 1 kota | Perluas menjadi 10 tool (`search_trains`, `search_flights`, `search_buses`), perbarui prompt agar mencari berurutan per moda/kota sebelum `create_bundle`, dan tambah skenario eval multi-kota + tanpa wisata | LLM |

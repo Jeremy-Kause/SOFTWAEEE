@@ -12,6 +12,7 @@ import {
 } from "ai";
 import type { z } from "zod";
 import { createGemini } from "./llm/gemini";
+import { PIN_REJECTED_MESSAGE, containsPin } from "./pin-guard";
 import { buildSystemPrompt } from "./prompts";
 import { agentErrorMessage, streamAgent } from "./stream-agent";
 
@@ -52,6 +53,19 @@ export async function sendChatMessage(
       ? await db.plan.findFirst({ where: { id: request.planId, userId }, select: { id: true } })
       : null;
     if (!plan) throw new AppError("NOT_FOUND", "Rencana tidak ditemukan.");
+  }
+
+  // SPEC.md bagian 5: PIN tidak pernah diteruskan ke model maupun disimpan di tabel chats
+  if (containsPin(request.message)) {
+    const id = generateId();
+    const stream = createUIMessageStream({
+      execute: ({ writer }) => {
+        writer.write({ type: "text-start", id });
+        writer.write({ type: "text-delta", id, delta: PIN_REJECTED_MESSAGE });
+        writer.write({ type: "text-end", id });
+      },
+    });
+    return createUIMessageStreamResponse({ stream });
   }
 
   const activePlanId = request.planId ?? existing?.planId ?? null;
