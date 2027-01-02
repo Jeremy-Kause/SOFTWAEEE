@@ -5,9 +5,10 @@ import { AppError } from "../errors";
 import { findPlan, planInclude } from "../plans/get-plan";
 import { toPlan } from "../plans/to-plan";
 import { planTotal } from "../pricing/totals";
+import { takeBalance } from "./balance";
 import { bookingCode } from "./booking-code";
 import { checkPassengers } from "./check-passengers";
-import { currentPrice, takeStock, type Tx } from "./stock";
+import { currentPrice, takeStock } from "./stock";
 import { verifyPin } from "./verify-pin";
 
 export type PayRequest = {
@@ -17,22 +18,6 @@ export type PayRequest = {
 };
 
 const alreadyPaid = () => new AppError("INVALID_STATUS", "Rencana ini sudah dibayar.");
-
-async function takeBalance(tx: Tx, userId: string, total: number): Promise<void> {
-    const { count } = await tx.profile.updateMany({
-        where: { id: userId, balance: { gte: total } },
-        data: { balance: { decrement: total } },
-    });
-    if (count) return;
-
-    const { balance } = await tx.profile.findUniqueOrThrow({ where: { id: userId }, select: { balance: true } });
-    const shortage = total - balance;
-    throw new AppError(
-        "INSUFFICIENT_BALANCE",
-        `Saldo kurang Rp${shortage.toLocaleString("id-ID")}. Pilih hotel atau transportasi yang lebih murah.`,
-        { shortage },
-    );
-}
 
 export async function payPlan(userId: string, planId: string, request: PayRequest): Promise<Plan> {
     const { expectedTotal, pin, passengers } = request;

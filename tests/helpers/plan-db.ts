@@ -30,6 +30,39 @@ for (const night of roomNights) {
   else nightsOf.set(night.roomId, [night]);
 }
 
+type DisruptionRow = {
+  id: string;
+  planItemId?: string;
+  type: string;
+  delayMinutes: number | null;
+  reason: string;
+  status?: string;
+  createdAt?: Date;
+  options: object[];
+};
+type RepairChangeRow = {
+  id: string;
+  optionId: string;
+  planItemId: string;
+  action: string;
+  transportId: string | null;
+  startAt: Date | null;
+  endAt: Date | null;
+  newPrice: number;
+  fee: number;
+};
+type RepairOptionRow = {
+  id: string;
+  disruptionId: string;
+  label: string;
+  isRecommended: boolean;
+  reason: string;
+  notes: string[];
+  priceDiff: number;
+  status: string;
+  expiresAt: Date;
+  changes: RepairChangeRow[];
+};
 type ItemRow = {
   id: string;
   dependsOnItemId?: string | null;
@@ -44,7 +77,7 @@ type ItemRow = {
   status: string;
   statusReason: string | null;
   bookingCode: string | null;
-  disruptions: object[];
+  disruptions: DisruptionRow[];
 };
 type EventRow = { actor: string; message: string; createdAt: Date };
 type PlanRow = {
@@ -57,7 +90,7 @@ type PlanRow = {
   passengers: { fullName: string; age: number }[];
   items: ItemRow[];
   events: EventRow[];
-  payments: { type: string; amount: number }[];
+  payments: { type: string; amount: number; repairOptionId?: string | null }[];
 };
 type Writes = {
   status?: string;
@@ -69,6 +102,9 @@ type Writes = {
 
 /** Isi tabel plans; test boleh membaca dan mengubahnya langsung */
 export const plans: PlanRow[] = [];
+
+/** Isi tabel repair_options; test boleh membaca dan mengubahnya langsung */
+export const repairOptions: RepairOptionRow[] = [];
 
 /** Isi tabel chats; test boleh membaca dan mengubahnya langsung */
 export const chats: { id: string; userId: string; planId?: string | null }[] = [];
@@ -85,17 +121,24 @@ export const profiles = [USER, OTHER_USER].map((id) => ({
 }));
 
 // Tabel yang bisa berubah; dipakai untuk membatalkan transaksi dan mengulang isi awal
-const tables: object[][] = [plans, chats, profiles, transports, roomNights];
+const tables: object[][] = [plans, repairOptions, chats, profiles, transports, roomNights];
 const cloneRow = (row: object) => {
   if ("items" in row && Array.isArray((row as PlanRow).items)) {
     const plan = row as PlanRow;
     return {
       ...plan,
-      items: plan.items.map((item) => ({ ...item, disruptions: [...item.disruptions] })),
+      items: plan.items.map((item) => ({
+        ...item,
+        disruptions: item.disruptions.map((d) => ({ ...d, options: [...d.options] })),
+      })),
       events: [...plan.events],
       passengers: [...plan.passengers],
       payments: [...plan.payments],
     };
+  }
+  if ("changes" in row && Array.isArray((row as RepairOptionRow).changes)) {
+    const option = row as RepairOptionRow;
+    return { ...option, notes: [...option.notes], changes: option.changes.map((c) => ({ ...c })) };
   }
   return { ...row };
 };
@@ -125,38 +168,113 @@ const newItems = (writes: Writes) =>
 const newEvents = (writes: Writes) =>
   writes.events ? [{ createdAt: new Date(), ...writes.events.create } as EventRow] : [];
 
-const withRelations = (plan: PlanRow) => ({
-  ...plan,
-  originCity: cities.get(plan.originCityId),
-  destinationCity: cities.get(plan.destinationCityId),
-  items: [...plan.items]
-    .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
-    .map((item) => {
-      const room = rooms.get(item.roomId ?? "");
+const findItemWithPlan = (itemId: string) => {
+  for (const plan of plans) {
+    const item = plan.items.find((entry) => entry.id === itemId);
+    if (item) return { plan, item };
+  }
+  return null;
+};
+
+const hydrateItem = (item: ItemRow) => {
+  const room = rooms.get(item.roomId ?? "");
+  return {
+    ...item,
+    transport: transports.find((row) => row.id === item.transportId) ?? null,
+    room: room ? { ...room, hotel: hotels.get(room.hotelId) } : null,
+    attraction: attractions.get(item.attractionId ?? "") ?? null,
+  };
+};
+
+const hydrateOption = (option: RepairOptionRow) => {
+  const disruptionEntry = plans
+    .flatMap((plan) =>
+      plan.items.flatMap((item) =>
+        item.disruptions.map((disruption) => ({ plan, item, disruption })),
+      ),
+    )
+    .find(({ disruption }) => disruption.id === option.disruptionId);
+  return {
+    ...option,
+    changes: option.changes.map((change) => {
+      const target = findItemWithPlan(change.planItemId);
       return {
-        ...item,
-        transport: transports.find((row) => row.id === item.transportId) ?? null,
-        room: room ? { ...room, hotel: hotels.get(room.hotelId) } : null,
-        attraction: attractions.get(item.attractionId ?? "") ?? null,
+        ...change,
+        transport: change.transportId ? (transports.find((row) => row.id === change.transportId) ?? null) : null,
+        planItem: target ? hydrateItem(target.item) : null,
       };
     }),
-});
+    ...(disruptionEntry
+      ? {
+          disruption: {
+            ...disruptionEntry.disruption,
+            planItem: {
+              ...hydrateItem(disruptionEntry.item),
+              plan: {
+                id: disruptionEntry.plan.id,
+                userId: disruptionEntry.plan.userId,
+                status: disruptionEntry.plan.status,
+              },
+            },
+          },
+        }
+      : {}),
+  };
+};
 
-// Syarat where: nilai yang sama, Date, { in }, { some }, atau rentang { gte, lt }
+type IncludeOpt = { items?: { include?: { disruptions?: boolean | { where?: Where; include?: { options?: { where?: Where } } } } } };
+
+const withRelations = (plan: PlanRow, include?: IncludeOpt) => {
+  const discCfg = include?.items?.include?.disruptions;
+  const discWhere = discCfg && typeof discCfg === "object" ? discCfg.where : undefined;
+  const optWhere = discCfg && typeof discCfg === "object" ? discCfg.include?.options?.where : undefined;
+  return {
+    ...plan,
+    originCity: cities.get(plan.originCityId),
+    destinationCity: cities.get(plan.destinationCityId),
+    items: [...plan.items]
+      .sort((a, b) => a.startAt.getTime() - b.startAt.getTime())
+      .map((item) => ({
+        ...hydrateItem(item),
+        disruptions: item.disruptions
+          // Test lama menempelkan gangguan/opsi langsung tanpa kolom status (dianggap sudah tersaring)
+          .filter((d) => !discWhere || d.status === undefined || matches(d, discWhere))
+          .map((d) => {
+            const linked = repairOptions
+              .filter((o) => o.disruptionId === d.id && (!optWhere || matches(o, optWhere)))
+              .map(hydrateOption);
+            const inline = d.options.filter(
+              (o) => !optWhere || (o as { status?: string }).status === undefined || matches(o, optWhere),
+            );
+            return { ...d, options: linked.length > 0 || d.options.length === 0 ? linked : inline };
+          }),
+      })),
+  };
+};
+
+// Syarat where: nilai yang sama, Date, { in }, { some }, { gt, gte, lt }, { not }, atau relasi bersarang
 type Where = Record<string, unknown>;
+const OPERATORS = new Set(["gte", "gt", "lt", "in", "some", "not"]);
 const sameValue = (a: unknown, b: unknown) =>
   a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
 const matches = (row: object, where: Where): boolean =>
   Object.entries(where).every(([key, wanted]) => {
+    if (wanted === undefined) return true;
     const value = (row as Where)[key];
     if (!wanted || typeof wanted !== "object" || wanted instanceof Date) return sameValue(value, wanted);
-    const cond = wanted as { gte?: number; lt?: number; in?: unknown[]; some?: Where };
+    const cond = wanted as { gte?: number; gt?: number; lt?: number; in?: unknown[]; some?: Where; not?: unknown };
+    const keys = Object.keys(cond);
+    if (keys.length > 0 && keys.every((k) => !OPERATORS.has(k))) {
+      return Boolean(value && typeof value === "object" && matches(value as object, wanted as Where));
+    }
     if ("in" in cond && cond.in) return cond.in.some((candidate) => sameValue(value, candidate));
     if ("some" in cond && cond.some) {
       return Array.isArray(value) && value.some((entry) => matches(entry as object, cond.some!));
     }
+    if ("not" in cond && cond.not !== undefined && sameValue(value, cond.not)) return false;
     return (
       (cond.gte === undefined || (value as number) >= cond.gte) &&
+      (cond.gt === undefined || (value as number) > cond.gt) &&
       (cond.lt === undefined || (value as number) < cond.lt)
     );
   });
@@ -218,14 +336,67 @@ export const planDb = {
       return row;
     }),
   },
-  repairChange: { findMany: vi.fn(async (): Promise<object[]> => []) },
-  plan: {
-    findFirst: vi.fn(async ({ where }) => {
-      const plan = plans.find((row) => matches(row, where));
-      return plan ? withRelations(plan) : null;
+  repairChange: {
+    findMany: vi.fn(async ({ where }: { where: Where }): Promise<
+      { transportId: string | null; option: Pick<RepairOptionRow, "disruptionId" | "expiresAt">; planItem: { quantity: number } }[]
+    > =>
+      repairOptions.flatMap((option) =>
+        option.changes
+          .map((change) => {
+            const target = findItemWithPlan(change.planItemId);
+            return { ...change, option, planItem: target ? target.item : { quantity: 0 } };
+          })
+          .filter((row) => matches(row, where)),
+      ),
+    ),
+  },
+  repairOption: {
+    findFirst: vi.fn(async ({ where }: { where: Where }) => {
+      const found = repairOptions.map(hydrateOption).find((option) => matches(option, where));
+      return found ?? null;
     }),
-    findMany: vi.fn(async ({ where }) => plans.filter((row) => matches(row, where)).map(withRelations)),
-    findUniqueOrThrow: vi.fn(async ({ where }) => withRelations(plans.find((row) => matches(row, where))!)),
+    findUnique: vi.fn(async ({ where }: { where: Where }) => {
+      const found = repairOptions.find((option) => matches(option, where));
+      return found ? hydrateOption(found) : null;
+    }),
+    updateMany: updateMany(repairOptions),
+    create: vi.fn(async ({ data }: { data: { disruptionId: string; label: string; isRecommended: boolean; reason: string; notes: string[]; priceDiff: number; status: string; expiresAt: Date; changes?: { create: Omit<RepairChangeRow, "id" | "optionId">[] } } }) => {
+      const id = randomUUID();
+      const option: RepairOptionRow = {
+        id,
+        disruptionId: data.disruptionId,
+        label: data.label,
+        isRecommended: data.isRecommended,
+        reason: data.reason,
+        notes: [...data.notes],
+        priceDiff: data.priceDiff,
+        status: data.status,
+        expiresAt: data.expiresAt,
+        changes: (data.changes?.create ?? []).map((change) => ({
+          id: randomUUID(),
+          optionId: id,
+          ...change,
+          startAt: change.startAt ?? null,
+          endAt: change.endAt ?? null,
+          transportId: change.transportId ?? null,
+          fee: change.fee ?? 0,
+        })),
+      };
+      repairOptions.push(option);
+      return hydrateOption(option);
+    }),
+  },
+  plan: {
+    findFirst: vi.fn(async ({ where, include }: { where: Where; include?: IncludeOpt }) => {
+      const plan = plans.find((row) => matches(row, where));
+      return plan ? withRelations(plan, include) : null;
+    }),
+    findMany: vi.fn(async ({ where, include }: { where: Where; include?: IncludeOpt }) =>
+      plans.filter((row) => matches(row, where)).map((plan) => withRelations(plan, include)),
+    ),
+    findUniqueOrThrow: vi.fn(async ({ where, include }: { where: Where; include?: IncludeOpt }) =>
+      withRelations(plans.find((row) => matches(row, where))!, include),
+    ),
     create: vi.fn(async ({ data }) => {
       const plan = {
         id: randomUUID(),
@@ -249,7 +420,7 @@ export const planDb = {
     }),
     updateMany: updateMany(plans),
     // Daftar diganti, bukan ditambah di tempat, supaya transaksi yang batal bisa dikembalikan
-    update: vi.fn(async ({ where, data }: { where: Where; data: Writes }) => {
+    update: vi.fn(async ({ where, data, include }: { where: Where; data: Writes; include?: IncludeOpt }) => {
       const plan = plans.find((row) => matches(row, where))!;
       Object.assign(plan, {
         status: data.status ?? plan.status,
@@ -258,10 +429,32 @@ export const planDb = {
         passengers: [...plan.passengers, ...(data.passengers?.create ?? [])],
         payments: [...plan.payments, ...(data.payments ? [data.payments.create] : [])],
       });
-      return withRelations(plan);
+      return withRelations(plan, include);
     }),
   },
   planItem: {
+    create: vi.fn(async ({ data }: { data: Partial<ItemRow> & { planId: string } }) => {
+      const plan = plans.find((row) => row.id === data.planId)!;
+      const item: ItemRow = {
+        id: randomUUID(),
+        dependsOnItemId: null,
+        type: data.type!,
+        transportId: null,
+        roomId: null,
+        attractionId: null,
+        startAt: data.startAt!,
+        endAt: data.endAt!,
+        quantity: data.quantity!,
+        price: data.price!,
+        status: "ACTIVE",
+        statusReason: null,
+        bookingCode: null,
+        disruptions: [],
+        ...data,
+      };
+      plan.items = [...plan.items, item];
+      return item;
+    }),
     deleteMany: vi.fn(async ({ where }) => {
       plans.find((row) => row.id === where.planId)!.items = [];
     }),
@@ -272,11 +465,11 @@ export const planDb = {
     updateMany: vi.fn(async ({ where, data }: { where: Where; data: Where }) => {
       let count = 0;
       for (const plan of plans) {
-        if ("planId" in where && !matches({ planId: plan.id }, { planId: where.planId })) continue;
-        for (const item of plan.items) {
-          assign(item, data);
+        plan.items = plan.items.map((item) => {
+          if (!matches({ ...item, planId: plan.id }, where)) return item;
           count += 1;
-        }
+          return { ...assign({ ...item }, data) } as ItemRow;
+        });
       }
       return { count };
     }),
@@ -284,9 +477,22 @@ export const planDb = {
   disruption: {
     create: vi.fn(async ({ data }) => {
       const item = plans.flatMap((plan) => plan.items).find((entry) => entry.id === data.planItemId)!;
-      const disruption = { id: randomUUID(), ...data, createdAt: new Date(), options: [] };
+      const disruption: DisruptionRow = { id: randomUUID(), ...data, createdAt: new Date(), options: [] };
       item.disruptions = [...item.disruptions, disruption];
       return disruption;
+    }),
+    updateMany: vi.fn(async ({ where, data }: { where: Where; data: Where }) => {
+      let count = 0;
+      for (const plan of plans) {
+        for (const item of plan.items) {
+          for (const disruption of item.disruptions) {
+            if (!matches(disruption, where)) continue;
+            assign(disruption, data);
+            count += 1;
+          }
+        }
+      }
+      return { count };
     }),
   },
   chat: {
@@ -298,6 +504,11 @@ export const planDb = {
     }),
   },
   payment: {
+    create: vi.fn(async ({ data }: { data: { planId: string; type: string; amount: number; repairOptionId?: string | null } }) => {
+      const plan = plans.find((row) => row.id === data.planId)!;
+      plan.payments = [...plan.payments, { type: data.type, amount: data.amount, repairOptionId: data.repairOptionId ?? null }];
+      return data;
+    }),
     deleteMany: vi.fn(async ({ where }: { where: Where }) => {
       let count = 0;
       for (const plan of plans) {

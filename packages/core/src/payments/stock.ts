@@ -2,6 +2,7 @@
 import type { db } from "@buywaee/db";
 import { countHeldSeats } from "../catalog/held-seats";
 import { toWib } from "../catalog/wib";
+import { serverNow } from "../clock";
 import { AppError } from "../errors";
 import type { PlanRow } from "../plans/get-plan";
 
@@ -25,10 +26,17 @@ export async function currentPrice(tx: Tx, item: Item): Promise<number> {
     return nights.reduce((sum, night) => sum + night.price, 0) * item.quantity;
 }
 
-async function heldSeats(tx: Tx, transportId: string): Promise<number> {
-    const now = new Date(); // jam server, bukan DEMO_NOW
+async function heldSeats(tx: Tx, transportId: string, excludeDisruptionId?: string): Promise<number> {
+    const now = serverNow(); // jam server, bukan DEMO_NOW
     const changes = await tx.repairChange.findMany({
-        where: { transportId, option: { status: "PROPOSED", expiresAt: { gt: now } } },
+        where: {
+            transportId,
+            option: {
+                status: "PROPOSED",
+                expiresAt: { gt: now },
+                ...(excludeDisruptionId ? { disruptionId: { not: excludeDisruptionId } } : {}),
+            },
+        },
         select: {
             option: { select: { disruptionId: true, expiresAt: true } },
             planItem: { select: { quantity: true } },
@@ -39,12 +47,19 @@ async function heldSeats(tx: Tx, transportId: string): Promise<number> {
 }
 
 // Tempat wisata tidak punya stok
-export async function takeStock(tx: Tx, item: Item): Promise<void> {
+export async function takeStock(
+    tx: Tx,
+    item: Pick<Item, "transport" | "room" | "startAt" | "endAt" | "quantity">,
+    excludeDisruptionId?: string,
+): Promise<void> {
     const { transport, room, quantity } = item;
 
     if (transport) {
         const { count } = await tx.transport.updateMany({
-            where: { id: transport.id, seatsLeft: { gte: quantity + (await heldSeats(tx, transport.id)) } },
+            where: {
+                id: transport.id,
+                seatsLeft: { gte: quantity + (await heldSeats(tx, transport.id, excludeDisruptionId)) },
+            },
             data: { seatsLeft: { decrement: quantity } },
         });
         if (!count) throw new AppError("NOT_AVAILABLE", `Kursi ${transport.code} sudah habis. Rencanamu belum berubah.`);

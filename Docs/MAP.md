@@ -20,9 +20,11 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/hotels/route.ts` | `GET` | Cari kamar hotel yang tersedia di seluruh malam menginap (Docs/API.md, endpoint 5). |
 | `api/me/route.ts` | `GET` | Ambil nama dan saldo akun demo yang sedang login (Docs/API.md, endpoint 2). |
 | `api/plans/[planId]/pay/route.ts` | `POST` | Setujui dan bayar satu rencana draf dengan PIN (Docs/API.md, endpoint 12). |
+| `api/plans/[planId]/repairs/route.ts` | `POST` | Susun pilihan perbaikan untuk rencana yang terganggu (Docs/API.md, endpoint 13). |
 | `api/plans/[planId]/route.ts` | `GET`, `PUT` | Baca atau ubah isi satu rencana draf milik pengguna (Docs/API.md, endpoint 10–11). |
 | `api/plans/bundle/route.ts` | `POST` | Susun 1 bundle dari kebutuhan keluarga dan simpan sebagai draf (Docs/API.md, endpoint 7). |
 | `api/plans/route.ts` | `GET`, `POST` | Daftar rencana dan pembuatan rencana manual dari katalog (Docs/API.md, endpoint 8–9). |
+| `api/repairs/[optionId]/approve/route.ts` | `POST` | Setujui satu pilihan perbaikan dengan PIN (Docs/API.md, endpoint 14). |
 | `api/transports/route.ts` | `GET` | Cari keberangkatan kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4). |
 | `layout.tsx` | `metadata`, `viewport`, `RootLayout` | Root layout Next.js 16 memuat tipografi Plus Jakarta Sans & JetBrains Mono serta AppShell. |
 | `login/page.tsx` | `LoginPage` | Halaman Masuk untuk memilih atau login dengan akun demo TRAVELWAEEE. |
@@ -182,6 +184,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `errors.ts` | `AppError` | Exception yang boleh dilihat pengguna. Route mengubahnya menjadi jawaban error sesuai Docs/API.md. |
 | `guard/mark-affected.ts` | `GuardItem`, `GuardDisruption`, `ItemMark`, `markAffected` | Tandai pesanan yang terganggu dan ikut terdampak, beserta alasannya (Docs/ERD.md, aturan 2-4). |
 | `index.ts` | – | Logika bisnis (pencarian, harga, aturan kelayakan, penyusun bundle, rencana, pembayaran). |
+| `payments/approve-repair.ts` | `approveRepair` | Setujui satu pilihan perbaikan dengan PIN dan terapkan seluruh perubahannya dalam satu transaksi (Docs/API.md, endpoint 14; Docs/ERD.md, aturan 8). |
+| `payments/balance.ts` | `takeBalance` | Kurangi saldo simulasi secara bersyarat di dalam transaksi pembayaran atau perbaikan. |
 | `payments/booking-code.ts` | `bookingCode` | Kode pesanan simulasi, mis. "TWX7K2". |
 | `payments/check-passengers.ts` | `checkPassengers` | Pastikan data penumpang sesuai jumlah orang dan usia anak yang dipakai menghitung harga. |
 | `payments/pay-plan.ts` | `PayRequest`, `payPlan` | Setujui dan bayar satu rencana dari saldo simulasi (Docs/API.md, endpoint 12; ARCHITECTURE.md bagian 7). |

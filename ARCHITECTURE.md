@@ -102,7 +102,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 11 | `updatePlan` (sudah ada) | `plans` |
 | 12 | `payPlan` (sudah ada) | `payments` |
 | 13 | `createRepairs` (sudah ada) | `repairs` |
-| 14 | `approveRepair` | `payments` |
+| 14 | `approveRepair` (sudah ada) | `payments` |
 | 15 | `rejectRepairs` | `payments` |
 | 16 | `refundPlan` | `payments` |
 | 19 | `disruptPlan` (sudah ada) | `demo` |
@@ -216,9 +216,9 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (2 Januari 2027):** kerangka paket, endpoint 1–12 dan 17–20, login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
+**Sudah ada (2 Januari 2027):** kerangka paket, endpoint 1–14 dan 17–20, login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`, `approveRepair`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
 
-**Belum ada:** endpoint 13–16 beserta fungsi `core` untuk `approveRepair`, `rejectRepairs`, dan `refundPlan`.
+**Belum ada:** endpoint 15–16 beserta fungsi `core` untuk `rejectRepairs` dan `refundPlan`.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
