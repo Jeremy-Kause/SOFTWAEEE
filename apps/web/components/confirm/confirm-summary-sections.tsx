@@ -44,6 +44,7 @@ export function ConfirmSummarySections({
                   <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--ink-3)]">
                     {formatShortDateTime(item.startAt)} · {item.quantity}{" "}
                     {item.type === "HOTEL" ? "kamar" : "orang"}
+                    {item.type === "TRANSPORT" ? "" : ` · ${item.city}`}
                   </p>
                 </div>
                 <span className="tabular shrink-0 font-mono text-[13px] font-semibold text-[var(--ink-1)]">

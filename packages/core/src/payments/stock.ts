@@ -10,7 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 type Item = PlanRow["items"][number];
 
-// Malam menginap memakai tanggal WIB, sama seperti room_nights
+// Check-in 14.00 dan check-out 12.00 jatuh di tanggal yang sama di WIB, WITA, dan WIT, jadi cukup dibaca dalam WIB
 function stay({ startAt, endAt }: Item) {
     const checkIn = new Date(toWib(startAt).slice(0, 10));
     const checkOut = new Date(toWib(endAt).slice(0, 10));

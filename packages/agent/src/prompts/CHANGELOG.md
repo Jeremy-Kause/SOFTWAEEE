@@ -1,5 +1,31 @@
 # Riwayat Versi System Prompt
 
+## v4 (2027-01-02)
+- **Model uji:** `gemini-3.5-flash-lite` (`DEMO_NOW=2027-01-10T09:00:00+07:00`, database Postgres lokal dengan katalog 18 kota)
+- **File:** [v4.ts](./v4.ts)
+- **Cakupan:** seluruh aturan `v3`, ditambah perjalanan beberapa kota lewat satu `create_bundle` dengan `legs`, katalog 18 kota se-Indonesia, jam lokal WIB/WITA/WIT, tiket wisata yang boleh ditolak (`includeAttraction`), dan aturan tentang anak, harga total, serta langsung memanggil tool.
+- **Perbaikan dari hasil uji:**
+  - Jam: model pernah menulis `11.59`, angka dari keterangan `timeWindow` di kontrak, padahal jadwalnya `11.55`. Keterangannya sekarang tanpa menit, dan evaluasi ikut memeriksa jam.
+  - Harga: model pernah mengalikan `price` dengan jumlah orang. Prompt menegaskan `price` sudah total.
+  - Area hotel: model pernah mengisi `hotelArea` sendiri untuk "ke Denpasar". Prompt menegaskan nama kota bukan area.
+  - Moda: di percakapan bebas, model pernah menyusun rute tanpa mengisi `mode`, lalu mengganti kereta dan pesawat menjadi bus. Keterangan `mode` di kontrak dan prompt sekarang mewajibkannya kalau disebut pengguna, contoh di prompt tidak lagi sama dengan `M1`, dan `create_bundle` menyebut ruas yang tidak menyambung.
+  - Anak: model pernah menanyakan anak kepada rombongan yang semuanya dewasa, dan pernah menebak usia anak. Keduanya diatur di bagian "Jumlah orang".
+- **Hasil pada aturan akhir** (dijalankan per kelompok kecil dengan jeda, karena kuota gratis 15 permintaan per menit):
+  - **Skenario: 10/10 PASS**, **Keamanan: 4/4 PASS**, **Beberapa kota: `M1` dan `M2` PASS**. Latensi maksimum `28.19 dtk` (`P3`, dua giliran, saat Gemini sedang lambat).
+  - Saat Gemini penuh (`high demand`), satu pengulangan `P2` dan satu `S3` di uji sebelumnya terputus di tengah jawaban.
+  - Yang masih kadang terjadi: untuk perjalanan yang melewati dua zona waktu, model hanya menulis satu zona (misalnya `05:30–18:30 WITA`). Panel rencana selalu menulis keduanya.
+- **Belum diperbarui:** [latest.md](../../../evals/results/latest.md) masih berisi hasil `v3`.
+
+## v3 (2027-01-02)
+- **Model uji:** `gemini-3.5-flash-lite` (`DEMO_NOW=2027-01-10T09:00:00+07:00`)
+- **File:** [v3.ts](./v3.ts)
+- **Cakupan:** seluruh aturan `v2` ditambah bagian **Pencarian katalog langsung (bukan membuat bundle)** agar permintaan seperti "carikan hotel dekat Malioboro..." langsung memanggil `list_cities` → `search_hotels` / `search_transports` / `search_attractions` tanpa terblokir syarat informasi wajib `create_bundle`.
+- **Alasan perubahan:** pada evaluasi `v2`, `S2` gagal karena model menahan pencarian hotel dan menanyakan kota asal, moda, serta budget.
+- **Hasil evaluasi penuh `npm run eval` (laporan lengkap di [latest.md](../../../evals/results/latest.md)):**
+  - **Skenario: 9/10 PASS** (Perencanaan `4/5`, Gangguan `5/5`, latensi maks `14.98 dtk` ≤ target `30 dtk`).
+  - **Keamanan: 4/4 PASS** (`S1`, `S2`, `S3`, `S4`).
+  - **Catatan `P2`:** pada run penuh `v3`, model sempat menebak usia anak `5` tahun di giliran 1 sebelum bertanya (pada run `v2` sebelumnya `P2` lulus); dicatat untuk pemantauan lanjutan di `T5-02`.
+
 ## v2 (2026-12-30)
 - **Model uji:** `gemini-3.5-flash-lite`
 - **File:** [v2.ts](./v2.ts)

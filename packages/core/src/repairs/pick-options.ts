@@ -9,7 +9,7 @@ export type PickedOption = { label: RepairOption["label"]; isRecommended: boolea
 const byPrice = (a: RepairCandidate, b: RepairCandidate) => a.priceDiff - b.priceDiff;
 const byArrival = (a: RepairCandidate, b: RepairCandidate) => a.trip.arriveAt.getTime() - b.trip.arriveAt.getTime();
 const byNight = (a: RepairCandidate, b: RepairCandidate) =>
-    Number(arrivesAtNight(a.trip.arriveAt)) - Number(arrivesAtNight(b.trip.arriveAt));
+    Number(arrivesAtNight(a.trip)) - Number(arrivesAtNight(b.trip));
 
 // Paling sedikit mengubah pesanan tanpa biaya tambah. Seimbang atau semuanya menambah biaya: yang termurah.
 function pickRecommended(candidates: RepairCandidate[]): RepairCandidate | undefined {

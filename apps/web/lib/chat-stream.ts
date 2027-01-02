@@ -1,6 +1,18 @@
-// Klien, utilitas transport useChat, dan parser SSE streaming untuk POST /api/chat (AI SDK 7 UIMessageStream + data-plan).
-import type { ErrorCode } from "@buywaee/contracts";
-import { ApiClientError, errorCodeMessage } from "./api-client";
+// Utilitas transport useChat, penjaga PIN sisi browser, dan konversi UIMessage AI SDK 7 untuk POST /api/chat.
+import { ApiClientError, parseErrorResponse } from "./api-client";
+
+export const CLIENT_PIN_REJECTED_MESSAGE =
+  "PIN tidak boleh dikirim lewat percakapan. Demi keamanan, pesan ini tidak disimpan. Silakan periksa rincian rencana lalu masukkan PIN langsung di halaman Konfirmasi.";
+
+const BARE_PIN = /^\s*\d{3}[\s-]?\d{3}\s*$/;
+const PIN_KEYWORD = /\b(pin|passcode|sandi|kode\s*(pin|konfirmasi|bayar|rahasia|persetujuan|otp))\b/i;
+const SIX_DIGIT_CANDIDATE = /(?<![\d.,]|rp\s*)\b\d{3}[\s-]?\d{3}\b(?![\d]|[.,]\d)/i;
+
+// Samakan aturan dengan packages/agent/src/pin-guard.ts agar PIN tidak sempat dikirim lewat HTTP.
+export function containsClientPin(message: string): boolean {
+  if (BARE_PIN.test(message)) return true;
+  return PIN_KEYWORD.test(message) && SIX_DIGIT_CANDIDATE.test(message);
+}
 
 export interface AgentStep {
   id: string;
@@ -25,14 +37,6 @@ export interface ChatTurn {
   budgetError?: BudgetErrorInfo;
   pinWarning?: boolean;
   isError?: boolean;
-}
-
-export interface StreamHandlers {
-  onTextDelta?: (delta: string) => void;
-  onToolStart?: (step: AgentStep) => void;
-  onToolDone?: (toolCallId: string, meta?: { status?: "done" | "error"; detail?: string; budgetError?: BudgetErrorInfo }) => void;
-  onPlanId?: (planId: string) => void;
-  onErrorText?: (message: string) => void;
 }
 
 const TOOL_LABELS: Record<string, string> = {
@@ -62,101 +66,6 @@ export function extractBudgetError(output: unknown): BudgetErrorInfo | undefined
   return { cheapestTotal, suggestions };
 }
 
-export function parseSseEventLine(line: string): Record<string, unknown> | "[DONE]" | null {
-  const trimmed = line.trim();
-  if (!trimmed.startsWith("data:")) return null;
-  const payload = trimmed.slice(5).trim();
-  if (!payload) return null;
-  if (payload === "[DONE]") return "[DONE]";
-  try {
-    return JSON.parse(payload) as Record<string, unknown>;
-  } catch {
-    return null;
-  }
-}
-
-export function applySseChunk(chunk: Record<string, unknown>, handlers: StreamHandlers): void {
-  const type = typeof chunk.type === "string" ? chunk.type : "";
-
-  if (type === "text-delta" && typeof chunk.delta === "string") {
-    handlers.onTextDelta?.(chunk.delta);
-    return;
-  }
-
-  if ((type === "tool-input-start" || type === "tool-input-available") && typeof chunk.toolCallId === "string") {
-    const toolName = typeof chunk.toolName === "string" ? chunk.toolName : "tool";
-    handlers.onToolStart?.({
-      id: chunk.toolCallId,
-      tool: toolName,
-      label: toolStepLabel(toolName),
-      status: "running",
-    });
-    return;
-  }
-
-  if (type === "tool-output-available" && typeof chunk.toolCallId === "string") {
-    const output = chunk.output;
-    const budgetError = extractBudgetError(output);
-    const errObj = output && typeof output === "object" ? (output as { error?: { code?: string; message?: string } }).error : undefined;
-    handlers.onToolDone?.(chunk.toolCallId, {
-      status: errObj ? "error" : "done",
-      detail: errObj?.code,
-      budgetError,
-    });
-    return;
-  }
-
-  if (type === "tool-output-error" && typeof chunk.toolCallId === "string") {
-    handlers.onToolDone?.(chunk.toolCallId, {
-      status: "error",
-      detail: typeof chunk.errorText === "string" ? chunk.errorText : "ERROR",
-    });
-    return;
-  }
-
-  if (type === "data-plan" && chunk.data && typeof chunk.data === "object") {
-    const planId = (chunk.data as { planId?: unknown }).planId;
-    if (typeof planId === "string" && planId.length > 0) {
-      handlers.onPlanId?.(planId);
-    }
-    return;
-  }
-
-  if (type === "error" && typeof chunk.errorText === "string") {
-    handlers.onErrorText?.(chunk.errorText);
-  }
-}
-
-export async function consumeAgentStream(body: ReadableStream<Uint8Array>, handlers: StreamHandlers): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() ?? "";
-
-      for (const line of lines) {
-        const parsed = parseSseEventLine(line);
-        if (parsed === "[DONE]") return;
-        if (parsed) applySseChunk(parsed, handlers);
-      }
-    }
-
-    if (buffer.trim()) {
-      const parsed = parseSseEventLine(buffer);
-      if (parsed && parsed !== "[DONE]") applySseChunk(parsed, handlers);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 // Pembungkus fetch untuk DefaultChatTransport (useChat) yang menerjemahkan error HTTP menjadi ApiClientError berbahasa Indonesia.
 export function createAgentChatFetch(baseFetch: typeof fetch = fetch): typeof fetch {
   return async (input, init) => {
@@ -173,41 +82,11 @@ export function createAgentChatFetch(baseFetch: typeof fetch = fetch): typeof fe
     }
 
     if (!response.ok) {
-      const contentType = response.headers.get("content-type") ?? "";
-      if (contentType.includes("application/json")) {
-        const payload = (await response.json().catch(() => null)) as {
-          status?: string;
-          message?: string;
-          data?: Record<string, unknown> & { code?: ErrorCode };
-        } | null;
-        if (payload?.status === "error" && payload.data?.code) {
-          throw new ApiClientError(
-            payload.data.code,
-            response.status,
-            errorCodeMessage(payload.data.code, payload.message),
-            payload.data,
-          );
-        }
-      }
-      if (response.status === 404 || response.status === 405 || response.status === 501) {
-        throw new ApiClientError(
-          "ENDPOINT_UNAVAILABLE",
-          response.status,
-          "Endpoint percakapan agen (/api/chat) belum terpasang di server. Kamu tetap bisa menggunakan Cari & Pesan.",
-        );
-      }
-      if (response.status === 401) {
-        throw new ApiClientError(
-          "UNAUTHORIZED",
-          401,
-          "Masuk dengan akun demo terlebih dahulu untuk berbicara dengan agen.",
-        );
-      }
-      throw new ApiClientError(
-        "INTERNAL_ERROR",
-        response.status,
-        "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
-      );
+      throw await parseErrorResponse(response, {
+        unavailable: "Endpoint percakapan agen (/api/chat) belum terpasang di server. Kamu tetap bisa menggunakan Cari & Pesan.",
+        unauthorized: "Masuk dengan akun demo terlebih dahulu untuk berbicara dengan agen.",
+        internal: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
+      });
     }
 
     return response;
@@ -229,33 +108,6 @@ export function extractLastUserText(messages: Array<{ role?: string; parts?: unk
     if (typeof msg.content === "string" && msg.content.trim()) return msg.content.trim();
   }
   return "";
-}
-
-export async function sendChatStream(
-  input: { chatId: string; planId: string | null; message: string; signal?: AbortSignal },
-  handlers: StreamHandlers,
-): Promise<void> {
-  const agentFetch = createAgentChatFetch();
-  const response = await agentFetch("/api/chat", {
-    method: "POST",
-    credentials: "include",
-    signal: input.signal,
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream, application/json",
-    },
-    body: JSON.stringify({
-      chatId: input.chatId,
-      planId: input.planId,
-      message: input.message,
-    }),
-  });
-
-  if (!response.body) {
-    throw new ApiClientError("INTERNAL_ERROR", 500, "Stream respons agen kosong.");
-  }
-
-  await consumeAgentStream(response.body, handlers);
 }
 
 // Konversi riwayat dan pesan live UIMessage AI SDK 7 menjadi bentuk tampilan ChatTurn.

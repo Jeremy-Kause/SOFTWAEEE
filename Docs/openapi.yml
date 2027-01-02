@@ -144,6 +144,7 @@ paths:
           schema:
             type: "integer"
             minimum: 1
+            maximum: 6
             description: "Jumlah orang berusia 3 tahun ke atas"
         -
           name: "mode"
@@ -156,6 +157,17 @@ paths:
               - "TRAIN"
               - "BUS"
               - "PLANE"
+        -
+          name: "timeWindow"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "MORNING"
+              - "AFTERNOON"
+              - "EVENING"
+            description: "Waktu berangkat: MORNING pagi, AFTERNOON siang sampai sore, EVENING malam"
       responses:
         "200":
           description: "Berhasil"
@@ -226,6 +238,7 @@ paths:
           schema:
             type: "integer"
             minimum: 1
+            maximum: 6
             description: "Jumlah orang berusia 3 tahun ke atas"
       responses:
         "200":
@@ -291,6 +304,7 @@ paths:
           schema:
             type: "integer"
             minimum: 1
+            maximum: 6
             description: "Jumlah orang berusia 3 tahun ke atas"
       responses:
         "200":
@@ -1140,6 +1154,7 @@ components:
         people:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang berusia 3 tahun ke atas"
       required:
         - "city"
@@ -1220,8 +1235,10 @@ components:
         adults:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang dewasa"
         childAges:
+          maxItems: 5
           type: "array"
           items:
             type: "integer"
@@ -1243,18 +1260,26 @@ components:
               - "BUS"
               - "PLANE"
         hotelArea:
-          description: "Area menginap, mis. 'Malioboro'"
           type: "string"
           minLength: 1
+          description: "Area menginap, mis. 'Malioboro'"
+        legs:
+          description: "Khusus perjalanan beberapa kota: semua ruas berurutan sejak `from`, termasuk ruas pulang. Kalau diisi, to, endDate, modes, dan hotelArea tidak dipakai."
+          minItems: 2
+          maxItems: 8
+          type: "array"
+          items:
+            $ref: "#/components/schemas/TripLeg"
+        includeAttraction:
+          description: "false kalau pengguna tidak mau tiket wisata"
+          type: "boolean"
         notes:
           description: "Keinginan lain dalam kalimat bebas"
           type: "string"
           maxLength: 500
       required:
         - "from"
-        - "to"
         - "startDate"
-        - "endDate"
         - "adults"
         - "childAges"
         - "budget"
@@ -1317,9 +1342,32 @@ components:
           minLength: 1
         name:
           type: "string"
+        code:
+          type: "string"
+          description: "Kode singkat untuk peta dan tiket, mis. 'YOG'"
+        province:
+          type: "string"
+        island:
+          type: "string"
+          description: "Kelompok pulau, mis. 'Bali & Nusa Tenggara'"
+        utcOffset:
+          type: "integer"
+          minimum: 7
+          maximum: 9
+          description: "7 untuk WIB, 8 untuk WITA, 9 untuk WIT"
+        latitude:
+          type: "number"
+        longitude:
+          type: "number"
       required:
         - "id"
         - "name"
+        - "code"
+        - "province"
+        - "island"
+        - "utcOffset"
+        - "latitude"
+        - "longitude"
     CreatePlanRequest:
       type: "object"
       properties:
@@ -1341,8 +1389,10 @@ components:
         adults:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang dewasa"
         childAges:
+          maxItems: 5
           type: "array"
           items:
             type: "integer"
@@ -1462,6 +1512,7 @@ components:
         people:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang berusia 3 tahun ke atas"
       required:
         - "city"
@@ -1620,12 +1671,33 @@ components:
           description: "ID keberangkatan, tipe kamar, atau tempat wisata"
         title:
           type: "string"
+        mode:
+          anyOf:
+            -
+              type: "string"
+              enum:
+                - "TRAIN"
+                - "BUS"
+                - "PLANE"
+            -
+              type: "null"
+          description: "Null untuk hotel dan wisata"
+        fromCity:
+          description: "Kota asal transportasi; null untuk hotel dan wisata"
+          type:
+            - "string"
+            - "null"
+        city:
+          type: "string"
+          description: "Kota tujuan transportasi, atau kota tempat hotel dan wisata berada"
         startAt:
           type: "string"
           format: "date-time"
+          description: "Jam lokal"
         endAt:
           type: "string"
           format: "date-time"
+          description: "Jam lokal"
         quantity:
           type: "integer"
           minimum: 1
@@ -1655,6 +1727,9 @@ components:
         - "type"
         - "refId"
         - "title"
+        - "mode"
+        - "fromCity"
+        - "city"
         - "startAt"
         - "endAt"
         - "quantity"
@@ -1694,8 +1769,10 @@ components:
         adults:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang dewasa"
         childAges:
+          maxItems: 5
           type: "array"
           items:
             type: "integer"
@@ -1807,6 +1884,17 @@ components:
           enum:
             - "REPLACE"
             - "UPDATE"
+        mode:
+          anyOf:
+            -
+              type: "string"
+              enum:
+                - "TRAIN"
+                - "BUS"
+                - "PLANE"
+            -
+              type: "null"
+          description: "Moda pengganti; null kalau bukan transportasi"
         before:
           type: "string"
         after:
@@ -1822,6 +1910,7 @@ components:
       required:
         - "itemId"
         - "action"
+        - "mode"
         - "before"
         - "after"
         - "newPrice"
@@ -1909,6 +1998,9 @@ components:
           minLength: 1
         hotel:
           type: "string"
+        type:
+          type: "string"
+          description: "Jenis penginapan, mis. 'Hotel' atau 'Resor'"
         room:
           type: "string"
         area:
@@ -1917,6 +2009,17 @@ components:
           type: "integer"
           minimum: 1
           maximum: 5
+        rating:
+          anyOf:
+            -
+              type: "number"
+              minimum: 0
+              maximum: 5
+            -
+              type: "null"
+          description: "Nilai tamu, angka contoh"
+        description:
+          type: "string"
         facilities:
           type: "array"
           items:
@@ -1940,9 +2043,12 @@ components:
       required:
         - "roomId"
         - "hotel"
+        - "type"
         - "room"
         - "area"
         - "stars"
+        - "rating"
+        - "description"
         - "facilities"
         - "checkInTime"
         - "checkOutTime"
@@ -1971,6 +2077,7 @@ components:
         people:
           type: "integer"
           minimum: 1
+          maximum: 6
           description: "Jumlah orang berusia 3 tahun ke atas"
         mode:
           description: "Kosongkan untuk semua moda"
@@ -1979,6 +2086,13 @@ components:
             - "TRAIN"
             - "BUS"
             - "PLANE"
+        timeWindow:
+          type: "string"
+          enum:
+            - "MORNING"
+            - "AFTERNOON"
+            - "EVENING"
+          description: "Waktu berangkat: MORNING pagi, AFTERNOON siang sampai sore, EVENING malam"
       required:
         - "from"
         - "to"
@@ -2006,12 +2120,23 @@ components:
           type: "string"
         to:
           type: "string"
+        via:
+          type: "array"
+          items:
+            type: "string"
+          description: "Kota yang dilalui, berurutan"
+        facilities:
+          type: "array"
+          items:
+            type: "string"
         departAt:
           type: "string"
           format: "date-time"
+          description: "Jam lokal kota asal"
         arriveAt:
           type: "string"
           format: "date-time"
+          description: "Jam lokal kota tujuan"
         price:
           type: "integer"
           minimum: 0
@@ -2031,6 +2156,8 @@ components:
         - "class"
         - "from"
         - "to"
+        - "via"
+        - "facilities"
         - "departAt"
         - "arriveAt"
         - "price"
@@ -2040,6 +2167,39 @@ components:
       type: "array"
       items:
         $ref: "#/components/schemas/Transport"
+    TripLeg:
+      type: "object"
+      properties:
+        to:
+          type: "string"
+          minLength: 1
+          description: "ID kota tujuan ruas ini"
+        nights:
+          type: "integer"
+          minimum: 0
+          maximum: 14
+          description: "Malam menginap di kota itu; 0 untuk transit dan ruas terakhir"
+        mode:
+          description: "Moda yang diminta untuk ruas ini, mis. 'naik kereta' berarti TRAIN. Kosongkan hanya kalau tidak disebut"
+          type: "string"
+          enum:
+            - "TRAIN"
+            - "BUS"
+            - "PLANE"
+        timeWindow:
+          type: "string"
+          enum:
+            - "MORNING"
+            - "AFTERNOON"
+            - "EVENING"
+          description: "Waktu berangkat: MORNING pagi, AFTERNOON siang sampai sore, EVENING malam"
+        hotelArea:
+          type: "string"
+          minLength: 1
+          description: "Area menginap, mis. 'Malioboro'"
+      required:
+        - "to"
+        - "nights"
     UpdatePlanRequest:
       type: "object"
       properties:

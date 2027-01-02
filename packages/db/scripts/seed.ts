@@ -1,8 +1,9 @@
-// Isi database kosong dengan katalog sintetis dan akun demo. Jalankan: npm run db:seed
+// Isi database dengan katalog, dan akun demo kalau databasenya masih kosong. Jalankan: npm run db:seed
 import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { db } from "../src";
 import { generateCatalog } from "./generate";
+import { addCatalog, fillNewColumns } from "./seed-catalog";
 
 // Kredensial akun demo memang untuk dibagikan ke juri (SPEC.md bagian 5), bukan rahasia.
 const PASSWORD = "demo12345";
@@ -26,11 +27,15 @@ const NIGHTS = [new Date("2027-02-05"), new Date("2027-02-06")];
 const wib = (value: string) => new Date(`${value}:00+07:00`);
 
 async function main() {
-  if (await db.city.count()) {
-    throw new Error("Database sudah berisi data, seed tidak menimpanya. Seed hanya untuk database kosong.");
+  const catalog = generateCatalog();
+  const added = await addCatalog(db, catalog);
+  if (await db.user.count()) {
+    // Akun, saldo, dan rencana yang ada tidak disentuh
+    await fillNewColumns(db, catalog);
+    console.log(`Katalog dilengkapi: ${added} baris baru. Akun dan rencana yang ada tidak diubah.`);
+    return;
   }
 
-  const catalog = generateCatalog();
   const accounts = await Promise.all(
     FAMILIES.map(async (family, i) => ({
       id: randomUUID(),
@@ -43,14 +48,6 @@ async function main() {
 
   await db.$transaction(
     async (tx) => {
-      await tx.city.createMany({ data: catalog.cities });
-      await tx.station.createMany({ data: catalog.stations });
-      await tx.transport.createMany({ data: catalog.transports });
-      await tx.hotel.createMany({ data: catalog.hotels });
-      await tx.room.createMany({ data: catalog.rooms });
-      await tx.roomNight.createMany({ data: catalog.roomNights });
-      await tx.attraction.createMany({ data: catalog.attractions });
-
       const outbound = await tx.transport.findUniqueOrThrow({ where: { id: OUTBOUND } });
       const inbound = await tx.transport.findUniqueOrThrow({ where: { id: INBOUND } });
       const nights = await tx.roomNight.findMany({ where: { roomId: ROOM, date: { in: NIGHTS } } });

@@ -1,7 +1,7 @@
 import { apiErrorSchema, apiSuccessSchema, planSchema } from "@buywaee/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/plans/route";
-import { plans } from "../../helpers/plan-db";
+import { planDb, plans } from "../../helpers/plan-db";
 import { attraction, manualPlan, outbound, USER } from "../../helpers/rina";
 
 const getSession = vi.hoisted(() => vi.fn());
@@ -36,7 +36,15 @@ describe("POST /api/plans", () => {
   });
 
   it("menjawab 409 kalau kursi tidak cukup", async () => {
-    const response = await call({ ...manualPlan, adults: 500, items: [outbound] });
+    planDb.repairChange.findMany.mockResolvedValueOnce([
+      {
+        transportId: outbound.refId,
+        option: { disruptionId: "d1", expiresAt: new Date(Date.now() + 60_000) },
+        planItem: { quantity: 100 },
+      },
+    ]);
+
+    const response = await call({ ...manualPlan, items: [outbound] });
 
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(await response.json()).data.code).toBe("NOT_AVAILABLE");

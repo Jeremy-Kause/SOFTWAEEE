@@ -61,7 +61,7 @@ npm run db:seed
 ```
 
 - `npm run db:migrate` membuat tabel di database Neon (login dan 17 tabel aplikasi).
-- `npm run db:seed` mengisi database kosong dengan katalog sintetis dan akun demo (daftarnya di [README.md](./README.md#akun-demo)).
+- `npm run db:seed` mengisi database kosong dengan katalog dan akun demo, atau menambah katalog yang belum ada di database yang sudah berisi (akun demo di [README.md](./README.md#akun-demo)).
 - Lingkungan demo dan pengembangan dijelaskan di [ARCHITECTURE.md](./ARCHITECTURE.md) bagian 9.
 
 ## 5. Jalankan Aplikasi

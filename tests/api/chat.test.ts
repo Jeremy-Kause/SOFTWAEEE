@@ -459,4 +459,37 @@ describe("POST /api/chat", () => {
     expect(await response.json()).toMatchObject({ status: "error", data: { code: "UNAUTHORIZED" } });
     expect(createGemini).not.toHaveBeenCalled();
   });
+
+  it("mempertahankan pesan giliran lain yang selesai lebih dulu pada chatId yang sama", async () => {
+    chats.push({
+      id: CHAT_ID,
+      userId: USER,
+      planId: null,
+      messages: [{ id: "m0", role: "user", parts: [{ type: "text", text: "Awal" }] }],
+      updatedAt: new Date(),
+    });
+    createGemini.mockReturnValue(
+      new MockLanguageModelV4({
+        doStream: async () => {
+          // Simulasikan tab lain menyelesaikan giliran saat stream ini masih berjalan
+          chats[0].messages.push(
+            { id: "m-other-u", role: "user", parts: [{ type: "text", text: "Dari tab lain" }] },
+            { id: "m-other-a", role: "assistant", parts: [{ type: "text", text: "Balasan tab lain" }] },
+          );
+          return mockModel({ text: ["Balasan tab ini."] }).doStream({} as never);
+        },
+      }),
+    );
+
+    const response = await call({ chatId: CHAT_ID, planId: null, message: "Dari tab ini" });
+    expect(response.status).toBe(200);
+    await response.text();
+
+    const texts = JSON.stringify(chats[0].messages);
+    expect(texts).toContain("Dari tab lain");
+    expect(texts).toContain("Balasan tab lain");
+    expect(texts).toContain("Dari tab ini");
+    expect(texts).toContain("Balasan tab ini.");
+    expect(chats[0].messages).toHaveLength(5);
+  });
 });

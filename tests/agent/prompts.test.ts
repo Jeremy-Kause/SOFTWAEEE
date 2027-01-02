@@ -1,4 +1,11 @@
-import { ACTIVE_PROMPT_VERSION, SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2, buildSystemPrompt } from "@buywaee/agent";
+import {
+  ACTIVE_PROMPT_VERSION,
+  SYSTEM_PROMPT_V1,
+  SYSTEM_PROMPT_V2,
+  SYSTEM_PROMPT_V3,
+  SYSTEM_PROMPT_V4,
+  buildSystemPrompt,
+} from "@buywaee/agent";
 import { describe, expect, it } from "vitest";
 
 describe("system prompt aktif", () => {
@@ -10,8 +17,7 @@ describe("system prompt aktif", () => {
     expect(SYSTEM_PROMPT_V1).not.toMatch(/Rina Wulandari|history/);
   });
 
-  it("memakai versi v2 dan memuat aturan perencanaan sekaligus gangguan/perbaikan", () => {
-    expect(ACTIVE_PROMPT_VERSION).toBe("v2");
+  it("memakai versi v2 untuk aturan perencanaan sekaligus gangguan/perbaikan", () => {
     expect(SYSTEM_PROMPT_V2).toMatch(/Bahasa Indonesia/i);
     expect(SYSTEM_PROMPT_V2).toMatch(/maksimal 2 pertanyaan/i);
     expect(SYSTEM_PROMPT_V2).toMatch(/usia setiap anak/i);
@@ -39,6 +45,28 @@ describe("system prompt aktif", () => {
     expect(SYSTEM_PROMPT_V2).not.toMatch(/Rina Wulandari|history/);
   });
 
+  it("memakai versi v3 yang menambahkan aturan pencarian katalog langsung", () => {
+    expect(SYSTEM_PROMPT_V3).toContain(SYSTEM_PROMPT_V2);
+    expect(SYSTEM_PROMPT_V3).toMatch(/search_hotels/);
+    expect(SYSTEM_PROMPT_V3).not.toMatch(/Rina Wulandari|history/);
+  });
+
+  it("memakai versi v4 untuk beberapa kota tanpa menyisakan aturan lama yang bertentangan", () => {
+    expect(ACTIVE_PROMPT_VERSION).toBe("v4");
+    expect(SYSTEM_PROMPT_V4).toMatch(/legs/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/includeAttraction/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/WITA/);
+    expect(SYSTEM_PROMPT_V4).not.toMatch(/selalu pulang pergi/);
+    expect(SYSTEM_PROMPT_V4).not.toMatch(/waktu dalam WIB/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/sudah total.*jangan dikalikan/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/kendaraan yang disebut pengguna \*\*wajib\*\* masuk ke `mode`/);
+    // Aturan v3 lainnya tetap ada
+    expect(SYSTEM_PROMPT_V4).toMatch(/usia setiap anak/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/create_repairs/);
+    expect(SYSTEM_PROMPT_V4).toMatch(/Pencarian katalog langsung/);
+    expect(SYSTEM_PROMPT_V4).not.toMatch(/Rina Wulandari|history/);
+  });
+
   it("menyertakan tanggal acuan dan rentang katalog tanpa planId saat belum ada rencana", () => {
     const prompt = buildSystemPrompt({ today: "2027-01-10" });
 
@@ -52,5 +80,16 @@ describe("system prompt aktif", () => {
     const prompt = buildSystemPrompt({ planId: "p1", today: "2027-01-10" });
 
     expect(prompt).toContain("planId: p1");
+  });
+
+  it("membaca DEMO_NOW saat today tidak dikirim eksplisit", () => {
+    const prev = process.env.DEMO_NOW;
+    process.env.DEMO_NOW = "2027-01-15T20:00:00Z"; // 2027-01-16 03:00 WIB
+    try {
+      expect(buildSystemPrompt()).toContain("Tanggal hari ini (WIB): 2027-01-16.");
+    } finally {
+      if (prev === undefined) delete process.env.DEMO_NOW;
+      else process.env.DEMO_NOW = prev;
+    }
   });
 });

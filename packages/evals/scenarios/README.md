@@ -12,6 +12,15 @@ Acuan evaluasi target PRD (minimal 8 dari 10 skenario berhasil, dan 4 kasus keam
 | `P4` | 4 | Budget tidak cukup (`Rp3.000.000`) | Chat baru, kereta, Malioboro | `BUDGET_NOT_MET`, `cheapestTotal: Rp4.700.000`, 3 saran persis dari hasil tool |
 | `P5` | 5 | Harga berubah sebelum dibayar | `DRAFT` `P1` + `dbSetup` ubah harga `KN 72` | `409 PRICE_CHANGED`, total baru `Rp4.900.000`, minta persetujuan ulang |
 
+## 2 Skenario Beberapa Kota (`multi-city.ts`)
+
+Tambahan di luar target 10 skenario PRD, jadi hanya berjalan kalau diminta: `npm run eval -- --only=M1,M2`.
+
+| ID | SPEC | Judul | Kondisi awal | Kunci utama |
+|---|---|---|---|---|
+| `M1` | 11 | Pesawat, kereta, bus, lalu pesawat | Chat baru, seed utuh | Satu `create_bundle` dengan 4 ruas Jakarta → Surabaya → Malang (2 malam) → Denpasar (3 malam) → Surabaya, total `Rp5.180.000` |
+| `M2` | 12 | Solo ke dua kota, kereta pagi, tanpa wisata | Chat baru, seed utuh | Yogyakarta → Jakarta (2 malam) → Surabaya (2 malam) → Yogyakarta, tanpa tiket wisata, total `Rp2.530.000` |
+
 ## 5 Skenario Gangguan (`disruption.ts`)
 
 Basis: rencana contoh `ACTIVE` milik `demo1@travelwaee.test` (`Rp4.700.000`: `KN 72`, `Griya Malioboro`, `Taman Sari`, `KN 73`).

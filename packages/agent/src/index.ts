@@ -4,6 +4,8 @@ export { PIN_REJECTED_MESSAGE, containsPin } from "./pin-guard";
 export { ACTIVE_PROMPT_VERSION, buildSystemPrompt } from "./prompts";
 export { SYSTEM_PROMPT_V1 } from "./prompts/v1";
 export { SYSTEM_PROMPT_V2 } from "./prompts/v2";
+export { SYSTEM_PROMPT_V3 } from "./prompts/v3";
+export { SYSTEM_PROMPT_V4 } from "./prompts/v4";
 export { agentErrorMessage, streamAgent } from "./stream-agent";
 export { createTools } from "./tools";
 export { corePlanFunctions, type PlanFunctions } from "./tools/plan-functions";

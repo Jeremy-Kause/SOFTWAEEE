@@ -10,21 +10,24 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ArrowRightIcon,
-  BusIcon,
-  HotelIcon,
   LinkChainIcon,
   LockIcon,
-  PlaneIcon,
+  planItemIcon,
   PlusIcon,
-  TicketIcon,
-  TrainIcon,
 } from "@/components/ui/icons";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-session";
-import { getAttractions, getHotels, getTransports, isApiClientError, updatePlan, type City } from "@/lib/api-client";
-import { JAVA_HUBS } from "@/lib/artwork";
-import { countBillablePeople, formatDateRange, formatPriceDiff, formatRupiah, formatTimeWib } from "@/lib/format";
+import { getAttractions, getHotels, getTransports, isApiClientError, updatePlan } from "@/lib/api-client";
+import {
+  countBillablePeople,
+  formatDateRange,
+  formatPriceDiff,
+  formatRupiah,
+  formatShortDateTime,
+  formatTime,
+} from "@/lib/format";
+import { cityCode, cityId, planCities, routeCodes } from "@/lib/plan-route";
 import type { PlanItemInput } from "@/lib/search-helpers";
 
 interface BundlePreviewCardProps {
@@ -40,20 +43,6 @@ interface SwapCandidate {
   sub: string;
   price: number;
   input: PlanItemInput;
-}
-
-function itemIcon(type: PlanItem["type"], title: string) {
-  if (type === "HOTEL") return HotelIcon;
-  if (type === "ATTRACTION") return TicketIcon;
-  if (/pesawat|air|na\s/i.test(title)) return PlaneIcon;
-  if (/bus|sinar/i.test(title)) return BusIcon;
-  return TrainIcon;
-}
-
-function resolveCityId(cityNameOrId: string, cities: City[]): string {
-  const lower = cityNameOrId.trim().toLowerCase();
-  const match = cities.find((c) => c.id.toLowerCase() === lower || c.name.toLowerCase() === lower);
-  return match?.id ?? lower;
 }
 
 function itemToInput(item: PlanItem): PlanItemInput {
@@ -93,53 +82,47 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
     setLoadingCandidates(true);
 
     const billable = countBillablePeople(plan.adults, plan.childAges);
-    const fromId = resolveCityId(plan.from, cities);
-    const toId = resolveCityId(plan.to, cities);
+    const city = cityId(cities, item.city);
+    const startDate = item.startAt.slice(0, 10);
 
     try {
       if (item.type === "TRANSPORT") {
-        const isReturn = Boolean(item.dependsOnItemId);
         const list = await getTransports({
-          from: isReturn ? toId : fromId,
-          to: isReturn ? fromId : toId,
-          date: isReturn ? plan.endDate : plan.startDate,
+          from: cityId(cities, item.fromCity ?? plan.from),
+          to: city,
+          date: startDate,
           people: billable,
         });
         setCandidates(
           list.slice(0, 5).map((t) => ({
             refId: t.id,
             title: `${t.code} ${t.operator} · ${t.class}`,
-            sub: `${formatTimeWib(t.departAt)}–${formatTimeWib(t.arriveAt)} · sisa ${t.seatsLeft} kursi`,
+            sub: `${formatTime(t.departAt)}–${formatTime(t.arriveAt)} · sisa ${t.seatsLeft} kursi`,
             price: t.totalPrice,
             input: { type: "TRANSPORT", refId: t.id },
           })),
         );
       } else if (item.type === "HOTEL") {
-        const rooms = await getHotels({
-          city: toId,
-          checkIn: plan.startDate,
-          checkOut: plan.endDate,
-          people: billable,
-        });
+        const checkOut = item.endAt.slice(0, 10);
+        const rooms = await getHotels({ city, checkIn: startDate, checkOut, people: billable });
         setCandidates(
           rooms.slice(0, 5).map((r) => ({
             refId: r.roomId,
             title: `${r.hotel} · ${r.room}`,
-            sub: `Area ${r.area} · ${r.roomsNeeded} kamar`,
+            sub: `Area ${r.area} · ${r.roomsNeeded} kamar${r.rating ? ` · nilai ${r.rating}` : ""}`,
             price: r.totalPrice,
-            input: { type: "HOTEL", refId: r.roomId, checkIn: plan.startDate, checkOut: plan.endDate },
+            input: { type: "HOTEL", refId: r.roomId, checkIn: startDate, checkOut },
           })),
         );
       } else {
-        const visitDate = item.startAt.slice(0, 10);
-        const attractions = await getAttractions({ city: toId, date: visitDate, people: billable });
+        const attractions = await getAttractions({ city, date: startDate, people: billable });
         setCandidates(
           attractions.slice(0, 5).map((a) => ({
             refId: a.id,
             title: a.name,
-            sub: `Buka ${a.openTime}–${a.closeTime} WIB`,
+            sub: `Buka ${a.openTime}–${a.closeTime}`,
             price: a.totalPrice,
-            input: { type: "ATTRACTION", refId: a.id, date: visitDate },
+            input: { type: "ATTRACTION", refId: a.id, date: startDate },
           })),
         );
       }
@@ -171,8 +154,7 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
 
   const billable = countBillablePeople(plan.adults, plan.childAges);
   const remaining = plan.budget ? plan.budget - plan.total : null;
-  const fromCode = JAVA_HUBS[plan.from.toLowerCase()]?.code ?? "JKT";
-  const toCode = JAVA_HUBS[plan.to.toLowerCase()]?.code ?? "YOG";
+  const route = routeCodes(planCities(plan).map((name) => cityCode(cities, name)));
   const activeItems = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
 
   return (
@@ -180,7 +162,7 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
       <div className="border-b border-[var(--hairline)] px-5 py-4">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--earth-bright)]">
-            {fromCode} ⇄ {toCode}
+            {route}
           </span>
           <div className="flex items-center gap-2">
             <Badge tone="earth">{plan.status === "DRAFT" ? "Draf 1 Bundle" : plan.status}</Badge>
@@ -224,8 +206,9 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
 
         <div className="surface-inset divide-y divide-[var(--hairline)] rounded-xl">
           {activeItems.map((item) => {
-            const Icon = itemIcon(item.type, item.title);
+            const Icon = planItemIcon(item);
             const openSwap = swappingItemId === item.id;
+            const parent = plan.items.find((i) => i.id === item.dependsOnItemId);
 
             return (
               <div key={item.id} className="px-3.5 py-3">
@@ -235,12 +218,13 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-medium text-[var(--ink-1)]">{item.title}</p>
                       <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--ink-3)]">
-                        {formatTimeWib(item.startAt)}–{formatTimeWib(item.endAt)}
+                        {formatShortDateTime(item.startAt)}
+                        {item.type === "TRANSPORT" ? ` – ${formatTime(item.endAt)}` : ` · ${item.city}`}
                       </p>
-                      {item.dependsOnItemId ? (
+                      {parent ? (
                         <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[var(--ink-3)]">
                           <LinkChainIcon size={10} className="text-[var(--earth)]" />
-                          Terhubung ke pergi
+                          Mengikuti transportasi ke {parent.city}
                         </span>
                       ) : null}
                     </div>
@@ -312,7 +296,7 @@ export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStar
             </button>
             <button
               type="button"
-              onClick={() => onRequestChange("Ganti ke bus supaya lebih hemat, budget 6 juta.")}
+              onClick={() => onRequestChange("Cari pilihan transportasi atau hotel yang lebih hemat untuk rencana ini.")}
               className="btn-secondary-depth h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
             >
               Coba lebih hemat

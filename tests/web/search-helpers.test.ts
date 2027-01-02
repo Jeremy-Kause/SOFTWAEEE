@@ -18,6 +18,9 @@ const makeEntry = (
     type: "TRANSPORT",
     refId: "trn-1",
     title: "KN 72",
+    mode: "TRAIN",
+    fromCity: "Jakarta",
+    city: "Yogyakarta",
     startAt: "2027-02-05T08:00:00+07:00",
     endAt: "2027-02-05T15:00:00+07:00",
     quantity: 4,
@@ -65,19 +68,27 @@ describe("search-helpers", () => {
       id: "atr",
       type: "ATTRACTION",
       title: "Taman Sari · Tiket Keluarga",
-      startAt: "2027-02-05T09:00:00+07:00",
-      endAt: "2027-02-05T15:00:00+07:00",
+      startAt: "2027-02-05T15:59:00+07:00",
+      endAt: "2027-02-05T17:59:00+07:00",
+    });
+    const exactGapAttraction = makeEntry({
+      id: "atr2",
+      type: "ATTRACTION",
+      title: "Taman Sari · Tiket Keluarga",
+      startAt: "2027-02-05T16:00:00+07:00",
+      endAt: "2027-02-05T18:00:00+07:00",
     });
     const earlyReturn = makeEntry(
-      { id: "ret", startAt: "2027-02-05T14:00:00+07:00", endAt: "2027-02-05T21:00:00+07:00" },
+      { id: "ret", startAt: "2027-02-05T15:59:00+07:00", endAt: "2027-02-05T21:00:00+07:00" },
       "RETURN",
     );
     const validReturn = makeEntry(
-      { id: "ret2", startAt: "2027-02-07T16:00:00+07:00", endAt: "2027-02-07T23:00:00+07:00" },
+      { id: "ret2", startAt: "2027-02-05T16:00:00+07:00", endAt: "2027-02-05T23:00:00+07:00" },
       "RETURN",
     );
 
     expect(detectManualScheduleIssue([outbound, earlyAttraction])).toContain("Taman Sari");
+    expect(detectManualScheduleIssue([outbound, exactGapAttraction])).toBeNull();
     expect(detectManualScheduleIssue([outbound, earlyReturn])).toContain("Transportasi pulang");
     expect(detectManualScheduleIssue([outbound, validReturn])).toBeNull();
   });

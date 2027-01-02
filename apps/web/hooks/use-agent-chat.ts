@@ -6,6 +6,8 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getChatHistory, isApiClientError } from "@/lib/api-client";
 import {
+  CLIENT_PIN_REJECTED_MESSAGE,
+  containsClientPin,
   createAgentChatFetch,
   extractLastUserText,
   uiMessagesToChatTurns,
@@ -24,11 +26,17 @@ function createChatId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  return `chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function containsPinAttempt(text: string): boolean {
-  return /\b\d{6}\b/.test(text) && /pin|bayar|sandi|kode|setuju/i.test(text);
+  // Fallback UUID v4 valid saat crypto.randomUUID tidak tersedia (mis. HTTP non-HTTPS)
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 function makeWelcomeMessages(welcomeMessage?: string): AgentUIMessage[] {
@@ -170,7 +178,7 @@ export function useAgentChat({
       const nowIso = new Date().toISOString();
 
       // RULE.md bagian 7 & SPEC.md bagian 5: PIN tidak pernah dikirim ke server percakapan atau log agen
-      if (containsPinAttempt(trimmed)) {
+      if (containsClientPin(trimmed)) {
         setMessages((prev) => [
           ...prev,
           {
@@ -182,12 +190,7 @@ export function useAgentChat({
           {
             id: `a-guard-${Date.now() + 1}`,
             role: "assistant",
-            parts: [
-              {
-                type: "text",
-                text: "Demi keamanan keluarga, PIN tidak pernah dikirim lewat percakapan agen. Periksa rincian lalu masukkan PIN hanya di halaman Konfirmasi.",
-              },
-            ],
+            parts: [{ type: "text", text: CLIENT_PIN_REJECTED_MESSAGE }],
             metadata: { createdAt: nowIso, pinWarning: true },
           },
         ]);

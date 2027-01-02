@@ -7,6 +7,7 @@ import { countPayingPeople } from "../pricing/people";
 import { findSelection, type PlanItemInput } from "./find-selection";
 import { findPlan, planInclude } from "./get-plan";
 import { toPlanItems } from "./plan-items";
+import { planLegs } from "./plan-legs";
 import { toPlan } from "./to-plan";
 
 const notDraft = () => new AppError("INVALID_STATUS", "Rencana yang sudah dibayar tidak bisa diubah.");
@@ -22,8 +23,7 @@ export async function updatePlan(
     if (plan.status !== "DRAFT") throw notDraft();
 
     const trip = {
-        from: plan.originCityId,
-        to: plan.destinationCityId,
+        legs: planLegs(plan),
         startDate: toWib(plan.startDate).slice(0, 10),
         endDate: toWib(plan.endDate).slice(0, 10),
         people: countPayingPeople(plan.adults, plan.childAges),

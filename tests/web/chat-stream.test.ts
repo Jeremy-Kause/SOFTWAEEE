@@ -1,78 +1,21 @@
-// Pengujian parser SSE streaming agen, helper transport useChat, dan konversi UIMessage AI SDK 7.
-import { readFileSync } from "node:fs";
+// Pengujian helper transport useChat, penjaga PIN sisi browser, dan konversi UIMessage AI SDK 7.
 import { describe, expect, it, vi } from "vitest";
 import { isApiClientError } from "@/lib/api-client";
 import {
-  consumeAgentStream,
+  containsClientPin,
   createAgentChatFetch,
   extractLastUserText,
   toolStepLabel,
   uiMessagesToChatTurns,
-  type AgentStep,
-  type BudgetErrorInfo,
 } from "@/lib/chat-stream";
 
-function toStream(text: string, chunkSize = 37): ReadableStream<Uint8Array> {
-  const bytes = new TextEncoder().encode(text);
-  return new ReadableStream({
-    start(controller) {
-      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-        controller.enqueue(bytes.subarray(offset, offset + chunkSize));
-      }
-      controller.close();
-    },
-  });
-}
-
 describe("chat-stream", () => {
-  it("mem-parsing stream contoh Docs/chat-stream/bundle.sse (teks, langkah tool, dan data-plan)", async () => {
-    const raw = readFileSync("Docs/chat-stream/bundle.sse", "utf8");
-    let text = "";
-    const steps: AgentStep[] = [];
-    const planIds: string[] = [];
-
-    await consumeAgentStream(toStream(raw), {
-      onTextDelta: (delta) => {
-        text += delta;
-      },
-      onToolStart: (step) => steps.push(step),
-      onToolDone: (id, meta) => {
-        const target = steps.find((s) => s.id === id);
-        if (target) target.status = meta?.status ?? "done";
-      },
-      onPlanId: (id) => planIds.push(id),
-    });
-
-    expect(text).toBe("Aku cek kotanya dulu.Ini bundle untuk kalian: totalnya Rp4.700.000, masih di bawah budget.");
-    expect(steps.map((s) => ({ tool: s.tool, status: s.status }))).toEqual([
-      { tool: "list_cities", status: "done" },
-      { tool: "create_bundle", status: "done" },
-    ]);
-    expect(planIds).toEqual(["p1"]);
-  });
-
-  it("menangkap detail BUDGET_NOT_MET dari stream contoh Docs/chat-stream/budget-not-met.sse", async () => {
-    const raw = readFileSync("Docs/chat-stream/budget-not-met.sse", "utf8");
-    let capturedBudget: BudgetErrorInfo | undefined;
-    const steps: AgentStep[] = [];
-
-    await consumeAgentStream(toStream(raw), {
-      onToolStart: (step) => steps.push(step),
-      onToolDone: (id, meta) => {
-        const target = steps.find((s) => s.id === id);
-        if (target) {
-          target.status = meta?.status ?? "done";
-          target.detail = meta?.detail;
-        }
-        if (meta?.budgetError) capturedBudget = meta.budgetError;
-      },
-    });
-
-    expect(steps[0]).toMatchObject({ tool: "create_bundle", status: "error", detail: "BUDGET_NOT_MET" });
-    expect(capturedBudget).toEqual({
-      cheapestTotal: 4_700_000,
-      suggestions: ["Kurangi 1 malam menginap", "Berangkat hari Kamis"],
-    });
+  it("containsClientPin menangkap PIN polos maupun dengan kata kunci tanpa false positive rupiah/tanggal", () => {
+    expect(containsClientPin("123456")).toBe(true);
+    expect(containsClientPin("123-456")).toBe(true);
+    expect(containsClientPin("PIN saya 123 456 tolong bayar")).toBe(true);
+    expect(containsClientPin("Budget Rp6.000.000 untuk tanggal 2027-02-05")).toBe(false);
+    expect(containsClientPin("Halo, saya mau ke Jogja")).toBe(false);
   });
 
   it("mengonversi riwayat UIMessage menjadi ChatTurn beserta langkah tool dan planId", () => {

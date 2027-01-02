@@ -8,10 +8,11 @@ import { OTHER_USER, PIN, USER } from "./rina";
 const catalog = generateCatalog();
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
 const cities = byId(catalog.cities);
-const hotels = byId(catalog.hotels as { id: string; cityId: string; name: string }[]);
+const withCity = <T extends { cityId: string }>(rows: T[]) => rows.map((row) => ({ ...row, city: cities.get(row.cityId)! }));
+const hotels = byId(withCity(catalog.hotels as { id: string; cityId: string; name: string }[]));
 const rooms = byId(catalog.rooms as { id: string; hotelId: string; name: string; capacity: number }[]);
-const attractions = byId(catalog.attractions);
-const stations = byId([...catalog.stations].map((row) => ({ ...row, id: row.id as string, city: cities.get(row.cityId)! })));
+const attractions = byId(withCity(catalog.attractions));
+const stations = byId(withCity(catalog.stations));
 export const transports = catalog.transports.map((row) => ({
   ...row,
   id: row.id as string,
@@ -22,6 +23,12 @@ export const transports = catalog.transports.map((row) => ({
 }));
 
 export const roomNights = catalog.roomNights.map((row) => ({ ...row, date: row.date as Date }));
+const nightsOf = new Map<string, typeof roomNights>();
+for (const night of roomNights) {
+  const nights = nightsOf.get(night.roomId);
+  if (nights) nights.push(night);
+  else nightsOf.set(night.roomId, [night]);
+}
 
 type ItemRow = {
   id: string;
@@ -157,16 +164,18 @@ export const planDb = {
     ),
   },
   room: {
+    findUnique: vi.fn(async ({ where }) => {
+      const row = rooms.get(where.id);
+      return row ? { ...row, hotel: hotels.get(row.hotelId)! } : null;
+    }),
     findMany: vi.fn(async ({ where, include }) =>
       [...rooms.values()]
+        .map((row) => ({ ...row, hotel: hotels.get(row.hotelId)! }))
+        .filter((row) => row.hotel.cityId === where.hotel.cityId)
         .map((row) => ({
           ...row,
-          hotel: hotels.get(row.hotelId)!,
-          nights: roomNights.filter(
-            (night) => night.roomId === row.id && within(night.date, include.nights.where.date),
-          ),
-        }))
-        .filter((row) => row.hotel.cityId === where.hotel.cityId),
+          nights: nightsOf.get(row.id)!.filter((night) => within(night.date, include.nights.where.date)),
+        })),
     ),
   },
   attraction: {

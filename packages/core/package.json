@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@buywaee/contracts": "*",
-    "@buywaee/db": "*"
+    "@buywaee/db": "*",
+    "better-auth": "^1.7.30"
   }
 }

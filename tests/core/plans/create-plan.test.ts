@@ -84,6 +84,8 @@ describe("createPlan", () => {
     ["dua hotel", { items: [hotel, hotel] }, /satu hotel/],
     ["rute transportasi berbeda", { items: [{ ...outbound, refId: "trn-kn30-20270205" }] }, /[Rr]ute/],
     ["keberangkatan tidak dikenal", { items: [{ ...outbound, refId: "trn-palsu" }] }, /tidak ditemukan/],
+    ["kamar tidak dikenal", { items: [{ ...hotel, refId: "room-palsu" }] }, /tidak ditemukan/],
+    ["kamar di kota lain", { items: [{ ...hotel, refId: "room-grha-thamrin-standard" }] }, /kota tujuan/],
     ["wisata di kota lain", { items: [{ ...attraction, refId: "atr-monas" }] }, /tidak ada di kota tujuan/],
     ["kota tidak dikenal", { to: "atlantis" }, /[Kk]ota/],
   ])("menolak %s tanpa menyimpan rencana", async (_case, change, message) => {

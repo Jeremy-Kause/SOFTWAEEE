@@ -13,3 +13,4 @@ export const chatSchema = z.object({
   planId: idSchema.nullable(),
   messages: z.array(z.record(z.string(), z.unknown())),
 });
+export type ChatHistory = z.infer<typeof chatSchema>;

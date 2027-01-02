@@ -3,20 +3,18 @@
 
 import type { Plan, PlanItem } from "@buywaee/contracts";
 import Link from "next/link";
+import { createElement } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  BusIcon,
-  HotelIcon,
-  PlaneIcon,
+  planItemIcon,
   ShieldCheckIcon,
-  TicketIcon,
-  TrainIcon,
   WrenchIcon,
 } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
-import { JAVA_HUBS } from "@/lib/artwork";
-import { formatDateId, formatDuration, formatRupiah, formatTimeWib, itemStatusMeta } from "@/lib/format";
+import { useSession } from "@/hooks/use-session";
+import { formatDateId, formatDuration, formatRupiah, formatTime, itemStatusMeta } from "@/lib/format";
+import { cityCode } from "@/lib/plan-route";
 
 interface TicketPassModalProps {
   plan: Plan | null;
@@ -63,21 +61,13 @@ function DeterministicQr({ seed }: { seed: string }) {
   );
 }
 
-function ItemIcon({ item, size }: { item: PlanItem; size: number }) {
-  if (item.type === "HOTEL") return <HotelIcon size={size} />;
-  if (item.type === "ATTRACTION") return <TicketIcon size={size} />;
-  if (/pesawat|air|na\s/i.test(item.title)) return <PlaneIcon size={size} />;
-  if (/bus|sinar/i.test(item.title)) return <BusIcon size={size} />;
-  return <TrainIcon size={size} />;
-}
-
 export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
+  const { cities } = useSession();
   if (!plan || !item) return null;
 
   const st = itemStatusMeta(item.status);
-  const isReturn = item.type === "TRANSPORT" && Boolean(item.dependsOnItemId);
-  const fromCode = JAVA_HUBS[(isReturn ? plan.to : plan.from).toLowerCase()]?.code ?? "JKT";
-  const toCode = JAVA_HUBS[(isReturn ? plan.from : plan.to).toLowerCase()]?.code ?? "YOG";
+  const fromCode = cityCode(cities, item.fromCity ?? plan.from);
+  const toCode = cityCode(cities, item.city);
   const code = item.bookingCode ?? "DRAF";
 
   return (
@@ -89,17 +79,15 @@ export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="surface-inset flex h-9 w-9 items-center justify-center rounded-xl text-[var(--earth-bright)]">
-                  <ItemIcon item={item} size={17} />
+                  {createElement(planItemIcon(item), { size: 17 })}
                 </span>
                 <div>
                   <p className="text-[11px] font-medium text-[var(--ink-3)]">
                     {item.type === "TRANSPORT"
-                      ? isReturn
-                        ? "Transportasi Pulang"
-                        : "Transportasi Pergi"
+                      ? `Transportasi ke ${item.city}`
                       : item.type === "HOTEL"
-                        ? "Voucher Penginapan"
-                        : "Tiket Wisata"}
+                        ? `Voucher Penginapan di ${item.city}`
+                        : `Tiket Wisata di ${item.city}`}
                   </p>
                   <p className="text-[14px] font-bold text-[var(--ink-1)]">{item.title}</p>
                 </div>
@@ -112,7 +100,7 @@ export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
                 <div>
                   <p className="font-mono text-xl font-bold text-[var(--ink-1)]">{fromCode}</p>
                   <p className="tabular font-mono text-[12px] text-[var(--earth-bright)]">
-                    {formatTimeWib(item.startAt)}
+                    {formatTime(item.startAt)}
                   </p>
                 </div>
                 <div className="flex flex-1 flex-col items-center px-2">
@@ -128,7 +116,7 @@ export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
                 <div className="text-right">
                   <p className="font-mono text-xl font-bold text-[var(--ink-1)]">{toCode}</p>
                   <p className="tabular font-mono text-[12px] text-[var(--earth-bright)]">
-                    {formatTimeWib(item.endAt)}
+                    {formatTime(item.endAt)}
                   </p>
                 </div>
               </div>
@@ -140,7 +128,7 @@ export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
                     {formatDateId(item.startAt.slice(0, 10))}
                   </p>
                   <p className="tabular font-mono text-[11px] text-[var(--earth-bright)]">
-                    {formatTimeWib(item.startAt)}
+                    {formatTime(item.startAt)}
                   </p>
                 </div>
                 <div className="text-right">
@@ -149,7 +137,7 @@ export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
                     {formatDateId(item.endAt.slice(0, 10))}
                   </p>
                   <p className="tabular font-mono text-[11px] text-[var(--earth-bright)]">
-                    {formatTimeWib(item.endAt)}
+                    {formatTime(item.endAt)}
                   </p>
                 </div>
               </div>

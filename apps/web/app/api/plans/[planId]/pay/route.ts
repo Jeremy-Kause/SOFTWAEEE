@@ -1,3 +1,4 @@
+// Setujui dan bayar satu rencana draf dengan PIN (Docs/API.md, endpoint 12).
 import { payRequestSchema } from "@buywaee/contracts";
 import { payPlan } from "@buywaee/core";
 import { ok, readBody } from "@/lib/api-route";

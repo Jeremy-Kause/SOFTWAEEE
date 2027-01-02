@@ -11,6 +11,7 @@ flowchart LR
     A --> C[packages/core]
     A -->|/api/chat| AG[packages/agent]
     AG -->|8 tools| C
+    AG -->|chats| D
     AG --> G[Gemini Flash]
     C --> D[packages/db]
     D --> P[(Postgres di Neon)]
@@ -34,10 +35,10 @@ Nomor endpoint mengikuti API.md.
 | Perbaikan rencana | 13 | `repair_options`, `repair_changes` | `repairs` | Backend 2, LLM, Frontend |
 | Persetujuan dan pembaruan | 12, 14, 15, 16 | `payments`, `plan_events` | `payments` | Backend 1, Frontend |
 | Akun demo | 2, 20 | `user`, `profiles` | `demo` | Backend 1 |
-| Cari dan pesan | 3–6, 8 *(usulan v2: `/trains`, `/flights`, `/buses`)* | katalog | `catalog` | Backend 2, Frontend |
+| Cari dan pesan | 3–6, 8 | katalog | `catalog` | Backend 2, Frontend |
 | Langkah kerja agen | 17, 18 | `chats` | (`packages/agent`) | LLM, Frontend |
 
-> **Catatan revisi v2 (30 Desember 2026 — Opsi C):** cakupan multi-kota, wisata opsional, dan pemecahan pencarian transportasi per moda sedang diusulkan untuk didiskusikan tim; rincian perbedaannya dengan kode v1 tercatat di [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
+> **2 Januari 2027:** perjalanan beberapa kota, wisata opsional, dan katalog 18 kota sudah aktif. Pencarian terpisah per moda belum; lihat [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
 
 ## 3. Folder
 
@@ -51,14 +52,14 @@ apps/web/
   app/trips/ dan app/trips/[planId]/  Perjalanan Saya
   app/trips/[planId]/repair/          Perbaikan
   app/trips/[planId]/confirm/         Konfirmasi (isi atau sebelum/sesudah, lalu PIN)
-  app/search/                         Cari dan pesan (usulan v2: {trains,flights,buses,hotels,attractions}/)
-  components/{plan,trip,repair,chat,search,ui}/
+  app/search/                         Cari dan pesan
+  components/{auth,confirm,home,layout,plan,trip,repair,chat,search,ui}/
   hooks/use-<nama>.ts
   lib/                                auth, pemanggil /api, format tampilan
 packages/
   contracts/src/                      skema Zod, satu file per bidang (lihat bawah)
   core/src/<modul>/                   tabel di bawah
-  db/                                 skema Prisma, migrasi, seed, data sintetis
+  db/                                 skema Prisma, migrasi, seed, data induk katalog per jenis di data/
   agent/src/{llm,tools}/              satu tool per file; loop agen di stream-agent.ts
   evals/                              skenario dan evaluasi agen
 tests/<area>/                         lihat tests/README.md
@@ -77,7 +78,7 @@ templates/                            contoh awal route, tool, dan test
 |---|---|---|
 | `catalog` | Cari kota, transportasi, kamar, dan wisata; sisa kursi yang bisa dijual | Backend 2 |
 | `pricing` | Orang yang dihitung, jumlah kamar, total, selisih biaya | Backend 2 |
-| `bundles` | Susun 1 bundle yang jadwalnya cocok dan masuk budget | Backend 2 |
+| `bundles` | Susun 1 bundle yang jadwalnya cocok dan masuk budget, untuk satu atau beberapa kota | Backend 2 |
 | `guard` | Tandai pesanan terdampak (ERD.md, aturan 2–4) | Backend 2 |
 | `repairs` | Susun 1 rekomendasi dan sampai 2 alternatif | Backend 2 |
 | `plans` | Buat, baca, dan ubah rencana; penumpang; riwayat | Backend 1 |
@@ -91,7 +92,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 |---|---|---|
 | 2 | `getProfile` (sudah ada) | `payments` |
 | 3 | `listCities` (sudah ada) | `catalog` |
-| 4 | `searchTransports` (sudah ada; *usulan v2 dipecah ke `searchTrains`, `searchFlights`, `searchBuses`*) | `catalog` |
+| 4 | `searchTransports` (sudah ada) | `catalog` |
 | 5 | `searchHotels` (sudah ada) | `catalog` |
 | 6 | `searchAttractions` (sudah ada) | `catalog` |
 | 7 | `createBundle` (sudah ada) | `bundles` |
@@ -161,8 +162,9 @@ Langkah 2 sampai 4 dikerjakan `sendChatMessage` (memakai `streamAgent({ model, u
 - Nama penumpang dan riwayat rencana tidak dikirim ke model.
 - `createBundle`, `getPlan`, `updatePlan`, dan `createRepairs` sudah disambungkan lewat `corePlanFunctions` di `tools/plan-functions.ts`: `updatePlan` memakai `actor` `"AGENT"`, dan `createRepairs` diikuti `getPlan` karena fungsi `core`-nya hanya mengembalikan pilihannya.
 - Teks hotel dan tempat wisata diperlakukan sebagai data, bukan perintah.
-- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v2`, mencakup perencanaan bundle serta gangguan/perbaikan) dan dirakit lewat `buildSystemPrompt`.
-- *Usulan v2 (Opsi C):* 8 tool di atas diperluas menjadi **10 tool** dengan memecah `search_transports` menjadi `search_trains`, `search_flights`, dan `search_buses`, serta mengarahkan agen memanggil tool pencarian secara berurutan per moda/kota sebelum `create_bundle`.
+- System prompt disimpan berversi di `packages/agent/src/prompts/` (aktif: `v4`, mencakup perencanaan satu dan beberapa kota serta gangguan/perbaikan) dan dirakit lewat `buildSystemPrompt`.
+- Perjalanan beberapa kota disusun dengan **satu** panggilan `create_bundle` memakai `legs`. Mencari transportasi dan hotel semua ruas, lalu memilih kombinasi termurah yang menyambung, dikerjakan `core` dalam satu langkah, jadi agen tidak merangkai jadwal sendiri.
+- `list_cities` dan `search_hotels` tidak mengirim koordinat dan deskripsi hotel ke model.
 - Di AI SDK 7 pakai `createUIMessageStreamResponse` dengan `toUIMessageStream`.
 
 ## 7. Pembayaran dan perbaikan
@@ -178,10 +180,11 @@ Wajib dipenuhi oleh `payments`:
 
 ## 8. Data
 
-- Tabel mengikuti ERD.md: 17 tabel aplikasi (v1 aktif) ditambah 4 tabel Better Auth. *Usulan v2 (Opsi C):* tambah tabel ke-18 `plan_stops`, kolom detail nullable per moda di `transports`, `legSequence` di `plan_items`, serta perluasan jaringan rute antar kota Pulau Jawa (lihat [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8).
+- Tabel mengikuti ERD.md: 17 tabel aplikasi ditambah 4 tabel Better Auth.
 - Uang `Int` rupiah. ID katalog berupa teks yang mudah dibaca, ID transaksi UUID.
-- Waktu disimpan UTC dan ditampilkan dalam WIB.
-- Data sintetis dibuat generator dengan seed tetap. Daftar yang wajib ada untuk demo tercatat di ERD.md.
+- Waktu disimpan UTC. API mengirim jam lokal kotanya beserta zonanya (`+07:00` WIB, `+08:00` WITA, `+09:00` WIT), dan halaman menampilkannya apa adanya. Waktu riwayat dan batas tahan memakai WIB.
+- Katalog dibuat generator tanpa angka acak dari data induk di `packages/db/data`. Mana yang asli, mana yang contoh, sumbernya, dan daftar yang wajib ada untuk demo tercatat di ERD.md.
+- `npm run db:seed` mengisi database kosong, atau menambah katalog yang belum ada tanpa menimpa stok, harga, akun, dan rencana.
 - Nomor identitas (NIK, paspor) tidak disimpan.
 - Peralihan dari skema lama: tambah migrasi baru yang menghapus tabel lama. Migrasi yang sudah ada tidak diubah.
 
@@ -202,8 +205,8 @@ Wajib dipenuhi oleh `payments`:
 | Tahap | Yang jalan | Diatur di |
 |---|---|---|
 | Sebelum commit | `npm run check`: test (termasuk kontrak API, `openapi.yml`, dan peta kode), cek tipe, lint | `.githooks/pre-commit` |
-| Pull request dan `main` | `npm run check` dan `npm run build` | `.github/workflows/ci.yml` |
-| `main` berubah | Deploy otomatis oleh Vercel yang terhubung ke repo GitHub | Pengaturan Vercel |
+| Pull request dan `main` | Job paralel `check` (`test`, `typecheck`, `lint`) dan `build`; run PR lama dibatalkan otomatis agar tidak menumpuk | `.github/workflows/ci.yml` |
+| `main` berubah | Deploy otomatis oleh Vercel (`ignoreCommand` melewati build saat hanya dokumen/test/evals/CI berubah) | Pengaturan Vercel & `apps/web/vercel.json` |
 
 - Vercel dengan **Root Directory** `apps/web`; variabel diisi di pengaturan Vercel. Fungsi dijalankan di Singapura (`apps/web/vercel.json`), satu wilayah dengan Neon.
 - Migrasi Neon tidak ikut otomatis; jalankan sebelum merge yang mengubah skema.
@@ -213,12 +216,14 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (24 Desember 2026):** kerangka paket, endpoint 1–6 (cek aplikasi, akun, dan pencarian), login Better Auth, modul `pricing` dan `catalog` di `core`, deploy pertama di Vercel, kerangka agen (8 tool dan loop 15 langkah; 4 tool rencana menunggu `core`), kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed (sudah dijalankan di Neon), test, CI, dan cek sebelum commit.
+**Sudah ada (2 Januari 2027):** kerangka paket, endpoint 1–12 dan 17–18, login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
+
+**Belum ada:** endpoint 13–16 dan 19–20 beserta fungsi `core` untuk `approveRepair`, `rejectRepairs`, `refundPlan`, `disruptPlan`, dan `resetDemo`.
 
 Urutan yang disarankan, satu alur penuh dulu:
 
 1. Skema Prisma dan seed sesuai ERD.md (Backend 1, Backend 2). Sudah.
-2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Pencarian sudah.
-3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend).
-4. `/api/chat` dan prompt agen (LLM). Kerangka agen sudah.
+2. Cari, susun bundle, bayar (Backend 2, Backend 1, Frontend). Sudah.
+3. Simulasi gangguan, tandai terdampak, susun perbaikan, setujui (Backend 2, Backend 1, Frontend). `guard`, `createRepairs`, dan UI sudah; route & fungsi `payments`/`demo` belum.
+4. `/api/chat` dan prompt agen (LLM). Sudah.
 5. Uji alur utama di aplikasi ter-deploy, 10 skenario uji, lalu video.

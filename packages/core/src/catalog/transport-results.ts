@@ -1,6 +1,8 @@
 // Ubah baris keberangkatan menjadi hasil pencarian: kursi cukup, termurah dulu.
 import type { Transport } from "@buywaee/contracts";
-import { toWib } from "./wib";
+import { toLocal } from "./wib";
+
+type StationRow = { name: string; city: { utcOffset: number } };
 
 export type TransportRow = {
     id: string;
@@ -12,8 +14,10 @@ export type TransportRow = {
     arriveAt: Date;
     price: number;
     seatsLeft: number;
-    origin: { name: string };
-    destination: { name: string };
+    via: string[];
+    facilities: string[];
+    origin: StationRow;
+    destination: StationRow;
 };
 
 export function toTransportResults(rows: TransportRow[], people: number, held: Map<string, number>): Transport[] {
@@ -26,8 +30,10 @@ export function toTransportResults(rows: TransportRow[], people: number, held: M
             class: row.class,
             from: row.origin.name,
             to: row.destination.name,
-            departAt: toWib(row.departAt),
-            arriveAt: toWib(row.arriveAt),
+            via: row.via,
+            facilities: row.facilities,
+            departAt: toLocal(row.departAt, row.origin.city.utcOffset),
+            arriveAt: toLocal(row.arriveAt, row.destination.city.utcOffset),
             price: row.price,
             totalPrice: row.price * people,
             seatsLeft: row.seatsLeft - (held.get(row.id) ?? 0),

@@ -20,16 +20,28 @@ describe("listCities", () => {
 });
 
 describe("searchTransports", () => {
-    it("mencari satu hari penuh menurut WIB", async () => {
-        vi.mocked(db.transport.findMany).mockResolvedValue([] as never);
+    it("mencari satu hari penuh menurut jam lokal kota asal", async () => {
+        const fromMakassar = (departAt: string) => ({
+            id: departAt,
+            departAt: new Date(`${departAt}:00+08:00`),
+            arriveAt: new Date(`${departAt}:00+07:00`),
+            price: 1,
+            seatsLeft: 9,
+            origin: { name: "A", city: { utcOffset: 8 } },
+            destination: { name: "B", city: { utcOffset: 7 } },
+        });
+        const times = ["2027-02-04T23:59", "2027-02-05T00:00", "2027-02-05T23:59", "2027-02-06T00:00"];
+        vi.mocked(db.transport.findMany).mockResolvedValue(times.map(fromMakassar) as never);
         vi.mocked(db.repairChange.findMany).mockResolvedValue([] as never);
 
-        await searchTransports({ from: "jakarta", to: "yogyakarta", date: "2027-02-05", people: 4 });
+        const results = await searchTransports({ from: "makassar", to: "jakarta", date: "2027-02-05", people: 4 });
 
+        expect(results.map(({ id }) => id)).toEqual(["2027-02-05T00:00", "2027-02-05T23:59"]);
+        // Dari tengah malam WIT sampai tengah malam WIB berikutnya, supaya ketiga zona terambil
         expect(vi.mocked(db.transport.findMany).mock.calls[0][0]?.where).toMatchObject({
-            origin: { cityId: "jakarta" },
-            destination: { cityId: "yogyakarta" },
-            departAt: { gte: new Date("2027-02-04T17:00:00Z"), lt: new Date("2027-02-05T17:00:00Z") },
+            origin: { cityId: "makassar" },
+            destination: { cityId: "jakarta" },
+            departAt: { gte: new Date("2027-02-04T15:00:00Z"), lt: new Date("2027-02-05T17:00:00Z") },
         });
     });
 
@@ -40,8 +52,8 @@ describe("searchTransports", () => {
             arriveAt: new Date("2027-02-05T15:00:00+07:00"),
             price: 350_000,
             seatsLeft: 6,
-            origin: { name: "Stasiun Pasar Senen" },
-            destination: { name: "Stasiun Lempuyangan" },
+            origin: { name: "Stasiun Pasar Senen", city: { utcOffset: 7 } },
+            destination: { name: "Stasiun Lempuyangan", city: { utcOffset: 7 } },
         };
         const hold = {
             transportId: train.id,

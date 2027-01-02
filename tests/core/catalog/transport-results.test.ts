@@ -11,8 +11,10 @@ const train = {
     arriveAt: new Date("2027-02-05T15:00:00+07:00"),
     price: 350_000,
     seatsLeft: 6,
-    origin: { name: "Stasiun Pasar Senen" },
-    destination: { name: "Stasiun Lempuyangan" },
+    via: ["Cirebon", "Purwokerto"],
+    facilities: ["AC"],
+    origin: { name: "Stasiun Pasar Senen", city: { utcOffset: 7 } },
+    destination: { name: "Stasiun Lempuyangan", city: { utcOffset: 7 } },
 };
 const bus = { ...train, id: "trn-sl72-20270205", mode: "BUS" as const, price: 300_000 };
 
@@ -23,6 +25,18 @@ describe("toTransportResults", () => {
         expect(results.map((r) => r.id)).toEqual(["trn-sl72-20270205", "trn-kn72-20270205"]);
         expect(results[1].totalPrice).toBe(1_400_000);
         expect(results[1].departAt).toBe("2027-02-05T08:00:00+07:00");
+    });
+
+    it("menulis jam berangkat dan tiba menurut zona kota masing-masing", () => {
+        const toJayapura = { ...train, destination: { name: "Bandara Sentani", city: { utcOffset: 9 } } };
+
+        const [result] = toTransportResults([toJayapura], 1, new Map());
+
+        expect(result).toMatchObject({
+            departAt: "2027-02-05T08:00:00+07:00",
+            arriveAt: "2027-02-05T17:00:00+09:00",
+            via: ["Cirebon", "Purwokerto"],
+        });
     });
 
     it("tetap menampilkan kalau kursinya pas", () => {

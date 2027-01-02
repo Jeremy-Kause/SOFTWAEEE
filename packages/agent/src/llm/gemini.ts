@@ -1,3 +1,4 @@
+// Pabrik model Gemini Flash menggunakan GEMINI_API_KEY dan GEMINI_MODEL dari environment.
 import { createGoogle } from "@ai-sdk/google";
 
 export function createGemini() {

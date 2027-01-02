@@ -6,16 +6,8 @@ import { useState } from "react";
 import { TicketPassModal } from "@/components/trip/ticket-pass-modal";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { BusIcon, HotelIcon, LinkChainIcon, PlaneIcon, TicketIcon, TrainIcon } from "@/components/ui/icons";
+import { LinkChainIcon, planItemIcon } from "@/components/ui/icons";
 import { formatDuration, formatRupiah, formatShortDateTime, itemStatusMeta } from "@/lib/format";
-
-function getCategoryIcon(item: PlanItem) {
-  if (item.type === "HOTEL") return HotelIcon;
-  if (item.type === "ATTRACTION") return TicketIcon;
-  if (/pesawat|air|na\s/i.test(item.title)) return PlaneIcon;
-  if (/bus|sinar/i.test(item.title)) return BusIcon;
-  return TrainIcon;
-}
 
 export function TripTimelineCard({ plan }: { plan: Plan }) {
   const [showArchived, setShowArchived] = useState(false);
@@ -43,9 +35,9 @@ export function TripTimelineCard({ plan }: { plan: Plan }) {
         <div className="p-5">
           <ol className="relative space-y-3 before:absolute before:top-4 before:bottom-4 before:left-[15px] before:w-px before:bg-[var(--hairline-mid)]">
             {activeItems.map((item, idx) => {
-              const Icon = getCategoryIcon(item);
+              const Icon = planItemIcon(item);
               const statusMeta = itemStatusMeta(item.status);
-              const hasParent = Boolean(item.dependsOnItemId);
+              const parentIndex = activeItems.findIndex((other) => other.id === item.dependsOnItemId);
 
               const surfaceClass =
                 item.status === "DISRUPTED"
@@ -66,7 +58,7 @@ export function TripTimelineCard({ plan }: { plan: Plan }) {
                           : "border-[var(--hairline-mid)] bg-[var(--void)] text-[var(--ink-2)]"
                     }`}
                   >
-                    0{idx + 1}
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
 
                   <button
@@ -99,10 +91,11 @@ export function TripTimelineCard({ plan }: { plan: Plan }) {
                                 #{item.bookingCode} · Lihat tiket
                               </span>
                             ) : null}
-                            {hasParent ? (
+                            {item.type !== "TRANSPORT" ? <span>{item.city}</span> : null}
+                            {parentIndex >= 0 ? (
                               <span className="inline-flex items-center gap-1">
                                 <LinkChainIcon size={11} className="text-[var(--earth)]" />
-                                Mengikuti leg 01
+                                Mengikuti pesanan {String(parentIndex + 1).padStart(2, "0")}
                               </span>
                             ) : null}
                           </div>

@@ -1,3 +1,4 @@
+// Cari kamar hotel yang tersedia di seluruh malam menginap (Docs/API.md, endpoint 5).
 import { hotelQuerySchema } from "@buywaee/contracts";
 import { searchHotels } from "@buywaee/core";
 import { ok, readQuery } from "@/lib/api-route";

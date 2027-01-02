@@ -5,12 +5,14 @@ import { db } from "@buywaee/db";
 import { listCities } from "../catalog/cities";
 import { toWib } from "../catalog/wib";
 import { AppError } from "../errors";
+import { sortItems } from "../plans/sort-items";
 import { countPayingPeople } from "../pricing/people";
 import { planTotal } from "../pricing/totals";
 import { toBundleItems } from "./bundle-items";
-import { findBundle, type BundleSearch } from "./find-bundle";
+import { findBundle } from "./find-bundle";
 import { planTitle } from "./plan-title";
 import { suggestChanges } from "./suggest-changes";
+import type { BundleSearch } from "./trip-legs";
 
 export type BundleRequest = BundleSearch & { budget: number };
 
@@ -28,11 +30,11 @@ const toItemRow = ({ id, type, refId, startAt, endAt, quantity, price, dependsOn
 });
 
 export async function createBundle(userId: string, request: BundleRequest): Promise<Plan> {
-    const { startDate, endDate, adults, childAges, budget } = request;
+    const { startDate, adults, childAges, budget } = request;
     const [result, cities] = await Promise.all([findBundle(request), listCities()]);
     if (!result.ok) throw new AppError("VALIDATION_ERROR", result.reason);
 
-    const { bundle } = result;
+    const { bundle, legs } = result;
     if (bundle.total > budget) {
         throw new AppError("BUDGET_NOT_MET", "Tidak ada bundle yang masuk budget.", {
             cheapestTotal: bundle.total,
@@ -41,12 +43,13 @@ export async function createBundle(userId: string, request: BundleRequest): Prom
     }
 
     const cityName = (id: string) => cities.find((city) => city.id === id)?.name ?? id;
-    const from = cityName(request.from);
-    const to = cityName(request.to);
-    const people = countPayingPeople(adults, childAges);
-    const items = toBundleItems(bundle, { fromName: from, toName: to, startDate, endDate, people });
+    const route = [request.from, ...legs.map((leg) => leg.to)].map(cityName);
+    // Tujuan utama rencana beberapa kota adalah kota terakhir tempat menginap
+    const destinationId = [...legs].reverse().find(({ nights }) => nights > 0)!.to;
+    const endDate = legs[legs.length - 1].date;
+    const items = toBundleItems(bundle, route, countPayingPeople(adults, childAges));
     const id = randomUUID();
-    const title = planTitle(from, to, startDate, endDate);
+    const title = planTitle(route, startDate, endDate);
     const event = { actor: "AGENT" as const, message: "Bundle disusun", createdAt: new Date() };
 
     await db.plan.create({
@@ -54,7 +57,7 @@ export async function createBundle(userId: string, request: BundleRequest): Prom
             id,
             userId,
             originCityId: request.from,
-            destinationCityId: request.to,
+            destinationCityId: destinationId,
             title,
             startDate: new Date(startDate),
             endDate: new Date(endDate),
@@ -71,8 +74,8 @@ export async function createBundle(userId: string, request: BundleRequest): Prom
         id,
         title,
         status: "DRAFT",
-        from,
-        to,
+        from: route[0],
+        to: cityName(destinationId),
         startDate,
         endDate,
         adults,
@@ -80,7 +83,7 @@ export async function createBundle(userId: string, request: BundleRequest): Prom
         budget,
         total: planTotal(items),
         summary: null,
-        items,
+        items: sortItems(items),
         passengers: [],
         disruption: null,
         repairOptions: [],

@@ -1,13 +1,16 @@
-// Formulir penyusun cepat 1 bundle yang langsung memanggil POST /api/plans/bundle beserta saran saat budget kurang.
+// Formulir penyusun cepat 1 bundle untuk satu atau beberapa kota lewat POST /api/plans/bundle, beserta saran budget.
 "use client";
 
-import type { Plan } from "@buywaee/contracts";
+import type { BundleRequest, Plan, TripLegInput } from "@buywaee/contracts";
 import { useState } from "react";
+import { TripLegsEditor } from "@/components/plan/trip-legs-editor";
+import { CitySelect } from "@/components/search/city-select";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SparklesIcon } from "@/components/ui/icons";
 import { InputField, SelectField } from "@/components/ui/input";
+import { Tabs } from "@/components/ui/tabs";
 import { useSession } from "@/hooks/use-session";
 import { createBundlePlan, isApiClientError } from "@/lib/api-client";
 import { formatRupiah } from "@/lib/format";
@@ -19,57 +22,110 @@ interface QuickBundleFormProps {
   onCancelNew?: () => void;
 }
 
+type Mode = "ALL" | "TRAIN" | "BUS" | "PLANE";
+type GenerateError = { message: string; cheapestTotal?: number; suggestions?: string[] };
+
+const SAMPLE_LEGS: TripLegInput[] = [
+  { to: "surabaya", nights: 0, mode: "PLANE" },
+  { to: "malang", nights: 2, mode: "TRAIN" },
+  { to: "denpasar", nights: 3, mode: "BUS" },
+  { to: "jakarta", nights: 0, mode: "PLANE" },
+];
+
+// Budget contoh yang cukup untuk rute bawaan tiap tab
+const SAMPLE_BUDGET = { SINGLE: "6000000", MULTI: "12000000" };
+
+function toGenerateError(err: unknown): GenerateError {
+  if (!isApiClientError(err)) return { message: "Gagal menyusun bundle perjalanan." };
+  const { cheapestTotal, suggestions } = err.details ?? {};
+  return {
+    message: err.message,
+    cheapestTotal: typeof cheapestTotal === "number" ? cheapestTotal : undefined,
+    suggestions: Array.isArray(suggestions) ? suggestions.filter((s): s is string => typeof s === "string") : undefined,
+  };
+}
+
 export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelNew }: QuickBundleFormProps) {
-  const { cities, refreshPlans } = useSession();
+  const { refreshPlans } = useSession();
+  const [tripType, setTripType] = useState<"SINGLE" | "MULTI">("SINGLE");
+  const [fromCity, setFromCity] = useState(initialTo === "jakarta" ? "yogyakarta" : "jakarta");
   const [toCity, setToCity] = useState(initialTo);
+  const [legs, setLegs] = useState(SAMPLE_LEGS);
   const [startDate, setStartDate] = useState("2027-02-05");
   const [endDate, setEndDate] = useState("2027-02-07");
   const [adults, setAdults] = useState("2");
   const [childAgesText, setChildAgesText] = useState("8, 5");
-  const [budget, setBudget] = useState("6000000");
-  const [mode, setMode] = useState<"ALL" | "TRAIN" | "BUS" | "PLANE">("TRAIN");
+  const [typedBudget, setTypedBudget] = useState<string | null>(null);
+  const budget = typedBudget ?? SAMPLE_BUDGET[tripType];
+  const [mode, setMode] = useState<Mode>(initialTo === "yogyakarta" ? "TRAIN" : "ALL");
   const [hotelArea, setHotelArea] = useState("");
+  const [withAttraction, setWithAttraction] = useState(true);
   const [generating, setGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<{
-    message: string;
-    cheapestTotal?: number;
-    suggestions?: string[];
-  } | null>(null);
+  const [generateError, setGenerateError] = useState<GenerateError | null>(null);
 
-  const destinationCities = cities.filter((c) => c.id !== "jakarta");
+  // Moda yang dipilih untuk rute lama belum tentu ada di rute baru
+  const changeRoute = (apply: () => void) => {
+    apply();
+    setMode("ALL");
+  };
+
+  const handleTripTypeChange = (nextType: "SINGLE" | "MULTI") => {
+    if (nextType === "MULTI" && legs[0]?.to === fromCity) {
+      const replacement =
+        ["yogyakarta", "surabaya", "denpasar", "bandung", "lombok"].find(
+          (city) => city !== fromCity && city !== legs[1]?.to,
+        ) ?? "yogyakarta";
+      setLegs([{ ...legs[0], to: replacement, mode: undefined }, ...legs.slice(1)]);
+    } else if (nextType === "SINGLE" && toCity === fromCity) {
+      setToCity(fromCity === "yogyakarta" ? "jakarta" : "yogyakarta");
+      setMode("ALL");
+    }
+    setTripType(nextType);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (generating) return;
     setGenerateError(null);
+
+    const adultsCount = Math.max(1, Math.min(6, Number(adults) || 2));
+    const childAges = parseChildAges(childAgesText);
+    if (adultsCount + childAges.length > 6) {
+      setGenerateError({ message: "Jumlah seluruh penumpang maksimal 6 orang (dewasa + anak)." });
+      return;
+    }
+    if (tripType === "MULTI" && !legs.some((leg) => leg.nights > 0)) {
+      setGenerateError({ message: "Minimal satu kota tujuan harus menginap (minimal 1 malam)." });
+      return;
+    }
+
     setGenerating(true);
 
+    const shared = {
+      from: fromCity,
+      startDate,
+      adults: adultsCount,
+      childAges,
+      budget: Math.max(100_000, Number(budget) || 6_000_000),
+      ...(withAttraction ? {} : { includeAttraction: false }),
+    };
+    const request: BundleRequest =
+      tripType === "MULTI"
+        ? { ...shared, legs }
+        : {
+            ...shared,
+            to: toCity,
+            endDate,
+            ...(mode !== "ALL" ? { modes: [mode] } : {}),
+            ...(hotelArea.trim() ? { hotelArea: hotelArea.trim() } : {}),
+          };
+
     try {
-      const created = await createBundlePlan({
-        from: "jakarta",
-        to: toCity,
-        startDate,
-        endDate,
-        adults: Math.max(1, Math.min(6, Number(adults) || 2)),
-        childAges: parseChildAges(childAgesText),
-        budget: Math.max(100_000, Number(budget) || 6_000_000),
-        ...(mode !== "ALL" ? { modes: [mode] } : {}),
-        ...(hotelArea.trim() ? { hotelArea: hotelArea.trim() } : {}),
-      });
+      const created = await createBundlePlan(request);
       await refreshPlans();
       onCreated(created);
     } catch (err: unknown) {
-      if (isApiClientError(err) && err.code === "BUDGET_NOT_MET") {
-        const cheapestTotal = typeof err.details?.cheapestTotal === "number" ? err.details.cheapestTotal : undefined;
-        const suggestions = Array.isArray(err.details?.suggestions)
-          ? err.details.suggestions.filter((s): s is string => typeof s === "string")
-          : undefined;
-        setGenerateError({ message: err.message, cheapestTotal, suggestions });
-      } else {
-        setGenerateError({
-          message: isApiClientError(err) ? err.message : "Gagal menyusun bundle perjalanan.",
-        });
-      }
+      setGenerateError(toGenerateError(err));
     } finally {
       setGenerating(false);
     }
@@ -80,9 +136,7 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
       <div className="mb-4 flex items-start justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold text-[var(--ink-1)]">Atur Kebutuhan Cepat</h2>
-          <p className="mt-0.5 text-[12px] text-[var(--ink-3)]">
-            Langsung panggil penyusun 1 bundle backend atau tulis di percakapan agen.
-          </p>
+          <p className="mt-0.5 text-[12px] text-[var(--ink-3)]">Isi rutenya di sini, atau tulis di percakapan agen.</p>
         </div>
         {onCancelNew ? (
           <button
@@ -104,7 +158,7 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
                 Termurah: {formatRupiah(generateError.cheapestTotal)}
               </p>
             ) : null}
-            {generateError.suggestions && generateError.suggestions.length > 0 ? (
+            {generateError.suggestions?.length ? (
               <ul className="mt-1.5 space-y-0.5 text-[12px]">
                 {generateError.suggestions.map((s) => (
                   <li key={s}>• {s}</li>
@@ -116,34 +170,33 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
       ) : null}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
-        <div className="space-y-1.5">
-          <span className="block text-[12px] font-medium text-[var(--ink-2)]">Tujuan dari Jakarta</span>
-          {destinationCities.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {destinationCities.map((c) => {
-                const active = toCity === c.id;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setToCity(c.id)}
-                    className={`h-8 cursor-pointer rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
-                      active
-                        ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"
-                        : "border-[var(--hairline)] bg-[var(--inset)] text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-[12px] text-[var(--ink-3)]">Memuat daftar kota dari server…</p>
-          )}
-        </div>
+        <Tabs
+          ariaLabel="Jenis perjalanan"
+          value={tripType}
+          onChange={handleTripTypeChange}
+          options={[
+            { value: "SINGLE", label: "Satu Kota" },
+            { value: "MULTI", label: "Beberapa Kota" },
+          ]}
+        />
 
         <div className="grid grid-cols-2 gap-2.5">
+          <CitySelect
+            id="q-from"
+            label="Asal"
+            value={fromCity}
+            exclude={tripType === "MULTI" ? legs[0].to : toCity}
+            onChange={(id) => changeRoute(() => setFromCity(id))}
+          />
+          {tripType === "SINGLE" ? (
+            <CitySelect
+              id="q-to"
+              label="Tujuan"
+              value={toCity}
+              exclude={fromCity}
+              onChange={(id) => changeRoute(() => setToCity(id))}
+            />
+          ) : null}
           <InputField
             id="q-start"
             label="Pergi"
@@ -157,16 +210,20 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
               setEndDate(clampEndDate(next, endDate));
             }}
           />
-          <InputField
-            id="q-end"
-            label="Pulang"
-            type="date"
-            min={startDate}
-            max="2027-03-31"
-            value={endDate}
-            onChange={(e) => setEndDate(clampEndDate(startDate, e.target.value))}
-          />
+          {tripType === "SINGLE" ? (
+            <InputField
+              id="q-end"
+              label="Pulang"
+              type="date"
+              min={startDate}
+              max="2027-03-31"
+              value={endDate}
+              onChange={(e) => setEndDate(clampEndDate(startDate, e.target.value))}
+            />
+          ) : null}
         </div>
+
+        {tripType === "MULTI" ? <TripLegsEditor from={fromCity} legs={legs} onChange={setLegs} /> : null}
 
         <div className="grid grid-cols-2 gap-2.5">
           <InputField
@@ -185,20 +242,14 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
             onChange={(e) => setChildAgesText(e.target.value)}
             placeholder="8, 5"
           />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <SelectField
-            id="q-mode"
-            label="Moda"
-            value={mode}
-            onChange={(e) => setMode(e.target.value as "ALL" | "TRAIN" | "BUS" | "PLANE")}
-          >
-            <option value="TRAIN">Kereta</option>
-            <option value="BUS">Bus</option>
-            <option value="PLANE">Pesawat</option>
-            <option value="ALL">Semua Moda</option>
-          </SelectField>
+          {tripType === "SINGLE" ? (
+            <SelectField id="q-mode" label="Moda" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+              <option value="ALL">Semua Moda</option>
+              <option value="TRAIN">Kereta</option>
+              <option value="BUS">Bus</option>
+              <option value="PLANE">Pesawat</option>
+            </SelectField>
+          ) : null}
           <InputField
             id="q-budget"
             label="Budget (Rp)"
@@ -206,17 +257,29 @@ export function QuickBundleForm({ initialTo = "yogyakarta", onCreated, onCancelN
             step={100000}
             min={500000}
             value={budget}
-            onChange={(e) => setBudget(e.target.value)}
+            onChange={(e) => setTypedBudget(e.target.value)}
           />
         </div>
 
-        <InputField
-          id="q-area"
-          label="Area Hotel (opsional)"
-          value={hotelArea}
-          onChange={(e) => setHotelArea(e.target.value)}
-          placeholder="Mis. Malioboro"
-        />
+        {tripType === "SINGLE" ? (
+          <InputField
+            id="q-area"
+            label="Area Hotel (opsional)"
+            value={hotelArea}
+            onChange={(e) => setHotelArea(e.target.value)}
+            placeholder="Mis. Malioboro"
+          />
+        ) : null}
+
+        <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--ink-2)]">
+          <input
+            type="checkbox"
+            checked={withAttraction}
+            onChange={(e) => setWithAttraction(e.target.checked)}
+            className="h-4 w-4 accent-[var(--earth)]"
+          />
+          Sertakan tiket wisata di tiap kota
+        </label>
 
         <Button type="submit" fullWidth size="lg" disabled={generating}>
           <SparklesIcon size={15} />

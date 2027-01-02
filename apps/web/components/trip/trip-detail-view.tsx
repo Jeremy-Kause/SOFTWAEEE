@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
 import { DisruptionSimulatorPanel } from "@/components/trip/disruption-simulator-panel";
-import { JavaCorridorMap } from "@/components/trip/java-corridor-map";
+import { RouteMap } from "@/components/trip/route-map";
 import { TripTimelineCard } from "@/components/trip/trip-timeline-card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlan } from "@/hooks/use-plan";
 import { useSession } from "@/hooks/use-session";
 import { actorLabel, formatDateRange, formatRupiah, formatShortDateTime, planStatusMeta } from "@/lib/format";
+import { planCities } from "@/lib/plan-route";
 
 export function TripDetailView({ planId }: { planId: string }) {
   const { loading: sessionLoading, user } = useSession();
@@ -67,6 +68,7 @@ export function TripDetailView({ planId }: { planId: string }) {
   const meta = planStatusMeta(plan.status);
   const activeLegs = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
   const outbound = activeLegs.find((i) => i.type === "TRANSPORT" && !i.dependsOnItemId) ?? activeLegs[0];
+  const disrupted = plan.items.find((i) => i.id === plan.disruption?.itemId);
 
   return (
     <div className="space-y-5">
@@ -85,20 +87,20 @@ export function TripDetailView({ planId }: { planId: string }) {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="tabular text-[12px] text-[var(--ink-3)]">
-              {plan.from} → {plan.to} · {formatDateRange(plan.startDate, plan.endDate)}
+              {planCities(plan).join(" → ")} · {formatDateRange(plan.startDate, plan.endDate)}
             </p>
             <h1 className="mt-0.5 text-xl font-bold text-[var(--ink-1)] sm:text-2xl">{plan.title}</h1>
           </div>
           <p className="tabular font-mono text-xl font-bold text-[var(--ink-1)]">{formatRupiah(plan.total)}</p>
         </div>
 
-        <JavaCorridorMap
+        <RouteMap
           compact
-          fromCity={plan.from}
-          toCity={plan.to}
+          cities={planCities(plan)}
           status={plan.status}
           departAt={outbound?.startAt}
           arriveAt={outbound?.endAt}
+          disruptedLeg={disrupted?.fromCity ? { from: disrupted.fromCity, to: disrupted.city } : null}
         />
       </Card>
 

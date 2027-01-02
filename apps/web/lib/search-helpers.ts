@@ -1,7 +1,7 @@
 // Fungsi bantu murni untuk pencarian manual: parsing usia anak, arah pergi/pulang, dan cek jadwal cepat.
-import type { PlanItem, planItemInputSchema } from "@buywaee/contracts";
+import type { PlanItem, PlanItemInput } from "@buywaee/contracts";
 
-export type PlanItemInput = ReturnType<typeof planItemInputSchema.parse>;
+export type { PlanItemInput };
 
 export interface SearchBasketEntry {
   preview: PlanItem;
@@ -46,6 +46,9 @@ export function resolveTransportLegQuery(
   return { from: fromCity, to: toCity, date: startDate };
 }
 
+const GAP_MS = 60 * 60_000;
+
+// shortcut: hanya cek jeda 60 menit terhadap transportasi pergi; validasi jadwal penuh tetap di server (schedule.ts)
 export function detectManualScheduleIssue(entries: SearchBasketEntry[]): string | null {
   const outbound =
     entries.find((e) => e.preview.type === "TRANSPORT" && e.leg !== "RETURN")?.preview ??
@@ -55,11 +58,11 @@ export function detectManualScheduleIssue(entries: SearchBasketEntry[]): string 
   const arriveMs = Date.parse(outbound.endAt);
   for (const entry of entries) {
     if (entry.preview.id === outbound.id) continue;
-    if (entry.preview.type === "ATTRACTION" && Date.parse(entry.preview.startAt) < arriveMs) {
-      return `Jam buka ${entry.preview.title.split("·")[0].trim()} lebih awal dari jam tiba transportasi pergi.`;
+    if (entry.preview.type === "ATTRACTION" && Date.parse(entry.preview.startAt) - arriveMs < GAP_MS) {
+      return `Kunjungan ${entry.preview.title.split("·")[0].trim()} harus mulai minimal 60 menit setelah transportasi pergi tiba.`;
     }
-    if (entry.preview.type === "TRANSPORT" && entry.leg === "RETURN" && Date.parse(entry.preview.startAt) <= arriveMs) {
-      return "Transportasi pulang berangkat sebelum transportasi pergi tiba.";
+    if (entry.preview.type === "TRANSPORT" && entry.leg === "RETURN" && Date.parse(entry.preview.startAt) - arriveMs < GAP_MS) {
+      return "Transportasi pulang harus berangkat minimal 60 menit setelah transportasi pergi tiba.";
     }
   }
   return null;

@@ -7,8 +7,11 @@ const family = {
     capacity: 4,
     hotel: {
         name: "Griya Malioboro",
+        type: "Hotel",
         area: "Malioboro",
         stars: 3,
+        rating: 4.4,
+        description: "Dekat Malioboro.",
         facilities: ["Wi-Fi", "Sarapan"],
         checkInTime: "14:00",
         checkOutTime: "12:00",

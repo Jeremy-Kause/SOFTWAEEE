@@ -40,9 +40,9 @@ Agen bekerja di dua waktu:
 
 Keputusan tetap di tangan keluarga. Tidak ada pesanan yang dibayar, diubah, atau dibatalkan sebelum disetujui dengan PIN, dan PIN tidak pernah lewat percakapan.
 
-**Pengguna:** orang tua yang mengatur liburan dalam negeri untuk 2–6 orang, termasuk anak, lewat web di laptop.
+**Pengguna:** pelancong solo maupun orang tua yang mengatur liburan dalam negeri untuk 1–6 orang, termasuk anak, lewat web di laptop. Tujuannya satu kota atau beberapa kota sekaligus, di antara 18 kota besar dari Banda Aceh sampai Jayapura.
 
-Semua jadwal, harga, operator, hotel, akun, dan pembayaran di aplikasi ini adalah **data sintetis dan simulasi**, sesuai ketentuan lomba.
+Semua jadwal, harga, ketersediaan, rating, akun, dan pembayaran di aplikasi ini adalah **data contoh dan simulasi**, sesuai ketentuan lomba. Nama maskapai, kereta, bus, hotel, dan tempat wisata memakai nama sungguhan supaya mudah dikenali, tetapi aplikasi ini tidak terhubung atau bekerja sama dengan mereka.
 
 ## Masalah yang diselesaikan
 
@@ -154,7 +154,7 @@ npm install
 cp .env.example .env        # lalu isi DATABASE_URL, DIRECT_URL, BETTER_AUTH_SECRET, GEMINI_*
 
 npm run db:migrate          # membuat tabel di database Neon
-npm run db:seed             # data sintetis dan akun demo (database harus masih kosong)
+npm run db:seed             # katalog dan akun demo; di database yang sudah berisi hanya menambah katalog
 npm run dev                 # buka http://localhost:3000
 ```
 
@@ -209,7 +209,7 @@ Terima kasih kepada:
 - Google AI Studio (Gemini)
 - Komunitas open source di balik Next.js, shadcn/ui, Vercel AI SDK, Better Auth, Prisma, Neon, dan Vitest
 
-Nama stasiun, bandara, terminal, dan tempat wisata adalah nama publik yang bisa dicek di [Wikipedia bahasa Indonesia](https://id.wikipedia.org). Jadwal, harga, operator, dan hotel dibuat sendiri dan fiktif.
+Nama, rute, dan lokasi bandara, stasiun, maskapai, kereta, bus, hotel, dan tempat wisata berasal dari sumber terbuka, terutama [Wikipedia](https://id.wikipedia.org) dan [Wikivoyage](https://en.wikivoyage.org) (CC BY-SA). Daftar lengkapnya ada di [Docs/ERD.md](./Docs/ERD.md#sumber-data). Jadwal, harga, ketersediaan, dan rating dibuat sendiri.
 
 Alat AI yang dipakai saat pengembangan: Claude Code dan Antigravity.
 

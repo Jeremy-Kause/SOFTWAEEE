@@ -6,17 +6,27 @@ const { getSession, findCities } = vi.hoisted(() => ({ getSession: vi.fn(), find
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }));
 vi.mock("@buywaee/db", () => ({ db: { city: { findMany: findCities } } }));
 
+const jakarta = {
+  id: "jakarta",
+  name: "Jakarta",
+  code: "JKT",
+  province: "DKI Jakarta",
+  island: "Jawa",
+  utcOffset: 7,
+  latitude: -6.1754,
+  longitude: 106.8272,
+};
 const call = () => GET(new Request("http://localhost/api/cities"));
 
 describe("GET /api/cities", () => {
   it("menjawab daftar kota sesuai kontrak", async () => {
     getSession.mockResolvedValueOnce({ user: { id: "u1" } });
-    findCities.mockResolvedValueOnce([{ id: "jakarta", name: "Jakarta" }]);
+    findCities.mockResolvedValueOnce([jakarta]);
 
     const response = await call();
 
     expect(response.status).toBe(200);
-    expect(apiSuccessSchema(citiesSchema).parse(await response.json()).data).toEqual([{ id: "jakarta", name: "Jakarta" }]);
+    expect(apiSuccessSchema(citiesSchema).parse(await response.json()).data).toEqual([jakarta]);
   });
 
   it("menjawab 401 tanpa sesi", async () => {

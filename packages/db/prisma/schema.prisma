@@ -86,6 +86,12 @@ enum TravelMode {
 model City {
   id               String       @id // "yogyakarta"
   name             String
+  code             String       @default("") // "YOG", untuk peta dan tiket
+  province         String       @default("")
+  island           String       @default("") // kelompok pulau, mis. "Bali & Nusa Tenggara"
+  utcOffset        Int          @default(7) // WIB 7, WITA 8, WIT 9
+  latitude         Float        @default(0)
+  longitude        Float        @default(0)
   stations         Station[]
   hotels           Hotel[]
   attractions      Attraction[]
@@ -101,6 +107,9 @@ model Station {
   cityId     String
   name       String
   type       TravelMode
+  code       String? // kode IATA atau kode stasiun KAI
+  latitude   Float? // diisi untuk bandara
+  longitude  Float?
   city       City        @relation(fields: [cityId], references: [id])
   departures Transport[] @relation("TransportOrigin")
   arrivals   Transport[] @relation("TransportDestination")
@@ -122,6 +131,8 @@ model Transport {
   arriveAt      DateTime
   price         Int // per orang
   seatsLeft     Int
+  via           String[]       @default([]) // kota yang dilalui, berurutan
+  facilities    String[]       @default([])
   origin        Station        @relation("TransportOrigin", fields: [originId], references: [id])
   destination   Station        @relation("TransportDestination", fields: [destinationId], references: [id])
   planItems     PlanItem[]
@@ -135,8 +146,10 @@ model Hotel {
   id           String   @id
   cityId       String
   name         String
+  type         String   @default("Hotel") // "Hotel", "Resor"
   area         String
   stars        Int
+  rating       Float? // nilai tamu 0-5, angka contoh
   description  String
   facilities   String[]
   checkInTime  String // "14:00"

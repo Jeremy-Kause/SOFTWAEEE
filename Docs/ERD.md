@@ -2,16 +2,16 @@
 
 Susunan data untuk satu alur: susun 1 bundle, bayar, simpan sebagai rencana, jaga, lalu perbaiki saat ada gangguan. Endpoint yang memakai data ini ada di [API.md](./API.md).
 
-> **Usulan Revisi Skema v2 (30 Desember 2026 — Opsi C):** memuat dukungan **multi-kota** (`plan_stops`, `legSequence`) dan **detail transportasi per moda** di `transports` (untuk endpoint terpisah `/api/trains`, `/api/flights`, `/api/buses`). Menunggu kesepakatan tim sebelum migrasi baru dibuat; skema yang sedang berjalan di database masih v1 (17 tabel aplikasi).
+> **2 Januari 2027:** migrasi `20270102120000_nationwide_catalog` menambah kolom katalog untuk 18 kota se-Indonesia. Perjalanan beberapa kota tidak butuh tabel baru: usulan `plan_stops` dan `legSequence` tidak dipakai, karena urutan kota sudah terbaca dari rantai `dependsOnItemId`.
 
 Database: Postgres di Neon, diakses dengan Prisma 7. Login: Better Auth.
 
-Ada 17 tabel aplikasi (v1 aktif) — **18 tabel aplikasi pada usulan v2** dengan penambahan `plan_stops` — dalam 3 kelompok, ditambah 4 tabel yang dikelola Better Auth (`user`, `session`, `account`, `verification`):
+Ada 17 tabel aplikasi dalam 3 kelompok, ditambah 4 tabel yang dikelola Better Auth (`user`, `session`, `account`, `verification`):
 
 | Kelompok | Tabel | Siapa yang mengisi |
 | --- | --- | --- |
 | Katalog | `cities`, `stations`, `transports`, `hotels`, `rooms`, `room_nights`, `attractions` | Data sintetis dari seed. Tidak ada halaman CRUD |
-| Rencana | `profiles`, `plans`, `plan_stops` *(v2)*, `plan_passengers`, `plan_items`, `payments`, `plan_events`, `chats` | Pengguna dan agen lewat API |
+| Rencana | `profiles`, `plans`, `plan_passengers`, `plan_items`, `payments`, `plan_events`, `chats` | Pengguna dan agen lewat API |
 | Penjaga | `disruptions`, `repair_options`, `repair_changes` | Tombol simulasi dan agen |
 
 ## Diagram
@@ -30,8 +30,6 @@ erDiagram
     profiles ||--o{ plans : membuat
     profiles ||--o{ chats : memulai
     plans ||--o{ chats : dibahas
-    plans ||--o{ plan_stops : "kota singgah (v2)"
-    cities ||--o{ plan_stops : disinggahi
     plans ||--o{ plan_passengers : diikuti
     plans ||--|{ plan_items : berisi
     plans ||--o{ payments : dibayar
@@ -52,12 +50,21 @@ erDiagram
     cities {
         string id PK
         string name
+        string code
+        string province
+        string island
+        int utcOffset
+        float latitude
+        float longitude
     }
     stations {
         string id PK
         string cityId FK
         string name
         enum type
+        string code
+        float latitude
+        float longitude
     }
     transports {
         string id PK
@@ -71,18 +78,17 @@ erDiagram
         datetime arriveAt
         int price
         int seatsLeft
-        string_array facilities "v2"
-        int cabinBaggageKg "v2 PLANE"
-        int checkedBaggageKg "v2 PLANE"
-        string seatLayout "v2 TRAIN/BUS"
-        string boardingPoint "v2 BUS"
+        string_array via
+        string_array facilities
     }
     hotels {
         string id PK
         string cityId FK
         string name
+        string type
         string area
         int stars
+        float rating
         string description
         string_array facilities
         string checkInTime
@@ -134,15 +140,6 @@ erDiagram
         enum status
         datetime createdAt
     }
-    plan_stops {
-        uuid id PK
-        uuid planId FK
-        int sequence
-        string cityId FK
-        date arrivalDate
-        date departureDate
-        int nights
-    }
     plan_passengers {
         uuid id PK
         uuid planId FK
@@ -153,7 +150,6 @@ erDiagram
         uuid id PK
         uuid planId FK
         uuid dependsOnItemId FK
-        int legSequence "v2 default 1"
         enum type
         string transportId FK
         string roomId FK
@@ -223,14 +219,14 @@ erDiagram
 
 ## Katalog
 
-Uang selalu rupiah bulat. Semua waktu memakai WIB, karena rute lomba hanya di Pulau Jawa.
+Uang selalu rupiah bulat. Waktu disimpan UTC dan ditampilkan dalam jam lokal kotanya, menurut `cities.utcOffset`: 7 untuk WIB, 8 untuk WITA, 9 untuk WIT. Semua tanggal dan jam di aturan data di bawah juga jam lokal kota yang bersangkutan.
 
 | Tabel | Isi satu baris | Yang perlu diperhatikan |
 | --- | --- | --- |
-| `cities` | Satu kota | ID mudah dibaca, misalnya `yogyakarta` |
-| `stations` | Satu stasiun, bandara, atau terminal | `type`: `TRAIN`, `PLANE`, `BUS` |
-| `transports` | Satu keberangkatan pada satu tanggal, dengan satu kelas | `mode`: `TRAIN`, `BUS`, `PLANE`. `price` per orang. Hanya perjalanan langsung. **Tetap 1 tabel fisik** agar FK `transportId` dan transaksi stok tunggal; pada usulan v2 ditambah kolom nullable khusus moda (`facilities`, `cabinBaggageKg`, `checkedBaggageKg`, `seatLayout`, `boardingPoint`) yang diproyeksikan oleh `/api/trains`, `/api/flights`, dan `/api/buses` |
-| `hotels` | Satu hotel | `changeFee` adalah biaya sekali ubah tanggal menginap |
+| `cities` | Satu kota | ID mudah dibaca, misalnya `yogyakarta`. `island` mengelompokkan pilihan kota, `code` dan koordinat dipakai peta dan tiket |
+| `stations` | Satu stasiun, bandara, atau terminal | `type`: `TRAIN`, `PLANE`, `BUS`. `code` berisi kode IATA atau kode stasiun KAI. Koordinat diisi untuk bandara |
+| `transports` | Satu keberangkatan pada satu tanggal, dengan satu kelas | `mode`: `TRAIN`, `BUS`, `PLANE`. `price` per orang. Hanya perjalanan langsung. Kereta dan bus yang berhenti di beberapa kota dijual per ruas, satu baris untuk tiap pasangan kota; `via` berisi kota yang dilalui di antaranya |
+| `hotels` | Satu hotel | `type`: `Hotel` atau `Resor`. `rating` adalah nilai tamu 0–5 (angka contoh). `changeFee` adalah biaya sekali ubah tanggal menginap |
 | `rooms` | Satu tipe kamar | `capacity` dipakai untuk menghitung jumlah kamar |
 | `room_nights` | Satu tipe kamar pada satu malam | Menginap 2 malam berarti memakai 2 baris. Kamar tersedia kalau semua malamnya tersedia |
 | `attractions` | Satu tempat wisata | `price` per orang. `closedDays` berisi hari tutup, 0 = Minggu |
@@ -241,8 +237,7 @@ Uang selalu rupiah bulat. Semua waktu memakai WIB, karena rute lomba hanya di Pu
 
 Satu baris adalah satu rencana, dari bundle agen maupun pesanan manual.
 
-- `originCityId` adalah kota keberangkatan awal; `destinationCityId` adalah kota tujuan utama (atau kota singgah terakhir sebelum pulang pada multi-kota agar tetap kompatibel dengan v1).
-- Pada usulan v2, daftar kota singgah berurutan disimpan di tabel `plan_stops` (`id`, `planId`, `sequence`, `cityId`, `arrivalDate`, `departureDate`, `nights`).
+- `originCityId` adalah kota keberangkatan awal. `destinationCityId` adalah kota tujuan, atau kota menginap terakhir pada perjalanan beberapa kota.
 - `status`: `DRAFT` (belum dibayar), `ACTIVE` (sudah dibayar dan dijaga), `DISRUPTED` (ada gangguan yang belum selesai).
 - `childAges` berisi usia anak, misalnya `[8, 5]`. Kosong untuk perjalanan solo/dewasa saja.
 - `summary` adalah alasan singkat dari agen. Kosong untuk pesanan manual.
@@ -253,8 +248,7 @@ Satu baris adalah satu rencana, dari bundle agen maupun pesanan manual.
 Satu baris adalah satu pesanan di dalam rencana. Tabel ini menjadi dasar penjagaan.
 
 - `type`: `TRANSPORT`, `HOTEL`, `ATTRACTION`. Hanya satu dari `transportId`, `roomId`, `attractionId` yang diisi, sesuai `type`.
-- `legSequence` *(usulan v2, default `1`)* menandai nomor segmen perjalanan (misalnya `1` untuk Jogja→Jakarta + hotel Jakarta, `2` untuk Jakarta→Surabaya + hotel Surabaya, `3` untuk Surabaya→Jogja).
-- `dependsOnItemId` menunjuk pesanan yang harus berjalan dulu. Pada 1 kota, hotel, wisata, dan transportasi pulang menunjuk ke transportasi pergi. Pada multi-kota *(usulan v2)*, rantai berjalan per segmen: hotel/wisata kota `k` dan transportasi segmen `k+1` bergantung pada transportasi segmen `k`.
+- `dependsOnItemId` menunjuk pesanan yang harus berjalan dulu. Hotel dan wisata bergantung pada transportasi yang mengantar ke kotanya, dan tiap transportasi bergantung pada transportasi sebelumnya. Pada 1 kota, semuanya menunjuk ke transportasi pergi.
 - `startAt` dan `endAt` adalah jam berangkat dan tiba, check-in dan check-out, atau jam kunjungan.
 - `quantity` adalah jumlah kursi, kamar, atau tiket. `price` adalah total harga pesanan itu, dikunci saat dibayar.
 - `status`:
@@ -292,11 +286,11 @@ Gangguan ditempel ke `plan_items`, bukan ke `transports`. Dengan begitu simulasi
 Semua aturan ini dihitung backend, bukan oleh agen.
 
 1. **Orang yang dihitung.** Usia 3 tahun ke atas membayar penuh dan mendapat kursi. Di bawah 3 tahun gratis dan dipangku. Mendukung 1–6 penumpang (solo maupun keluarga). Aturan ini sama untuk semua moda supaya sederhana.
-2. **Pesanan terdampak saat transportasi dibatalkan.** Pesanan yang bergantung padanya (`dependsOnItemId`, termasuk segmen berikutnya pada multi-kota v2 secara berantai) ditandai `AFFECTED` kalau `startAt`-nya lebih awal dari jam tiba yang lama + 24 jam.
+2. **Pesanan terdampak saat transportasi dibatalkan.** Pesanan yang bergantung padanya (`dependsOnItemId`, termasuk ruas berikutnya secara berantai) ditandai `AFFECTED` kalau `startAt`-nya lebih awal dari jam tiba yang lama + 24 jam.
 3. **Pesanan terdampak saat transportasi terlambat.** Jam tiba baru = `endAt` + `delayMinutes`.
-   - Hotel di kota tujuan segmen itu terdampak kalau jam tiba baru lewat pukul 18.00 di hari check-in.
-   - Wisata dan transportasi segmen berikutnya terdampak kalau jam tiba baru + 60 menit melewati `startAt`-nya.
-4. **Gangguan pada transportasi segmen terakhir (pulang)** tidak menandai pesanan lain, karena tidak ada yang bergantung padanya.
+   - Hotel di kota tujuan ruas itu terdampak kalau jam tiba baru lewat pukul 18.00 di hari check-in.
+   - Wisata dan transportasi ruas berikutnya terdampak kalau jam tiba baru + 60 menit melewati `startAt`-nya.
+4. **Gangguan pada transportasi ruas terakhir (pulang)** tidak menandai pesanan lain, karena tidak ada yang bergantung padanya.
 5. **Selisih biaya.** `priceDiff` = jumlah (`newPrice` − harga lama + `fee`) dari semua perubahan. Nilai minus berarti uang kembali. Tiket lama yang diganti karena gangguan dikembalikan 100%.
 6. **Mengubah tanggal hotel** dikenai `changeFee`, dan malam yang tidak dipakai tidak dikembalikan. Mengubah tanggal wisata gratis.
 7. **Kursi pengganti ditahan 15 menit** tanpa tabel tambahan. Kursi yang bisa dijual = `seatsLeft` − kursi pada pilihan `PROPOSED` milik gangguan lain yang `expiresAt`-nya belum lewat. Satu gangguan dihitung sekali per keberangkatan, walaupun muncul di beberapa pilihan. Hitungan ini juga dipakai pencarian dan pembayaran, supaya kursi yang ditahan tidak terjual.
@@ -308,16 +302,16 @@ Semua aturan ini dihitung backend, bukan oleh agen.
 9. **Saat dana dikembalikan**, pesanan sumber gangguan menjadi `CANCELED`, pesanan lain kembali `ACTIVE`, gangguan menjadi `RESOLVED`, dan rencana kembali `ACTIVE`.
 10. **Keberangkatan yang terganggu tidak ditawarkan lagi** sebagai pengganti untuk rencana itu.
 11. **Stok dikurangi dengan update bersyarat** (`... where seatsLeft >= n`), supaya dua pengguna tidak membeli kursi terakhir yang sama.
-12. **Bundle** adalah kombinasi termurah yang jadwalnya cocok (aturan 15), tidak lebih dari budget, dan sesuai `modes` serta `hotelArea` (atau preferensi per segmen pada multi-kota v2). Pada usulan v2, tiket wisata bersifat opsional (`includeAttraction`). Kalau totalnya sama, pilih tanggal wisata yang paling awal.
+12. **Bundle** adalah kombinasi termurah yang jadwalnya cocok (aturan 15), tidak lebih dari budget, dan sesuai `modes` serta `hotelArea`, atau `mode`, `timeWindow`, dan `hotelArea` tiap ruas pada perjalanan beberapa kota. Tiap kota menginap mendapat satu hotel dan satu tiket wisata, kecuali `includeAttraction` bernilai `false`. Kalau totalnya sama, pilih tanggal wisata yang paling awal.
 13. **Rekomendasi perbaikan** (`isRecommended`) adalah pilihan yang paling sedikit mengubah jadwal tanpa biaya tambah. Kalau seimbang, atau semuanya menambah biaya, pilih yang termurah.
 14. **Terlambat tanpa pesanan terdampak** menghasilkan satu pilihan `KEEP` tanpa perubahan, `priceDiff` 0.
-15. **Jadwal cocok** kalau semua batas ini terpenuhi. Berlaku untuk bundle, pesanan manual, dan perbaikan (serta diperiksa berurutan antar segmen `legSequence` pada multi-kota v2), dan hanya diperiksa antar pesanan yang ada di rencana. Nilai yang tepat di batas dianggap cocok.
-    - **Transportasi tiba ke hotel:** tiba paling lambat pukul 23.59 WIB di tanggal check-in. Tiba sebelum `checkInTime` boleh.
+15. **Jadwal cocok** kalau semua batas ini terpenuhi. Berlaku untuk bundle, pesanan manual, dan perbaikan (pada perjalanan beberapa kota, diperiksa di setiap kota singgah), dan hanya diperiksa antar pesanan yang ada di rencana. Nilai yang tepat di batas dianggap cocok.
+    - **Transportasi tiba ke hotel:** tiba paling lambat pukul 23.59 di tanggal check-in. Tiba sebelum `checkInTime` boleh.
     - **Transportasi tiba ke wisata:** kunjungan mulai minimal 60 menit setelah tiba.
     - **Jam wisata:** kunjungan berlangsung 2 jam, mulai pukul 09.00 atau `openTime` kalau bukanya lebih siang. Selesai paling lambat `closeTime`, dan tidak di hari `closedDays`.
     - **Wisata ke transportasi berikutnya:** berangkat minimal 60 menit setelah kunjungan selesai.
     - **Hotel ke transportasi berikutnya:** berangkat di tanggal check-out. `checkOutTime` adalah batas akhir, jadi berangkat lebih pagi boleh.
-    - **Antar transportasi berurutan:** segmen berikutnya berangkat minimal 60 menit setelah segmen sebelumnya tiba.
+    - **Antar transportasi berurutan:** ruas berikutnya berangkat minimal 60 menit setelah ruas sebelumnya tiba.
 
 ## Contoh: rencana keluarga Rina
 
@@ -340,18 +334,47 @@ Tiga pilihan perbaikannya:
 
 ## Jumlah data awal
 
-Cukup untuk 6 kota: Jakarta, Bandung, Yogyakarta, Semarang, Surabaya, Malang. Tanggalnya 1 Januari sampai 31 Maret 2027 (90 hari).
+18 kota besar di 6 kelompok pulau. Tanggalnya 1 Januari sampai 31 Maret 2027 (90 hari).
 
-| Data | Jumlah v1 (aktif) | Usulan v2 (multi-kota) |
-| --- | --- | --- |
-| Stasiun, bandara, terminal | 16 | 16 |
-| Keberangkatan | 3.600 (10 arah dari/ke Jakarta × 4/hari × 90 hari) | ±7.200–10.800 (20–30 arah antar kota Pulau Jawa × 4/hari × 90 hari, termasuk `Yogyakarta ↔ Surabaya`, `Yogyakarta ↔ Semarang`, `Bandung ↔ Yogyakarta`, `Semarang ↔ Surabaya`, `Surabaya ↔ Malang`, dll., masing-masing punya jadwal pagi 08.00) |
-| Hotel dan tipe kamar | 24 hotel, 48 tipe kamar | 24 hotel, 48 tipe kamar |
-| Ketersediaan kamar | 4.320 (48 × 90) | 4.320 (48 × 90) |
-| Tempat wisata | 24 | 24 |
-| Akun demo | 4, masing-masing dengan saldo, PIN, dan satu rencana contoh | 4 |
+| Pulau | Kota |
+| --- | --- |
+| Jawa | Jakarta, Bandung, Semarang, Yogyakarta, Surabaya, Malang |
+| Sumatra | Banda Aceh, Medan, Padang, Palembang, Bandar Lampung |
+| Bali & Nusa Tenggara | Denpasar, Lombok, Labuan Bajo |
+| Kalimantan | Pontianak, Balikpapan |
+| Sulawesi | Makassar |
+| Papua | Jayapura |
 
-Harga, operator, dan hotel adalah fiktif. Nama stasiun, bandara, dan tempat wisata boleh dari data terbuka dengan mencantumkan sumber.
+| Data | Jumlah |
+| --- | --- |
+| Stasiun, bandara, terminal | 46, termasuk 18 bandara dengan koordinat |
+| Keberangkatan | 33.390 (371 per hari × 90 hari) |
+| Hotel dan tipe kamar | 73 hotel, 184 tipe kamar |
+| Ketersediaan kamar | 16.560 (184 × 90) |
+| Tempat wisata | 74 |
+| Akun demo | 4, masing-masing dengan saldo, PIN, dan satu rencana contoh |
+
+Ukurannya sekitar 25 MB di Postgres.
+
+**Moda yang tersedia**
+
+- **Kereta** antarkota hanya ada di Jawa dan Sumatra. Di katalog: 14 kereta di Jawa, termasuk Whoosh, dan Rajabasa (Palembang–Bandar Lampung). Sumatra Utara dan Sumatra Barat juga punya kereta, tetapi kota tujuannya belum ada di katalog. Di Sulawesi baru ada jalur Mandai–Palanro yang belum mencapai Makassar maupun Parepare. Kalimantan, Bali, Nusa Tenggara, Maluku, dan Papua belum punya kereta penumpang.
+- **Bus dan travel** menghubungkan kota-kota di Jawa, Jawa–Bali–Lombok dan Jawa–Sumatra lewat penyeberangan, serta antarkota di Sumatra.
+- **Pesawat** ada di semua kota. Labuan Bajo, Pontianak, Balikpapan, Makassar, dan Jayapura hanya bisa dicapai dengan pesawat.
+
+**Mana yang asli dan mana yang contoh**
+
+| Asli | Contoh buatan tim |
+| --- | --- |
+| Nama kota, bandara, stasiun, terminal, tempat wisata | Harga semua pesanan, sisa kursi dan kamar |
+| Nama maskapai dan rute yang dilayani | Nomor penerbangan dan jam terbang (lamanya dihitung dari jarak) |
+| Nama kereta, rute, kota yang dilalui, dan rata-rata lama perjalanan | Nomor kereta dan jam berangkat |
+| Nama perusahaan bus dan rutenya | Jam berangkat dan lama perjalanan (perkiraan) |
+| Nama dan lokasi 49 hotel | Rating, tipe kamar, fasilitas. Kelas bintang adalah perkiraan. 24 hotel lain fiktif |
+
+Rute demo Jakarta–Yogyakarta beserta Kereta Nusa, Bus Sinar Lintas, Angkasa Satu, dan Griya Malioboro tetap fiktif dan tidak boleh berubah, karena dipakai skenario lomba dan kunci jawaban evaluasi. Datanya ada di `packages/db/data/demo-routes.ts`.
+
+**Menambah katalog ke database yang sudah berisi:** `npm run db:migrate` lalu `npm run db:seed`. Seed hanya menambah baris yang belum ada dan mengisi kolom baru; stok, saldo, dan rencana pengguna tidak berubah.
 
 **Wajib ada untuk demo** (Jakarta–Yogyakarta, semuanya dengan kursi minimal 4):
 
@@ -368,3 +391,16 @@ Harga, operator, dan hotel adalah fiktif. Nama stasiun, bandara, dan tempat wisa
 | Duffel juga memisahkan [tawaran perubahan](https://duffel.com/docs/api/order-change-offers) dari [konfirmasinya](https://duffel.com/docs/api/order-changes) | `repair_options` baru mengubah pesanan setelah disetujui |
 | [GTFS Realtime](https://developers.google.com/transit/gtfs-realtime/examples/trip-updates-full) membedakan perjalanan batal dan terlambat | `type`: `CANCELED` dan `DELAYED` |
 | [Rancangan data hotel](https://dev.to/sumedhbala/hotel-booking-schema-design-comparison-g3h) yang umum memakai satu baris per tipe kamar per tanggal | `room_nights` |
+
+## Sumber data
+
+Diakses 2 Januari 2027. Tidak ada data dari Traveloka atau aplikasi travel lain.
+
+| Data | Sumber |
+| --- | --- |
+| Nama, kode, dan koordinat bandara | Wikipedia: [daftar bandara di Indonesia](https://en.wikipedia.org/wiki/List_of_airports_in_Indonesia), [kode ICAO W](https://en.wikipedia.org/wiki/List_of_airports_by_ICAO_code:_W), dan artikel tiap bandara |
+| Rute maskapai | Wikipedia, bagian "Airlines and destinations": [Soekarno-Hatta](https://en.wikipedia.org/wiki/Soekarno%E2%80%93Hatta_International_Airport), [Juanda](https://en.wikipedia.org/wiki/Juanda_International_Airport), [Ngurah Rai](https://en.wikipedia.org/wiki/Ngurah_Rai_International_Airport), [Hasanuddin](https://en.wikipedia.org/wiki/Sultan_Hasanuddin_International_Airport), [Kualanamu](https://en.wikipedia.org/wiki/Kualanamu_International_Airport), [Sepinggan](https://en.wikipedia.org/wiki/Sultan_Aji_Muhammad_Sulaiman_Sepinggan_Airport), [Yogyakarta](https://en.wikipedia.org/wiki/Yogyakarta_International_Airport), [Komodo](https://en.wikipedia.org/wiki/Komodo_International_Airport) |
+| Kereta | Wikipedia bahasa Indonesia, misalnya [Anggrek](https://id.wikipedia.org/wiki/Kereta_api_Anggrek), [Argo Wilis](https://id.wikipedia.org/wiki/Kereta_api_Argo_Wilis), [Rajabasa](https://id.wikipedia.org/wiki/Kereta_api_Rajabasa), [Whoosh](https://id.wikipedia.org/wiki/Kereta_cepat_Whoosh), dan [jalur Makassar–Parepare](https://id.wikipedia.org/wiki/Jalur_kereta_api_Makassar%E2%80%93Parepare) |
+| Bus | Wikipedia ([ALS](https://en.wikipedia.org/wiki/Antar_Lintas_Sumatera)), [Jelajah Sumbar](https://www.jelajahsumbar.com/npm-padang-medan/) (NPM), [Mobil Komersial](https://mobilkomersial.com/2026/12/14/po-sugeng-rahayu-buka-rute-perdana-surabaya-bandung-dengan-layanan-golden-class/) (Sugeng Rahayu), [Jawa Pos](https://www.jawapos.com/travelling/2601160333/5-pilihan-bus-yang-melayani-rute-surabaya-bali-nyaman-dan-ramah-kantong-untuk-liburan) (Gunung Harta) |
+| Hotel | [Wikivoyage](https://en.wikivoyage.org/wiki/Indonesia) halaman tiap kota (CC BY-SA), [Accor](https://all.accor.com/a/en/destination/country/hotels-indonesia-pid.html), [Horison](https://myhorison.com), [Santika](https://www.mysantika.com) |
+| Tempat wisata | Wikivoyage dan Wikipedia; deskripsi ditulis sendiri |

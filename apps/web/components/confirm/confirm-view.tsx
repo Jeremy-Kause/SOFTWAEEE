@@ -1,7 +1,7 @@
 // Halaman Konfirmasi & PIN dengan guard status rencana, hitung mundur tahan kursi 15 menit, dan persetujuan nyata.
 "use client";
 
-import type { Plan } from "@buywaee/contracts";
+import { pinSchema, type Plan } from "@buywaee/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +23,8 @@ import { formatCountdown, formatRupiah } from "@/lib/format";
 
 export function ConfirmView({ planId }: { planId: string }) {
   const searchParams = useSearchParams();
-  const mode = (searchParams.get("mode") ?? "pay") as "pay" | "repair" | "refund";
+  const rawMode = searchParams.get("mode");
+  const mode: "pay" | "repair" | "refund" = rawMode === "repair" || rawMode === "refund" ? rawMode : "pay";
   const optionId = searchParams.get("optionId") ?? "";
 
   const { loading: sessionLoading, user, profile, refreshProfile, refreshPlans } = useSession();
@@ -190,7 +191,7 @@ export function ConfirmView({ planId }: { planId: string }) {
     if (mode === "repair" && (!repairOption || repairExpired)) {
       errors.push("Pilihan perbaikan sudah habis masa tahannya. Susun ulang pilihan di halaman Perbaikan.");
     }
-    if (!/^\d{6}$/.test(pin)) {
+    if (!pinSchema.safeParse(pin).success) {
       errors.push("Masukkan PIN 6 angka.");
     }
 

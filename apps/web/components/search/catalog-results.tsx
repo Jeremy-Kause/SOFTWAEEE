@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { BusIcon, PlaneIcon, PlusIcon, StarIcon, TrainIcon } from "@/components/ui/icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ResourceSlice } from "@/hooks/use-catalog-search";
-import { formatDuration, formatRupiah, formatTimeWib } from "@/lib/format";
+import { formatDuration, formatRupiah, formatTime } from "@/lib/format";
 
 interface CatalogResultsProps {
   tab: "TRANSPORT" | "HOTEL" | "ATTRACTION";
@@ -74,11 +74,13 @@ export function CatalogResults({
                       <span className="tabular font-mono text-[11px] text-[var(--safe-ink)]">{t.seatsLeft} kursi</span>
                     </div>
                     <p className="tabular font-mono text-[12px] text-[var(--ink-2)]">
-                      {formatTimeWib(t.departAt)} → {formatTimeWib(t.arriveAt)} ({formatDuration(t.departAt, t.arriveAt)})
+                      {formatTime(t.departAt)} → {formatTime(t.arriveAt)} ({formatDuration(t.departAt, t.arriveAt)})
                     </p>
                     <p className="text-[11px] text-[var(--ink-3)]">
                       {t.from} → {t.to}
+                      {t.via.length > 0 ? ` · lewat ${t.via.join(", ")}` : ""}
                     </p>
+                    <p className="text-[11px] text-[var(--ink-4)]">{t.facilities.join(" · ")}</p>
                   </div>
                 </div>
 
@@ -122,11 +124,16 @@ export function CatalogResults({
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-[14px] font-semibold text-[var(--ink-1)]">{r.hotel}</h3>
                   <Badge tone="earth">{r.room}</Badge>
+                  <Badge tone="neutral">{r.type}</Badge>
                   <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--warn-ink)]">
                     <StarIcon size={11} />
                     {r.stars}
                   </span>
+                  {r.rating !== null ? (
+                    <span className="tabular font-mono text-[11px] text-[var(--safe-ink)]">Nilai {r.rating}/5</span>
+                  ) : null}
                 </div>
+                <p className="text-[12px] text-[var(--ink-3)]">{r.description}</p>
                 <p className="tabular text-[12px] text-[var(--ink-2)]">
                   Area {r.area} · {r.roomsNeeded} kamar (sisa {r.roomsLeft})
                 </p>
@@ -172,7 +179,7 @@ export function CatalogResults({
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[14px] font-semibold text-[var(--ink-1)]">{a.name}</h3>
                 <span className="tabular font-mono text-[11px] text-[var(--ink-3)]">
-                  {a.openTime}–{a.closeTime} WIB
+                  {a.openTime}–{a.closeTime}
                 </span>
               </div>
               <p className="text-[12px] text-[var(--ink-2)]">{a.description}</p>

@@ -1,4 +1,5 @@
 // Kumpulan ikon vektor konsisten (stroke 1.75) agar antarmuka tidak memakai emoji.
+import type { PlanItem } from "@buywaee/contracts";
 import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
@@ -318,4 +319,12 @@ export function TrashIcon(props: IconProps) {
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
     </IconBase>
   );
+}
+
+export function planItemIcon({ type, mode }: Pick<PlanItem, "type" | "mode">) {
+  if (type === "HOTEL") return HotelIcon;
+  if (type === "ATTRACTION") return TicketIcon;
+  if (mode === "PLANE") return PlaneIcon;
+  if (mode === "BUS") return BusIcon;
+  return TrainIcon;
 }
