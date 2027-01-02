@@ -13,6 +13,26 @@ export interface AuthSessionUser {
   name: string;
 }
 
+export function formatAuthErrorMessage(error: { status?: number; code?: string; message?: string }): string {
+  const rawMessage = error.message ?? "";
+  const status = error.status;
+  const code = error.code ?? "";
+
+  if (status === 403 || code === "INVALID_ORIGIN" || /origin/i.test(rawMessage)) {
+    return "Asal alamat aplikasi tidak cocok dengan BETTER_AUTH_URL di .env (gunakan http://localhost:3000 untuk pengembangan lokal).";
+  }
+
+  if (
+    status === 401 ||
+    code === "INVALID_EMAIL_OR_PASSWORD" ||
+    /invalid email|invalid password|credential/i.test(rawMessage)
+  ) {
+    return "Email atau kata sandi akun demo tidak cocok.";
+  }
+
+  return rawMessage || "Gagal masuk ke akun demo. Pastikan database sudah terhubung dan di-seed.";
+}
+
 export async function readAuthSession(): Promise<AuthSessionUser | null> {
   const result = await authClient.getSession();
   const user = result.data?.user;
@@ -31,12 +51,13 @@ export async function signInWithEmail(email: string, password: string): Promise<
   });
 
   if (result.error) {
-    const rawMessage = result.error.message ?? "";
-    const status = result.error.status;
-    if (status === 401 || /invalid|credential|password|email/i.test(rawMessage)) {
-      throw new Error("Email atau kata sandi akun demo tidak cocok.");
-    }
-    throw new Error(rawMessage || "Gagal masuk ke akun demo. Pastikan database sudah terhubung dan di-seed.");
+    throw new Error(
+      formatAuthErrorMessage({
+        status: result.error.status,
+        code: result.error.code,
+        message: result.error.message,
+      }),
+    );
   }
 
   const user = result.data?.user;

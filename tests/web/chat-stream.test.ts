@@ -1,7 +1,16 @@
-// Pengujian parser SSE streaming agen terhadap contoh resmi Docs/chat-stream dan konversi riwayat UIMessage.
+// Pengujian parser SSE streaming agen, helper transport useChat, dan konversi UIMessage AI SDK 7.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { consumeAgentStream, toolStepLabel, uiMessagesToChatTurns, type AgentStep, type BudgetErrorInfo } from "@/lib/chat-stream";
+import { describe, expect, it, vi } from "vitest";
+import { isApiClientError } from "@/lib/api-client";
+import {
+  consumeAgentStream,
+  createAgentChatFetch,
+  extractLastUserText,
+  toolStepLabel,
+  uiMessagesToChatTurns,
+  type AgentStep,
+  type BudgetErrorInfo,
+} from "@/lib/chat-stream";
 
 function toStream(text: string, chunkSize = 37): ReadableStream<Uint8Array> {
   const bytes = new TextEncoder().encode(text);
@@ -88,5 +97,91 @@ describe("chat-stream", () => {
       planId: "p1",
       steps: [{ id: "tc-1", tool: "create_bundle", label: toolStepLabel("create_bundle"), status: "done" }],
     });
+  });
+
+  it("mengonversi state live UIMessage AI SDK 7 (running, output-error, dynamic-tool, metadata)", () => {
+    const turns = uiMessagesToChatTurns([
+      {
+        id: "m-pin",
+        role: "assistant",
+        metadata: { createdAt: "2026-12-30T00:00:00.000Z", pinWarning: true },
+        parts: [{ type: "text", text: "PIN tidak diproses." }],
+      },
+      {
+        id: "m-live",
+        role: "assistant",
+        metadata: { isError: true },
+        parts: [
+          { type: "tool-search_hotels", toolCallId: "tc-run-1", state: "input-streaming" },
+          { type: "dynamic-tool", toolName: "list_cities", toolCallId: "tc-run-2", state: "input-available" },
+          {
+            type: "tool-create_bundle",
+            toolCallId: "tc-budget",
+            state: "output-available",
+            output: { error: { code: "BUDGET_NOT_MET", cheapestTotal: 5_100_000, suggestions: ["Geser tanggal"] } },
+          },
+          { type: "tool-update_plan", toolCallId: "tc-err", state: "output-error", errorText: "INVALID_INPUT" },
+        ],
+      },
+    ]);
+
+    expect(turns[0]).toMatchObject({
+      id: "m-pin",
+      createdAt: "2026-12-30T00:00:00.000Z",
+      pinWarning: true,
+      content: "PIN tidak diproses.",
+    });
+    expect(turns[1]).toMatchObject({
+      id: "m-live",
+      isError: true,
+      budgetError: { cheapestTotal: 5_100_000, suggestions: ["Geser tanggal"] },
+      steps: [
+        { id: "tc-run-1", tool: "search_hotels", status: "running" },
+        { id: "tc-run-2", tool: "list_cities", status: "running" },
+        { id: "tc-budget", tool: "create_bundle", status: "error", detail: "BUDGET_NOT_MET" },
+        { id: "tc-err", tool: "update_plan", status: "error", detail: "INVALID_INPUT" },
+      ],
+    });
+  });
+
+  it("extractLastUserText mengambil teks dari pesan user terakhir", () => {
+    expect(
+      extractLastUserText([
+        { role: "user", parts: [{ type: "text", text: "Pesan lama" }] },
+        { role: "assistant", parts: [{ type: "text", text: "Balasan" }] },
+        { role: "user", parts: [{ type: "text", text: "  Jogja " }, { type: "text", text: "5-7 Feb  " }] },
+      ]),
+    ).toBe("Jogja 5-7 Feb");
+    expect(extractLastUserText([{ role: "assistant", parts: [{ type: "text", text: "Hai" }] }])).toBe("");
+  });
+
+  it("createAgentChatFetch memetakan 404, 401, dan payload JSON error ke ApiClientError", async () => {
+    const fetch404 = createAgentChatFetch(vi.fn(async () => new Response("Not Found", { status: 404 })));
+    await expect(fetch404("/api/chat")).rejects.toSatisfy(
+      (err: unknown) => isApiClientError(err) && err.code === "ENDPOINT_UNAVAILABLE",
+    );
+
+    const fetch401 = createAgentChatFetch(vi.fn(async () => new Response("Unauthorized", { status: 401 })));
+    await expect(fetch401("/api/chat")).rejects.toSatisfy(
+      (err: unknown) => isApiClientError(err) && err.code === "UNAUTHORIZED",
+    );
+
+    const fetchJson = createAgentChatFetch(
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              status: "error",
+              message: "Masukan tidak valid.",
+              data: { code: "VALIDATION_ERROR" },
+            }),
+            { status: 400, headers: { "Content-Type": "application/json" } },
+          ),
+      ),
+    );
+    await expect(fetchJson("/api/chat")).rejects.toSatisfy(
+      (err: unknown) =>
+        isApiClientError(err) && err.code === "VALIDATION_ERROR" && err.message === "Masukan tidak valid.",
+    );
   });
 });

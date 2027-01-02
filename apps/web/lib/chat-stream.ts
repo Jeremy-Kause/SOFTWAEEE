@@ -1,6 +1,6 @@
-// Klien dan parser SSE streaming untuk POST /api/chat (format AI SDK 7 UIMessageStream + data-plan).
+// Klien, utilitas transport useChat, dan parser SSE streaming untuk POST /api/chat (AI SDK 7 UIMessageStream + data-plan).
 import type { ErrorCode } from "@buywaee/contracts";
-import { ApiClientError } from "./api-client";
+import { ApiClientError, errorCodeMessage } from "./api-client";
 
 export interface AgentStep {
   id: string;
@@ -157,63 +157,99 @@ export async function consumeAgentStream(body: ReadableStream<Uint8Array>, handl
   }
 }
 
+// Pembungkus fetch untuk DefaultChatTransport (useChat) yang menerjemahkan error HTTP menjadi ApiClientError berbahasa Indonesia.
+export function createAgentChatFetch(baseFetch: typeof fetch = fetch): typeof fetch {
+  return async (input, init) => {
+    let response: Response;
+    try {
+      response = await baseFetch(input, init);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiClientError(
+        "NETWORK_ERROR",
+        0,
+        "Tidak dapat terhubung ke server agen. Periksa koneksi atau gunakan halaman Cari & Pesan.",
+      );
+    }
+
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType.includes("application/json")) {
+        const payload = (await response.json().catch(() => null)) as {
+          status?: string;
+          message?: string;
+          data?: Record<string, unknown> & { code?: ErrorCode };
+        } | null;
+        if (payload?.status === "error" && payload.data?.code) {
+          throw new ApiClientError(
+            payload.data.code,
+            response.status,
+            errorCodeMessage(payload.data.code, payload.message),
+            payload.data,
+          );
+        }
+      }
+      if (response.status === 404 || response.status === 405 || response.status === 501) {
+        throw new ApiClientError(
+          "ENDPOINT_UNAVAILABLE",
+          response.status,
+          "Endpoint percakapan agen (/api/chat) belum terpasang di server. Kamu tetap bisa menggunakan Cari & Pesan.",
+        );
+      }
+      if (response.status === 401) {
+        throw new ApiClientError(
+          "UNAUTHORIZED",
+          401,
+          "Masuk dengan akun demo terlebih dahulu untuk berbicara dengan agen.",
+        );
+      }
+      throw new ApiClientError(
+        "INTERNAL_ERROR",
+        response.status,
+        "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
+      );
+    }
+
+    return response;
+  };
+}
+
+// Ambil teks pesan user terakhir dari daftar UIMessage untuk body POST /api/chat.
+export function extractLastUserText(messages: Array<{ role?: string; parts?: unknown; content?: unknown }>): string {
+  for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
+    const msg = messages[idx];
+    if (msg.role !== "user") continue;
+    const parts = Array.isArray(msg.parts) ? (msg.parts as Array<Record<string, unknown>>) : [];
+    const fromParts = parts
+      .filter((part) => part.type === "text" && typeof part.text === "string")
+      .map((part) => String(part.text))
+      .join("")
+      .trim();
+    if (fromParts) return fromParts;
+    if (typeof msg.content === "string" && msg.content.trim()) return msg.content.trim();
+  }
+  return "";
+}
+
 export async function sendChatStream(
   input: { chatId: string; planId: string | null; message: string; signal?: AbortSignal },
   handlers: StreamHandlers,
 ): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch("/api/chat", {
-      method: "POST",
-      credentials: "include",
-      signal: input.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream, application/json",
-      },
-      body: JSON.stringify({
-        chatId: input.chatId,
-        planId: input.planId,
-        message: input.message,
-      }),
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiClientError(
-      "NETWORK_ERROR",
-      0,
-      "Tidak dapat terhubung ke server agen. Periksa koneksi atau gunakan halaman Cari & Pesan.",
-    );
-  }
-
-  if (!response.ok) {
-    const contentType = response.headers.get("content-type") ?? "";
-    if (contentType.includes("application/json")) {
-      const payload = (await response.json().catch(() => null)) as {
-        status?: string;
-        message?: string;
-        data?: Record<string, unknown> & { code?: ErrorCode };
-      } | null;
-      if (payload?.status === "error" && payload.data?.code) {
-        throw new ApiClientError(payload.data.code, response.status, payload.message || "Gagal memproses pesan.", payload.data);
-      }
-    }
-    if (response.status === 404 || response.status === 405 || response.status === 501) {
-      throw new ApiClientError(
-        "ENDPOINT_UNAVAILABLE",
-        response.status,
-        "Endpoint percakapan agen (/api/chat) belum terpasang di server. Kamu tetap bisa menggunakan Cari & Pesan.",
-      );
-    }
-    if (response.status === 401) {
-      throw new ApiClientError("UNAUTHORIZED", 401, "Masuk dengan akun demo terlebih dahulu untuk berbicara dengan agen.");
-    }
-    throw new ApiClientError(
-      "INTERNAL_ERROR",
-      response.status,
-      "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
-    );
-  }
+  const agentFetch = createAgentChatFetch();
+  const response = await agentFetch("/api/chat", {
+    method: "POST",
+    credentials: "include",
+    signal: input.signal,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream, application/json",
+    },
+    body: JSON.stringify({
+      chatId: input.chatId,
+      planId: input.planId,
+      message: input.message,
+    }),
+  });
 
   if (!response.body) {
     throw new ApiClientError("INTERNAL_ERROR", 500, "Stream respons agen kosong.");
@@ -222,7 +258,7 @@ export async function sendChatStream(
   await consumeAgentStream(response.body, handlers);
 }
 
-// Konversi riwayat UIMessage (GET /api/chats/:chatId) menjadi bentuk tampilan ChatTurn.
+// Konversi riwayat dan pesan live UIMessage AI SDK 7 menjadi bentuk tampilan ChatTurn.
 export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>): ChatTurn[] {
   const turns: ChatTurn[] = [];
   for (let idx = 0; idx < messages.length; idx += 1) {
@@ -230,14 +266,23 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
     const role = raw.role === "user" ? "user" : raw.role === "assistant" ? "assistant" : null;
     if (!role) continue;
 
+    const metadata =
+      raw.metadata && typeof raw.metadata === "object" ? (raw.metadata as Record<string, unknown>) : undefined;
     const id = typeof raw.id === "string" ? raw.id : `hist-${idx}`;
-    const createdAt = typeof raw.createdAt === "string" ? raw.createdAt : new Date().toISOString();
+    const createdAt =
+      typeof raw.createdAt === "string"
+        ? raw.createdAt
+        : typeof metadata?.createdAt === "string"
+          ? metadata.createdAt
+          : new Date().toISOString();
     const parts = Array.isArray(raw.parts) ? (raw.parts as Array<Record<string, unknown>>) : [];
 
     let text = typeof raw.content === "string" ? raw.content : "";
     const steps: AgentStep[] = [];
     let planId: string | undefined;
     let budgetError: BudgetErrorInfo | undefined;
+    const pinWarning = metadata?.pinWarning === true;
+    const isError = metadata?.isError === true;
 
     for (const part of parts) {
       const partType = typeof part.type === "string" ? part.type : "";
@@ -246,21 +291,45 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
       } else if (partType === "data-plan" && part.data && typeof part.data === "object") {
         const pid = (part.data as { planId?: unknown }).planId;
         if (typeof pid === "string") planId = pid;
-      } else if (partType.startsWith("tool-")) {
-        const toolName = partType.slice(5);
+      } else if (partType === "dynamic-tool" || partType.startsWith("tool-")) {
+        const toolName =
+          partType === "dynamic-tool"
+            ? typeof part.toolName === "string"
+              ? part.toolName
+              : "tool"
+            : partType.slice(5);
         const callId = typeof part.toolCallId === "string" ? part.toolCallId : `${id}-${steps.length}`;
-        const output = part.output;
-        const foundBudget = extractBudgetError(output);
-        if (foundBudget) budgetError = foundBudget;
-        const errCode =
-          output && typeof output === "object" ? (output as { error?: { code?: string } }).error?.code : undefined;
-        steps.push({
-          id: callId,
-          tool: toolName,
-          label: toolStepLabel(toolName),
-          status: errCode ? "error" : "done",
-          detail: errCode,
-        });
+        const state = typeof part.state === "string" ? part.state : undefined;
+
+        if (state === "input-streaming" || state === "input-available") {
+          steps.push({
+            id: callId,
+            tool: toolName,
+            label: toolStepLabel(toolName),
+            status: "running",
+          });
+        } else if (state === "output-error") {
+          steps.push({
+            id: callId,
+            tool: toolName,
+            label: toolStepLabel(toolName),
+            status: "error",
+            detail: typeof part.errorText === "string" ? part.errorText : "ERROR",
+          });
+        } else {
+          const output = part.output;
+          const foundBudget = extractBudgetError(output);
+          if (foundBudget) budgetError = foundBudget;
+          const errCode =
+            output && typeof output === "object" ? (output as { error?: { code?: string } }).error?.code : undefined;
+          steps.push({
+            id: callId,
+            tool: toolName,
+            label: toolStepLabel(toolName),
+            status: errCode ? "error" : "done",
+            detail: errCode,
+          });
+        }
       }
     }
 
@@ -272,6 +341,8 @@ export function uiMessagesToChatTurns(messages: Array<Record<string, unknown>>):
       ...(steps.length > 0 ? { steps } : {}),
       ...(planId ? { planId } : {}),
       ...(budgetError ? { budgetError } : {}),
+      ...(pinWarning ? { pinWarning: true } : {}),
+      ...(isError ? { isError: true } : {}),
     });
   }
   return turns;
