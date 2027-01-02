@@ -35,6 +35,7 @@ const cases: [string, number, z.ZodType][] = [
   ["### 18.", 0, c.chatSchema],
   ["### 19.", 0, c.disruptRequestSchema],
   ["### 20.", 0, c.planRefSchema],
+  ["### 21.", 0, c.planRefSchema],
 ];
 
 describe("contoh di Docs/API.md", () => {

@@ -68,14 +68,9 @@ export const planSchema = z.object({
 });
 export type Plan = z.infer<typeof planSchema>;
 
-export const planSummarySchema = planSchema.pick({
-  id: true,
-  title: true,
-  status: true,
-  startDate: true,
-  endDate: true,
-  total: true,
-});
+export const planSummarySchema = planSchema
+  .pick({ id: true, title: true, status: true, startDate: true, endDate: true, total: true })
+  .extend({ isFinished: z.boolean().describe("Sudah dibayar dan tanggal pulangnya sudah lewat") });
 export const planSummariesSchema = z.array(planSummarySchema);
 export type PlanSummary = z.infer<typeof planSummarySchema>;
 

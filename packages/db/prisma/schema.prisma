@@ -108,7 +108,7 @@ model Station {
   name       String
   type       TravelMode
   code       String? // kode IATA atau kode stasiun KAI
-  latitude   Float? // diisi untuk bandara
+  latitude   Float? // koordinat stasiun, bandara, atau terminal
   longitude  Float?
   city       City        @relation(fields: [cityId], references: [id])
   departures Transport[] @relation("TransportOrigin")
@@ -155,6 +155,8 @@ model Hotel {
   checkInTime  String // "14:00"
   checkOutTime String
   changeFee    Int // biaya sekali ubah tanggal menginap
+  latitude     Float?
+  longitude    Float?
   city         City     @relation(fields: [cityId], references: [id])
   rooms        Room[]
 
@@ -197,6 +199,8 @@ model Attraction {
   openTime    String // "09:00"
   closeTime   String
   closedDays  Int[] // hari tutup, 0 = Minggu
+  latitude    Float?
+  longitude   Float?
   city        City       @relation(fields: [cityId], references: [id])
   planItems   PlanItem[]
 

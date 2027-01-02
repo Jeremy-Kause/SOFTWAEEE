@@ -1,12 +1,10 @@
-// Halaman Cari dan Pesan katalog transportasi, hotel, dan tempat wisata tanpa AI.
-import { Suspense } from "react";
-import { ManualSearchView } from "@/components/search/manual-search-view";
-import { Skeleton } from "@/components/ui/skeleton";
+// Alihkan /search ke katalog yang cocok: kereta, atau moda yang tersedia untuk kota di ?to=.
+import { redirect } from "next/navigation";
+import { kindForCity } from "@/lib/catalog-kinds";
+import { isCity } from "@/lib/stations";
 
-export default function SearchPage() {
-  return (
-    <Suspense fallback={<Skeleton className="h-[520px] w-full" />}>
-      <ManualSearchView />
-    </Suspense>
-  );
+export default async function SearchPage({ searchParams }: PageProps<"/search">) {
+  const { to } = await searchParams;
+  const city = typeof to === "string" && isCity(to) ? to : null;
+  redirect(city ? `/search/${kindForCity(city)}?to=${city}` : "/search/trains");
 }

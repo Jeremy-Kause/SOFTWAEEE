@@ -1,121 +1,152 @@
-// Panel keranjang pilihan manual (desktop sticky & dok mengambang mobile) beserta cek kecocokan jadwal.
+// Bilah rencana di bawah layar katalog: yang sudah dan belum dipilih, masalah jadwal, total, dan tombol lanjut.
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { AlertTriangleIcon, ArrowRightIcon, CheckCircleIcon, LockIcon, TrashIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, TrashIcon } from "@/components/ui/icons";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useSession } from "@/hooks/use-session";
+import { useTripDraft } from "@/hooks/use-trip-draft";
+import { createManualPlan, isApiClientError } from "@/lib/api-client";
+import { KIND_MODE, MODE_KIND, type CatalogKind } from "@/lib/catalog-kinds";
 import { formatRupiah } from "@/lib/format";
-import type { SearchBasketEntry } from "@/lib/search-helpers";
+import { pickName } from "@/lib/refit-draft";
+import { draftIssues, draftTotal, findPick, toPlanRequest } from "@/lib/trip-draft";
+import { cn } from "@/lib/utils";
 
-interface SearchBasketPanelProps {
-  basket: SearchBasketEntry[];
-  total: number;
-  scheduleIssue: string | null;
-  submitting: boolean;
-  onRemove: (itemId: string) => void;
-  onCheckout: () => void;
-}
+export function SearchBasketPanel({ kind }: { kind: CatalogKind }) {
+  const router = useRouter();
+  const { cities, refreshPlans } = useSession();
+  const { draft, adjusting, notice, change, unpick, reset } = useTripDraft();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-export function SearchBasketPanel({
-  basket,
-  total,
-  scheduleIssue,
-  submitting,
-  onRemove,
-  onCheckout,
-}: SearchBasketPanelProps) {
+  const utcOffset = cities.find(({ id }) => id === draft.to)?.utcOffset;
+  const issues = adjusting ? [] : draftIssues(draft, utcOffset);
+  const messages = saveError ? [...issues, saveError] : issues;
+
+  const outbound = findPick(draft, "OUTBOUND");
+  const inbound = findPick(draft, "RETURN");
+  const hotel = findPick(draft, "HOTEL");
+  const visits = draft.picks.filter((pick) => pick.kind === "ATTRACTION");
+  const transportKind = KIND_MODE[kind] ? kind : "trains";
+  const slots = [
+    { label: "Pergi", href: outbound ? MODE_KIND[outbound.item.mode] : transportKind, name: outbound?.item.code },
+    ...(draft.roundTrip
+      ? [{ label: "Pulang", href: inbound ? MODE_KIND[inbound.item.mode] : transportKind, name: inbound?.item.code }]
+      : []),
+    { label: "Hotel", href: "hotels", name: hotel?.item.hotel },
+    {
+      label: "Wisata",
+      href: "attractions",
+      name: visits.length > 1 ? `${visits.length} tempat` : visits[0] && pickName(visits[0]),
+    },
+  ];
+
+  const save = async () => {
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const plan = await createManualPlan(toPlanRequest(draft));
+      await refreshPlans();
+      router.push(`/trips/${plan.id}/confirm`);
+      reset();
+    } catch (error: unknown) {
+      setSaveError(isApiClientError(error) ? error.message : "Rencana belum bisa disimpan. Coba lagi.");
+      setSaving(false);
+    }
+  };
+
   return (
-    <>
-      <div className="lg:sticky lg:top-20 lg:col-span-4">
-        <Card highlighted={basket.length > 0} elevated={basket.length === 0} className="space-y-4 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold text-[var(--ink-1)]">Pilihan Kamu</h2>
-            <span className="tabular font-mono text-[11px] text-[var(--ink-3)]">{basket.length} item</span>
-          </div>
+    <aside
+      aria-label="Rencana Anda"
+      className="sticky bottom-0 z-30 bg-card shadow-[0_-10px_28px_-16px_rgba(28,43,51,0.35)]"
+    >
+      <div className="mx-auto flex max-w-312 flex-wrap items-center gap-x-8 gap-y-2.5 px-4 py-3 sm:px-6">
+        {notice ? (
+          <p role="status" className="flex basis-full flex-wrap items-center gap-x-3 text-[0.9375rem]">
+            {notice.text}
+            {notice.undo ? (
+              <button
+                type="button"
+                onClick={() => notice.undo && change(notice.undo)}
+                className="min-h-11 font-semibold text-primary underline underline-offset-4"
+              >
+                Kembalikan
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+        {messages.map((message) => (
+          <p key={message} role="alert" className="basis-full text-[0.9375rem] text-destructive">
+            {message}
+          </p>
+        ))}
 
-          {basket.length === 0 ? (
-            <p className="surface-inset rounded-xl p-4 text-[12px] text-[var(--ink-3)]">
-              Tambahkan transportasi pergi &amp; pulang, hotel, dan tiket wisata dari katalog.
-            </p>
-          ) : (
-            <>
-              <div className="surface-inset divide-y divide-[var(--hairline)] rounded-xl">
-                {basket.map((entry) => (
-                  <div
-                    key={entry.preview.id}
-                    className="flex items-center justify-between gap-2 px-3 py-2.5 text-[12px]"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        {entry.leg ? (
-                          <Badge tone="neutral">{entry.leg === "RETURN" ? "Pulang" : "Pergi"}</Badge>
-                        ) : null}
-                        <p className="truncate font-medium text-[var(--ink-1)]">{entry.preview.title}</p>
-                      </div>
-                      <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--earth-bright)]">
-                        {formatRupiah(entry.preview.price)}
-                      </p>
-                    </div>
+        <ul
+          className="hidden min-w-0 flex-1 gap-5 md:grid"
+          style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}
+        >
+          {slots.map(({ label, href, name }) => (
+            <li key={label} className="min-w-0">
+              <Link href={`/search/${href}`} className="block min-h-11 leading-snug hover:text-primary">
+                <span className="block text-sm text-muted-foreground">{label}</span>
+                <span className={cn("block truncate", name ? "font-semibold" : "text-muted-foreground")}>
+                  {name ?? "Belum dipilih"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center justify-between gap-4 max-md:w-full">
+          <Popover>
+            <PopoverTrigger
+              disabled={draft.picks.length === 0}
+              className="group flex min-h-11 items-center gap-1.5 rounded-lg disabled:cursor-default"
+            >
+              <span className="sr-only">Rincian rencana, total</span>
+              <span
+                aria-live="polite"
+                className={cn("figures text-[1.625rem] font-semibold whitespace-nowrap", adjusting && "text-muted-foreground")}
+              >
+                {adjusting ? "Menghitung…" : formatRupiah(draftTotal(draft))}
+              </span>
+              {draft.picks.length ? <ChevronDownIcon size={20} className="rotate-180 text-muted-foreground" /> : null}
+            </PopoverTrigger>
+            <PopoverContent side="top" className="p-3">
+              <ul className="divide-y">
+                {draft.picks.map((pick) => (
+                  <li key={`${pick.kind}-${pickName(pick)}`} className="flex items-center gap-2 py-1.5 pl-2">
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className="block truncate font-semibold">{pickName(pick)}</span>
+                      <span className="figures block text-[0.9375rem] text-muted-foreground">
+                        {formatRupiah(pick.item.totalPrice)}
+                      </span>
+                    </span>
                     <button
                       type="button"
-                      aria-label={`Hapus ${entry.preview.title}`}
-                      onClick={() => onRemove(entry.preview.id)}
-                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-3)] hover:bg-[var(--crater)] hover:text-[var(--danger-ink)]"
+                      aria-label={`Hapus ${pickName(pick)}`}
+                      onClick={() => unpick(pick)}
+                      className="flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-danger-soft hover:text-destructive"
                     >
-                      <TrashIcon size={14} />
+                      <TrashIcon size={18} />
                     </button>
-                  </div>
+                  </li>
                 ))}
-              </div>
-
-              {scheduleIssue ? (
-                <div className="flex items-start gap-2 rounded-xl border border-[var(--warn-line)] bg-[var(--warn-wash)] px-3 py-2 text-[11px] text-[var(--warn-ink)]">
-                  <AlertTriangleIcon size={14} className="mt-0.5 shrink-0" />
-                  <span>{scheduleIssue}</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-[var(--safe-line)] bg-[var(--safe-wash)] px-3 py-2 text-[11px] text-[var(--safe-ink)]">
-                  <CheckCircleIcon size={14} className="shrink-0" />
-                  <span>Jadwal cocok · Siap lanjut ke PIN</span>
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="flex items-baseline justify-between border-t border-[var(--hairline)] pt-3">
-            <span className="text-[12px] text-[var(--ink-3)]">Total</span>
-            <span className="tabular font-mono text-lg font-bold text-[var(--ink-1)]">{formatRupiah(total)}</span>
-          </div>
-
+              </ul>
+            </PopoverContent>
+          </Popover>
           <Button
-            fullWidth
-            size="lg"
-            disabled={basket.length === 0 || Boolean(scheduleIssue) || submitting}
-            onClick={onCheckout}
+            disabled={draft.picks.length === 0 || issues.length > 0 || adjusting || saving}
+            onClick={() => void save()}
           >
-            <LockIcon size={15} />
-            {submitting ? "Menyimpan Rencana…" : "Lanjut ke PIN"}
-            <ArrowRightIcon size={14} />
+            {saving ? "Menyimpan…" : "Lanjut"}
           </Button>
-        </Card>
-      </div>
-
-      {basket.length > 0 ? (
-        <div className="fixed right-4 bottom-[76px] left-4 z-30 lg:hidden">
-          <div className="surface-elevated flex items-center justify-between gap-3 rounded-2xl px-4 py-3 backdrop-blur-md">
-            <div className="min-w-0 leading-tight">
-              <p className="text-[11px] text-[var(--ink-3)]">{basket.length} item dipilih</p>
-              <p className="tabular font-mono text-[15px] font-bold text-[var(--ink-1)]">{formatRupiah(total)}</p>
-            </div>
-            <Button size="sm" disabled={Boolean(scheduleIssue) || submitting} onClick={onCheckout}>
-              <LockIcon size={13} />
-              {submitting ? "Menyimpan…" : "Bayar PIN"}
-              <ArrowRightIcon size={13} />
-            </Button>
-          </div>
         </div>
-      ) : null}
-    </>
+      </div>
+    </aside>
   );
 }

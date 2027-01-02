@@ -9,7 +9,6 @@ import {
   getMe,
   getPlans,
   getTransports,
-  isEndpointUnavailable,
   payPlan,
 } from "@/lib/api-client";
 
@@ -98,7 +97,7 @@ describe("api-client", () => {
     } catch (err) {
       firstError = err;
     }
-    expect(isEndpointUnavailable(firstError)).toBe(true);
+    expect((firstError as ApiClientError).code).toBe("ENDPOINT_UNAVAILABLE");
 
     let secondError: unknown;
     try {
@@ -108,7 +107,6 @@ describe("api-client", () => {
     }
     expect(secondError).toBeInstanceOf(ApiClientError);
     expect((secondError as ApiClientError).code).toBe("NOT_FOUND");
-    expect(isEndpointUnavailable(secondError)).toBe(false);
   });
 
   it("melempar NETWORK_ERROR jika fetch gagal terhubung ke server", async () => {
@@ -123,5 +121,7 @@ describe("api-client", () => {
     }
     expect(errorCodeMessage("PRICE_CHANGED", "  ")).toContain("Harga berubah");
     expect(errorCodeMessage("PIN_WRONG", "PIN salah. Sisa 2 kali.")).toBe("PIN salah. Sisa 2 kali.");
+    // Pesan umum dari server tidak memberi tahu pengguna harus apa
+    expect(errorCodeMessage("INTERNAL_ERROR", "Terjadi kesalahan di server")).toContain("coba lagi");
   });
 });

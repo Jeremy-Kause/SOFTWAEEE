@@ -1,8 +1,10 @@
-// Pilihan kota yang dikelompokkan per pulau, dipakai formulir rencana dan pencarian manual.
+// Pilihan kota yang dikelompokkan per pulau, untuk hotel, wisata, dan formulir rencana.
 "use client";
 
-import { SelectField } from "@/components/ui/input";
+import { Label } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession } from "@/hooks/use-session";
+import { cityName } from "@/lib/stations";
 import { groupByIsland } from "@/lib/plan-route";
 
 interface CitySelectProps {
@@ -10,28 +12,32 @@ interface CitySelectProps {
   label: string;
   value: string;
   onChange: (cityId: string) => void;
-  exclude?: string | string[]; // kota yang tidak bisa dipilih, mis. kota sebelum/sesudah
+  exclude?: (string | undefined)[]; // kota yang tidak bisa dipilih, mis. kota sebelum dan sesudahnya
 }
 
-export function CitySelect({ id, label, value, onChange, exclude }: CitySelectProps) {
+export function CitySelect({ id, label, value, onChange, exclude = [] }: CitySelectProps) {
   const { cities } = useSession();
-  const excluded = new Set(Array.isArray(exclude) ? exclude : exclude ? [exclude] : []);
 
   return (
-    <SelectField id={id} label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-      {cities.length === 0 ? (
-        <option value={value}>Memuat kota…</option>
-      ) : (
-        groupByIsland(cities).map(([island, members]) => (
-          <optgroup key={island} label={island}>
-            {members.map((city) => (
-              <option key={city.id} value={city.id} disabled={excluded.has(city.id)}>
-                {city.name}
-              </option>
-            ))}
-          </optgroup>
-        ))
-      )}
-    </SelectField>
+    <div className="min-w-0 space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className="min-h-15 font-semibold">
+          <SelectValue>{cityName(value)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {groupByIsland(cities).map(([island, members]) => (
+            <SelectGroup key={island}>
+              <SelectLabel>{island}</SelectLabel>
+              {members.map((city) => (
+                <SelectItem key={city.id} value={city.id} disabled={exclude.includes(city.id)}>
+                  {city.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

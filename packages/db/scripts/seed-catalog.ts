@@ -40,12 +40,13 @@ export async function addCatalog(client: Db, catalog: Catalog): Promise<number> 
   return total;
 }
 
-// Isi kolom dari migrasi nationwide_catalog pada baris yang lebih tua daripada migrasinya
+// Isi kolom baru dari migrasi (nationwide_catalog dan place_coordinates) pada baris yang sudah ada
 export async function fillNewColumns(client: Db, catalog: Catalog): Promise<void> {
-  const [legacyCities, legacyStations, legacyHotels, legacyTransports] = await Promise.all([
+  const [legacyCities, legacyStations, legacyHotels, legacyAttractions, legacyTransports] = await Promise.all([
     client.city.findMany({ where: { code: "" }, select: { id: true } }),
-    client.station.findMany({ where: { code: null }, select: { id: true } }),
-    client.hotel.findMany({ where: { rating: null }, select: { id: true } }),
+    client.station.findMany({ where: { latitude: null }, select: { id: true } }),
+    client.hotel.findMany({ where: { OR: [{ rating: null }, { latitude: null }] }, select: { id: true } }),
+    client.attraction.findMany({ where: { latitude: null }, select: { id: true } }),
     client.transport.findMany({ where: { facilities: { isEmpty: true } }, select: { id: true } }),
   ]);
 
@@ -58,13 +59,22 @@ export async function fillNewColumns(client: Db, catalog: Catalog): Promise<void
   const legacyStationIds = new Set(legacyStations.map(({ id }) => id));
   for (const { id, code, latitude, longitude } of catalog.stations) {
     if (!legacyStationIds.has(id)) continue;
-    await client.station.updateMany({ where: { id, code: null }, data: { code, latitude, longitude } });
+    await client.station.updateMany({ where: { id, latitude: null }, data: { code, latitude, longitude } });
   }
 
   const legacyHotelIds = new Set(legacyHotels.map(({ id }) => id));
-  for (const { id, type, rating } of catalog.hotels) {
+  for (const { id, type, rating, latitude, longitude } of catalog.hotels) {
     if (!legacyHotelIds.has(id)) continue;
-    await client.hotel.updateMany({ where: { id, rating: null }, data: { type, rating } });
+    await client.hotel.updateMany({
+      where: { id, OR: [{ rating: null }, { latitude: null }] },
+      data: { type, rating, latitude, longitude },
+    });
+  }
+
+  const legacyAttractionIds = new Set(legacyAttractions.map(({ id }) => id));
+  for (const { id, latitude, longitude } of catalog.attractions) {
+    if (!legacyAttractionIds.has(id)) continue;
+    await client.attraction.updateMany({ where: { id, latitude: null }, data: { latitude, longitude } });
   }
 
   if (legacyTransports.length === 0) return;

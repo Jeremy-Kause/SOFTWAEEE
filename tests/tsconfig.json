@@ -3,5 +3,5 @@
   "compilerOptions": {
     "paths": { "@/*": ["../apps/web/*"] }
   },
-  "include": ["."]
+  "include": [".", "../node_modules/next/image-types/global.d.ts"]
 }

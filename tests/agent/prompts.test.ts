@@ -58,6 +58,9 @@ describe("system prompt aktif", () => {
     expect(SYSTEM_PROMPT_V4).toMatch(/WITA/);
     expect(SYSTEM_PROMPT_V4).not.toMatch(/selalu pulang pergi/);
     expect(SYSTEM_PROMPT_V4).not.toMatch(/waktu dalam WIB/);
+    // Nama halaman harus sama dengan menu di web
+    expect(SYSTEM_PROMPT_V4).toMatch(/di halaman Katalog/);
+    expect(SYSTEM_PROMPT_V4).not.toMatch(/Cari dan Pesan/);
     expect(SYSTEM_PROMPT_V4).toMatch(/sudah total.*jangan dikalikan/);
     expect(SYSTEM_PROMPT_V4).toMatch(/kendaraan yang disebut pengguna \*\*wajib\*\* masuk ke `mode`/);
     // Aturan v3 lainnya tetap ada

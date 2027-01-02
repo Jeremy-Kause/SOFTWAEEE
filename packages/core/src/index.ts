@@ -34,6 +34,8 @@ export * from "./repairs/create-repairs";
 export * from "./plans/to-plan";
 export * from "./plans/get-plan";
 export * from "./plans/list-plans";
+export * from "./plans/is-finished";
+export * from "./plans/delete-plan";
 export * from "./plans/plan-legs";
 export * from "./plans/find-selection";
 export * from "./plans/plan-items";

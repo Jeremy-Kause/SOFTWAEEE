@@ -25,7 +25,7 @@ import type { ErrorCode } from "./response";
 
 export type Endpoint = {
   id: string;
-  method: "get" | "post" | "put";
+  method: "get" | "post" | "put" | "delete";
   path: string;
   summary: string;
   public?: true;
@@ -64,4 +64,5 @@ export const endpoints: Endpoint[] = [
   { id: "getChat", method: "get", path: "/api/chats/{chatId}", summary: "Riwayat percakapan", data: chatSchema, errors: [missing] },
   { id: "disrupt", method: "post", path: "/api/demo/disrupt", summary: "Simulasikan gangguan", body: disruptRequestSchema, data: planSchema, errors: [invalid, missing, "INVALID_STATUS"] },
   { id: "resetDemo", method: "post", path: "/api/demo/reset", summary: "Ulangi demo dari awal", data: planRefSchema },
+  { id: "deletePlan", method: "delete", path: "/api/plans/{planId}", summary: "Hapus draf atau perjalanan yang sudah selesai", data: planRefSchema, errors: [missing, "INVALID_STATUS"] },
 ];

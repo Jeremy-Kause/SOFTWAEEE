@@ -37,23 +37,24 @@ export type { PinRequest };
 export type ClientErrorCode = ErrorCode | "ENDPOINT_UNAVAILABLE" | "NETWORK_ERROR";
 
 const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = {
-  VALIDATION_ERROR: "Data yang dikirim belum sesuai. Periksa kembali isianmu.",
-  UNAUTHORIZED: "Sesi belum aktif. Silakan masuk dengan akun demo terlebih dahulu.",
+  VALIDATION_ERROR: "Data yang dikirim belum sesuai. Periksa lagi isian Anda.",
+  UNAUTHORIZED: "Sesi Anda sudah berakhir. Masuk lagi dengan akun demo.",
   PIN_WRONG: "PIN salah. Belum ada yang berubah. Periksa kembali lalu coba lagi.",
   PIN_LOCKED: "PIN terkunci sementara 15 menit. Rencana dan saldo tidak berubah.",
   NOT_FOUND: "Data yang diminta tidak ditemukan.",
-  NOT_AVAILABLE: "Kursi atau kamar baru saja habis. Rencanamu belum berubah. Cari pengganti yang cocok.",
-  PRICE_CHANGED: "Harga berubah sejak kamu melihatnya. Belum ada yang dibayar. Periksa lagi lalu masukkan PIN kalau setuju.",
+  NOT_AVAILABLE: "Kursi atau kamar baru saja habis. Rencana Anda belum berubah. Cari pengganti yang cocok.",
+  PRICE_CHANGED: "Harga berubah sejak Anda melihatnya. Belum ada yang dibayar. Periksa lagi lalu masukkan PIN kalau setuju.",
   INSUFFICIENT_BALANCE: "Saldo simulasi tidak cukup. Pilih hotel atau transportasi yang lebih murah.",
   INVALID_STATUS: "Aksi ini tidak sesuai dengan status rencana saat ini.",
   OPTION_EXPIRED: "Waktu tahan 15 menit sudah lewat. Susun pilihan perbaikan baru.",
   BUDGET_NOT_MET: "Belum ada kombinasi bundle yang masuk budget. Coba geser tanggal atau kurangi malam.",
-  NO_OPTION: "Tidak ada pengganti yang cocok. Kamu bisa memilih pengembalian dana.",
-  INTERNAL_ERROR: "Terjadi gangguan pada server. Coba muat ulang beberapa saat lagi.",
+  NO_OPTION: "Tidak ada pengganti yang cocok. Anda bisa meminta dana kembali.",
+  INTERNAL_ERROR: "Server belum bisa memproses. Tunggu sebentar, lalu coba lagi.",
 };
 
 export function errorCodeMessage(code: ErrorCode, serverMessage?: string): string {
-  const trimmed = serverMessage?.trim();
+  // Galat umum dari server hanya berbunyi "terjadi kesalahan", tanpa memberi tahu harus apa
+  const trimmed = code === "INTERNAL_ERROR" ? "" : serverMessage?.trim();
   return trimmed || ERROR_CODE_MESSAGES[code];
 }
 
@@ -73,10 +74,6 @@ export class ApiClientError extends Error {
 
 export function isApiClientError(error: unknown): error is ApiClientError {
   return error instanceof ApiClientError;
-}
-
-export function isEndpointUnavailable(error: unknown): boolean {
-  return isApiClientError(error) && error.code === "ENDPOINT_UNAVAILABLE";
 }
 
 export function isUnauthorizedError(error: unknown): boolean {
@@ -121,7 +118,7 @@ export async function parseErrorResponse(
       "ENDPOINT_UNAVAILABLE",
       response.status,
       fallbacks.unavailable ??
-        "Endpoint backend ini belum terpasang di server saat ini. Pastikan seluruh pembaruan backend sudah masuk.",
+        "Bagian ini belum tersedia di server. Coba lagi nanti.",
     );
   }
 
@@ -129,20 +126,20 @@ export async function parseErrorResponse(
     return new ApiClientError(
       "UNAUTHORIZED",
       401,
-      fallbacks.unauthorized ?? "Sesi belum aktif. Silakan masuk dengan akun demo terlebih dahulu.",
+      fallbacks.unauthorized ?? "Sesi Anda sudah berakhir. Masuk lagi dengan akun demo.",
     );
   }
 
   return new ApiClientError(
     "INTERNAL_ERROR",
     response.status,
-    fallbacks.internal ?? "Terjadi gangguan pada server. Coba muat ulang beberapa saat lagi.",
+    fallbacks.internal ?? ERROR_CODE_MESSAGES.INTERNAL_ERROR,
   );
 }
 
 async function requestApi<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "PUT"; body?: unknown; signal?: AbortSignal } = {},
+  options: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -161,7 +158,7 @@ async function requestApi<T>(
     throw new ApiClientError(
       "NETWORK_ERROR",
       0,
-      "Tidak dapat terhubung ke server. Periksa koneksi atau pastikan aplikasi sedang berjalan.",
+      "Tidak bisa terhubung ke server. Periksa koneksi internet Anda.",
     );
   }
 
@@ -214,6 +211,9 @@ export const getPlan = (planId: string, signal?: AbortSignal) =>
 
 export const updatePlan = (planId: string, body: UpdatePlanRequest) =>
   requestApi<Plan>(`/api/plans/${encodeURIComponent(planId)}`, { method: "PUT", body });
+
+export const deletePlan = (planId: string) =>
+  requestApi<PlanRef>(`/api/plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
 
 export const payPlan = (planId: string, body: PayPlanRequest) =>
   requestApi<Plan>(`/api/plans/${encodeURIComponent(planId)}/pay`, { method: "POST", body });

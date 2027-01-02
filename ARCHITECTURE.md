@@ -30,7 +30,7 @@ Nomor endpoint mengikuti API.md.
 | Fitur PRD | Endpoint | Tabel utama | Modul `core` | Pemilik |
 |---|---|---|---|---|
 | Rencana sekali jalan | 7, 10, 11, 12 | `plans`, `plan_items`, `plan_passengers` | `bundles`, `pricing`, `plans` | Backend 2, Backend 1, LLM, Frontend |
-| Perjalanan Saya | 9, 10 | `plans`, `plan_items`, `plan_events` | `plans` | Backend 1, Frontend |
+| Perjalanan Saya | 9, 10, 21 | `plans`, `plan_items`, `plan_events` | `plans` | Backend 1, Frontend |
 | Penjaga rencana | 19 | `disruptions`, `plan_items` | `guard`, `demo` | Backend 2, Backend 1 |
 | Perbaikan rencana | 13 | `repair_options`, `repair_changes` | `repairs` | Backend 2, LLM, Frontend |
 | Persetujuan dan pembaruan | 12, 14, 15, 16 | `payments`, `plan_events` | `payments` | Backend 1, Frontend |
@@ -38,7 +38,7 @@ Nomor endpoint mengikuti API.md.
 | Cari dan pesan | 3–6, 8 | katalog | `catalog` | Backend 2, Frontend |
 | Langkah kerja agen | 17, 18 | `chats` | (`packages/agent`) | LLM, Frontend |
 
-> **2 Januari 2027:** perjalanan beberapa kota, wisata opsional, dan katalog 18 kota sudah aktif. Pencarian terpisah per moda belum; lihat [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
+> **2 Januari 2027:** perjalanan beberapa kota, wisata opsional, katalog 18 kota, dan halaman pencarian terpisah per layanan sudah aktif. Yang masih kurang ada di [SPEC.md](./SPEC.md#8-kode-yang-belum-selaras) bagian 8.
 
 ## 3. Folder
 
@@ -48,14 +48,17 @@ Folder yang belum ada dibuat saat file pertamanya ditulis. File baru mulai dari 
 apps/web/
   app/api/<path di API.md>/route.ts   satu route per endpoint
   app/login/                          Masuk
-  app/plan/new/                       Buat Rencana
+  app/plan/new/                       Buat Rencana (menu Asisten AI)
   app/trips/ dan app/trips/[planId]/  Perjalanan Saya
+  app/trips/[planId]/tickets/         Tiket
   app/trips/[planId]/repair/          Perbaikan
   app/trips/[planId]/confirm/         Konfirmasi (isi atau sebelum/sesudah, lalu PIN)
-  app/search/                         Cari dan pesan
+  app/search/[kind]/                  Cari dan pesan (menu Katalog): trains, flights, buses, hotels, attractions
   components/{auth,confirm,home,layout,plan,trip,repair,chat,search,ui}/
   hooks/use-<nama>.ts
-  lib/                                auth, pemanggil /api, format tampilan
+  lib/                                auth, pemanggil /api, draf pilihan sendiri, format tampilan
+  assets/                             foto latar halaman
+  public/images/                      peta Jawa dan ilustrasi wisata, hotel, dan kendaraan
 packages/
   contracts/src/                      skema Zod, satu file per bidang (lihat bawah)
   core/src/<modul>/                   tabel di bawah
@@ -72,7 +75,7 @@ templates/                            contoh awal route, tool, dan test
 | `response.ts` | Bentuk jawaban dan kode error |
 | `account.ts`, `catalog.ts`, `plan.ts`, `repair.ts`, `chat.ts`, `demo.ts` | Request dan response per bidang |
 | `tools.ts` | Masukan 8 tool agen |
-| `endpoints.ts`, `openapi.ts` | Daftar 20 endpoint dan pembuat `openapi.yml` |
+| `endpoints.ts`, `openapi.ts` | Daftar 21 endpoint dan pembuat `openapi.yml` |
 
 | Modul `core` | Tanggung jawab | Pemilik |
 |---|---|---|
@@ -107,6 +110,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 16 | `refundPlan` (sudah ada) | `payments` |
 | 19 | `disruptPlan` (sudah ada) | `demo` |
 | 20 | `resetDemo` (sudah ada) | `demo` |
+| 21 | `deletePlan` (sudah ada) | `plans` |
 
 Aturan:
 
@@ -216,7 +220,7 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (2 Januari 2027):** kerangka paket, seluruh 20 endpoint (1–20), login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`, `approveRepair`, `rejectRepairs`, `refundPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
+**Sudah ada (2 Januari 2027):** kerangka paket, seluruh 21 endpoint (1–21), login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`, `approveRepair`, `rejectRepairs`, `refundPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 

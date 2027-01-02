@@ -1,4 +1,4 @@
-// Penyedia sesi autentikasi Better Auth serta profil, daftar kota, dan ringkasan rencana dari API backend nyata.
+// Sesi login beserta profil, daftar kota, dan ringkasan rencana yang dipakai semua halaman.
 "use client";
 
 import type { Me } from "@buywaee/contracts";
@@ -8,30 +8,27 @@ import {
   getMe,
   getPlans,
   isApiClientError,
-  isEndpointUnavailable,
   isUnauthorizedError,
   resetDemo as requestResetDemo,
   type City,
   type PlanSummary,
 } from "./api-client";
 import { readAuthSession, signInWithEmail, signOutSession, type AuthSessionUser } from "./auth-client";
+import { clearDraft } from "./draft-storage";
 
-export type ResourceStatus = "idle" | "loading" | "ready" | "unavailable" | "error";
+export type ResourceStatus = "idle" | "loading" | "ready" | "error";
 
 export interface SessionContextValue {
-  hydrated: boolean;
   loading: boolean;
   user: AuthSessionUser | null;
   profile: Me | null;
   profileError: string | null;
   cities: City[];
-  citiesStatus: ResourceStatus;
   plans: PlanSummary[];
   plansStatus: ResourceStatus;
   plansError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  refreshAll: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   refreshPlans: () => Promise<void>;
   resetDemo: () => Promise<{ planId: string }>;
@@ -40,13 +37,11 @@ export interface SessionContextValue {
 export const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [hydrated, setHydrated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<AuthSessionUser | null>(null);
   const [profile, setProfile] = useState<Me | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [cities, setCities] = useState<City[]>([]);
-  const [citiesStatus, setCitiesStatus] = useState<ResourceStatus>("idle");
   const [plans, setPlans] = useState<PlanSummary[]>([]);
   const [plansStatus, setPlansStatus] = useState<ResourceStatus>("idle");
   const [plansError, setPlansError] = useState<string | null>(null);
@@ -56,7 +51,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setProfileError(null);
     setCities([]);
-    setCitiesStatus("idle");
     setPlans([]);
     setPlansStatus("idle");
     setPlansError(null);
@@ -79,15 +73,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [clearAuthenticatedData]);
 
   const loadCities = useCallback(async () => {
-    setCitiesStatus("loading");
-    try {
-      const list = await getCities();
-      setCities(list);
-      setCitiesStatus("ready");
-    } catch (error) {
-      setCities([]);
-      setCitiesStatus(isEndpointUnavailable(error) ? "unavailable" : "error");
-    }
+    // Kota hanya untuk titik di peta. Tanpa peta, halaman lain tetap bisa dipakai.
+    setCities(await getCities().catch(() => []));
   }, []);
 
   const loadPlans = useCallback(async () => {
@@ -99,10 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setPlansError(null);
     } catch (error) {
       setPlans([]);
-      if (isEndpointUnavailable(error)) {
-        setPlansStatus("unavailable");
-        setPlansError("Endpoint daftar rencana (/api/plans) belum tersedia di backend saat ini.");
-      } else if (isUnauthorizedError(error)) {
+      if (isUnauthorizedError(error)) {
         clearAuthenticatedData();
       } else {
         setPlansStatus("error");
@@ -114,24 +98,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const loadAuthenticatedResources = useCallback(async () => {
     await Promise.all([loadProfile(), loadCities(), loadPlans()]);
   }, [loadProfile, loadCities, loadPlans]);
-
-  const refreshAll = useCallback(async () => {
-    setLoading(true);
-    try {
-      const sessionUser = await readAuthSession();
-      if (!sessionUser) {
-        clearAuthenticatedData();
-        return;
-      }
-      setUser(sessionUser);
-      await loadAuthenticatedResources();
-    } catch {
-      clearAuthenticatedData();
-    } finally {
-      setHydrated(true);
-      setLoading(false);
-    }
-  }, [clearAuthenticatedData, loadAuthenticatedResources]);
 
   useEffect(() => {
     let active = true;
@@ -150,7 +116,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => {
         if (active) {
-          setHydrated(true);
           setLoading(false);
         }
       });
@@ -163,19 +128,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string) => {
       const loggedIn = await signInWithEmail(email, password);
       setUser(loggedIn);
-      setHydrated(true);
       await loadAuthenticatedResources();
     },
     [loadAuthenticatedResources],
   );
 
   const signOut = useCallback(async () => {
-    try {
-      await signOutSession();
-    } finally {
-      clearAuthenticatedData();
-    }
-  }, [clearAuthenticatedData]);
+    await signOutSession();
+    clearDraft();
+    // Dimuat ulang penuh, supaya tidak ada data akun ini yang tertinggal di halaman
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
+  }, []);
 
   const resetDemo = useCallback(async () => {
     const ref = await requestResetDemo();
@@ -186,19 +150,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <SessionContext.Provider
       value={{
-        hydrated,
         loading,
         user,
         profile,
         profileError,
         cities,
-        citiesStatus,
         plans,
         plansStatus,
         plansError,
         signIn,
         signOut,
-        refreshAll,
         refreshProfile: async () => {
           await loadProfile();
         },

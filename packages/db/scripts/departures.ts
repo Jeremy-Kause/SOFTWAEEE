@@ -103,7 +103,7 @@ function distanceKm(a: Station, b: Station): number {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-const FLIGHT_TIMES = ["06:30", "11:30", "16:00", "18:40"];
+const FLIGHT_TIMES = ["06:30", "11:30", "16:00", "18:40", "15:00", "17:15"];
 const TURNAROUND = 45;
 const airportByCode = new Map(stations.filter((row) => row.type === "PLANE").map((row) => [row.code, row]));
 

@@ -1,326 +1,120 @@
-// Manifes 1 bundle berdimensi dengan fitur tukar leg langsung lewat PUT /api/plans/:planId dan katalog nyata.
+// Hasil rancangan: kota tujuan, peta rute, semua pesanan, total, dan tombol setujui.
 "use client";
 
 import type { Plan, PlanItem } from "@buywaee/contracts";
 import Link from "next/link";
 import { useState } from "react";
-import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { ItemArt } from "@/components/plan/item-art";
+import { ItemSchedule } from "@/components/plan/item-schedule";
+import { ItemSwapDialog } from "@/components/plan/item-swap-dialog";
+import { RouteMap } from "@/components/trip/route-map";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  ArrowRightIcon,
-  LinkChainIcon,
-  LockIcon,
-  planItemIcon,
-  PlusIcon,
-} from "@/components/ui/icons";
-import { ProgressRing } from "@/components/ui/progress-ring";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/hooks/use-session";
-import { getAttractions, getHotels, getTransports, isApiClientError, updatePlan } from "@/lib/api-client";
-import {
-  countBillablePeople,
-  formatDateRange,
-  formatPriceDiff,
-  formatRupiah,
-  formatShortDateTime,
-  formatTime,
-} from "@/lib/format";
-import { cityCode, cityId, planCities, routeCodes } from "@/lib/plan-route";
-import type { PlanItemInput } from "@/lib/search-helpers";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDownIcon } from "@/components/ui/icons";
+import type { PlanSummary } from "@/lib/api-client";
+import { formatDateRange, formatPeople, formatRupiah, itemName, itemTypeLabel } from "@/lib/format";
+import { isCurrent, planDestinations } from "@/lib/plan-items";
+import { mapLegs, planCities } from "@/lib/plan-route";
 
 interface BundlePreviewCardProps {
   plan: Plan;
-  onRequestChange?: (prompt: string) => void;
-  onPlanUpdated?: (plan: Plan) => void;
-  onStartNew?: () => void;
+  drafts: PlanSummary[];
+  onOpenDraft: (planId: string) => void;
+  onUpdated: (plan: Plan) => void;
 }
 
-interface SwapCandidate {
-  refId: string;
-  title: string;
-  sub: string;
-  price: number;
-  input: PlanItemInput;
-}
-
-function itemToInput(item: PlanItem): PlanItemInput {
-  if (item.type === "HOTEL") {
-    return {
-      type: "HOTEL",
-      refId: item.refId,
-      checkIn: item.startAt.slice(0, 10),
-      checkOut: item.endAt.slice(0, 10),
-    };
-  }
-  if (item.type === "ATTRACTION") {
-    return { type: "ATTRACTION", refId: item.refId, date: item.startAt.slice(0, 10) };
-  }
-  return { type: "TRANSPORT", refId: item.refId };
-}
-
-export function BundlePreviewCard({ plan, onRequestChange, onPlanUpdated, onStartNew }: BundlePreviewCardProps) {
-  const { cities, refreshPlans } = useSession();
-  const [swappingItemId, setSwappingItemId] = useState<string | null>(null);
-  const [loadingCandidates, setLoadingCandidates] = useState(false);
-  const [candidates, setCandidates] = useState<SwapCandidate[]>([]);
-  const [swapError, setSwapError] = useState<string | null>(null);
-  const [savingSwap, setSavingSwap] = useState(false);
-
-  const toggleSwap = async (item: PlanItem) => {
-    if (swappingItemId === item.id) {
-      setSwappingItemId(null);
-      setCandidates([]);
-      setSwapError(null);
-      return;
-    }
-
-    setSwappingItemId(item.id);
-    setCandidates([]);
-    setSwapError(null);
-    setLoadingCandidates(true);
-
-    const billable = countBillablePeople(plan.adults, plan.childAges);
-    const city = cityId(cities, item.city);
-    const startDate = item.startAt.slice(0, 10);
-
-    try {
-      if (item.type === "TRANSPORT") {
-        const list = await getTransports({
-          from: cityId(cities, item.fromCity ?? plan.from),
-          to: city,
-          date: startDate,
-          people: billable,
-        });
-        setCandidates(
-          list.slice(0, 5).map((t) => ({
-            refId: t.id,
-            title: `${t.code} ${t.operator} · ${t.class}`,
-            sub: `${formatTime(t.departAt)}–${formatTime(t.arriveAt)} · sisa ${t.seatsLeft} kursi`,
-            price: t.totalPrice,
-            input: { type: "TRANSPORT", refId: t.id },
-          })),
-        );
-      } else if (item.type === "HOTEL") {
-        const checkOut = item.endAt.slice(0, 10);
-        const rooms = await getHotels({ city, checkIn: startDate, checkOut, people: billable });
-        setCandidates(
-          rooms.slice(0, 5).map((r) => ({
-            refId: r.roomId,
-            title: `${r.hotel} · ${r.room}`,
-            sub: `Area ${r.area} · ${r.roomsNeeded} kamar${r.rating ? ` · nilai ${r.rating}` : ""}`,
-            price: r.totalPrice,
-            input: { type: "HOTEL", refId: r.roomId, checkIn: startDate, checkOut },
-          })),
-        );
-      } else {
-        const attractions = await getAttractions({ city, date: startDate, people: billable });
-        setCandidates(
-          attractions.slice(0, 5).map((a) => ({
-            refId: a.id,
-            title: a.name,
-            sub: `Buka ${a.openTime}–${a.closeTime}`,
-            price: a.totalPrice,
-            input: { type: "ATTRACTION", refId: a.id, date: startDate },
-          })),
-        );
-      }
-    } catch (err: unknown) {
-      setSwapError(isApiClientError(err) ? err.message : "Gagal memuat alternatif dari katalog.");
-    } finally {
-      setLoadingCandidates(false);
-    }
-  };
-
-  const applySwap = async (item: PlanItem, replacement: SwapCandidate) => {
-    if (savingSwap) return;
-    setSwapError(null);
-    setSavingSwap(true);
-    try {
-      const activeItems = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
-      const nextInputs = activeItems.map((i) => (i.id === item.id ? replacement.input : itemToInput(i)));
-      const updated = await updatePlan(plan.id, { items: nextInputs });
-      await refreshPlans();
-      onPlanUpdated?.(updated);
-      setSwappingItemId(null);
-      setCandidates([]);
-    } catch (err: unknown) {
-      setSwapError(isApiClientError(err) ? err.message : "Gagal memperbarui isi bundle.");
-    } finally {
-      setSavingSwap(false);
-    }
-  };
-
-  const billable = countBillablePeople(plan.adults, plan.childAges);
-  const remaining = plan.budget ? plan.budget - plan.total : null;
-  const route = routeCodes(planCities(plan).map((name) => cityCode(cities, name)));
-  const activeItems = plan.items.filter((i) => i.status !== "REPLACED" && i.status !== "CANCELED");
+export function BundlePreviewCard({ plan, drafts, onOpenDraft, onUpdated }: BundlePreviewCardProps) {
+  const [swapping, setSwapping] = useState<PlanItem | null>(null);
+  const isDraft = plan.status === "DRAFT";
+  const left = plan.budget === null ? null : plan.budget - plan.total;
 
   return (
-    <Card highlighted className="overflow-hidden">
-      <div className="border-b border-[var(--hairline)] px-5 py-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--earth-bright)]">
-            {route}
-          </span>
-          <div className="flex items-center gap-2">
-            <Badge tone="earth">{plan.status === "DRAFT" ? "Draf 1 Bundle" : plan.status}</Badge>
-            {onStartNew ? (
-              <button
-                type="button"
-                onClick={onStartNew}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[var(--earth-bright)] hover:underline"
-              >
-                <PlusIcon size={11} />
-                Baru
-              </button>
-            ) : null}
-          </div>
+    <section aria-label="Hasil rencana" className="flex min-h-0 flex-1 flex-col panel-scroll rounded-3xl border bg-muted/45">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5 pb-3 sm:px-6">
+        <div className="min-w-0">
+          <h2 className="title-md">{planDestinations(plan)}</h2>
+          <p className="mt-1 text-[0.9375rem] text-muted-foreground">
+            {formatDateRange(plan.startDate, plan.endDate)}, {formatPeople(plan.adults, plan.childAges)}
+          </p>
         </div>
-        <h3 className="mt-1.5 text-[17px] font-bold text-[var(--ink-1)]">{plan.title}</h3>
-        <p className="tabular mt-0.5 text-[12px] text-[var(--ink-3)]">
-          {formatDateRange(plan.startDate, plan.endDate)} · {billable} kursi berbayar
-        </p>
+        {drafts.length > 1 ? (
+          <select
+            aria-label="Draf yang dibuka"
+            value={plan.id}
+            onChange={(event) => onOpenDraft(event.target.value)}
+            className="min-h-11 max-w-full cursor-pointer rounded-lg border bg-background px-3 text-[0.9375rem] font-medium sm:max-w-64"
+          >
+            {drafts.map(({ id, title, total }) => (
+              <option key={id} value={id}>
+                {title} ({formatRupiah(total)})
+              </option>
+            ))}
+          </select>
+        ) : null}
       </div>
 
-      <div className="space-y-4 p-5">
-        {swapError ? <Alert tone="danger">{swapError}</Alert> : null}
+      <Collapsible defaultOpen className="px-5 pb-4 sm:px-6">
+        <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between rounded-xl px-2 text-[0.9375rem] font-medium text-muted-foreground hover:bg-background/70 hover:text-foreground">
+          <span>Visual peta rute</span>
+          <ChevronDownIcon
+            size={16}
+            className="transition-transform group-data-[state=open]:rotate-180"
+          />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-2">
+          <RouteMap
+            cities={planCities(plan)}
+            legs={mapLegs(plan)}
+            items={plan.items.filter(isCurrent)}
+            className="h-48 w-full rounded-2xl border border-coast/60"
+          />
+        </CollapsibleContent>
+      </Collapsible>
 
-        {plan.budget ? (
-          <div className="surface-inset rounded-xl p-3.5">
-            <ProgressRing
-              value={plan.total}
-              max={plan.budget}
-              size={50}
-              tone={plan.total <= plan.budget ? "earth" : "danger"}
-              label={formatRupiah(plan.total)}
-              sublabel={
-                remaining !== null && remaining >= 0
-                  ? `Hemat ${formatRupiah(remaining)} dari ${formatRupiah(plan.budget)}`
-                  : `Melebihi ${formatRupiah(plan.budget)}`
-              }
-            />
-          </div>
-        ) : null}
-
-        <div className="surface-inset divide-y divide-[var(--hairline)] rounded-xl">
-          {activeItems.map((item) => {
-            const Icon = planItemIcon(item);
-            const openSwap = swappingItemId === item.id;
-            const parent = plan.items.find((i) => i.id === item.dependsOnItemId);
-
-            return (
-              <div key={item.id} className="px-3.5 py-3">
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex min-w-0 items-start gap-2.5">
-                    <Icon size={15} className="mt-0.5 shrink-0 text-[var(--earth)]" />
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-[var(--ink-1)]">{item.title}</p>
-                      <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--ink-3)]">
-                        {formatShortDateTime(item.startAt)}
-                        {item.type === "TRANSPORT" ? ` – ${formatTime(item.endAt)}` : ` · ${item.city}`}
-                      </p>
-                      {parent ? (
-                        <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[var(--ink-3)]">
-                          <LinkChainIcon size={10} className="text-[var(--earth)]" />
-                          Mengikuti transportasi ke {parent.city}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="tabular font-mono text-[12px] font-semibold text-[var(--ink-1)]">
-                      {formatRupiah(item.price)}
-                    </p>
-                    {plan.status === "DRAFT" ? (
-                      <button
-                        type="button"
-                        onClick={() => void toggleSwap(item)}
-                        className="mt-0.5 cursor-pointer text-[11px] font-medium text-[var(--earth-bright)] hover:underline"
-                      >
-                        {openSwap ? "Tutup" : "Ganti"}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-
-                {openSwap ? (
-                  <div className="mt-2.5 space-y-1.5 border-t border-[var(--hairline)] pt-2.5">
-                    {loadingCandidates ? (
-                      <Skeleton className="h-14 w-full rounded-lg" />
-                    ) : candidates.length === 0 ? (
-                      <p className="text-[11px] text-[var(--ink-3)]">Tidak ada pilihan lain tersedia di katalog.</p>
-                    ) : (
-                      candidates.map((cand) => {
-                        const isSame = cand.refId === item.refId;
-                        const diff = cand.price - item.price;
-                        return (
-                          <button
-                            key={cand.refId}
-                            type="button"
-                            disabled={isSame || savingSwap}
-                            onClick={() => void applySwap(item, cand)}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition-colors disabled:opacity-60 ${
-                              isSame
-                                ? "border-[var(--hairline-earth)] bg-[var(--earth-wash)] text-[var(--earth-bright)]"
-                                : "border-[var(--hairline)] bg-[var(--regolith)] text-[var(--ink-2)] hover:border-[var(--hairline-strong)] hover:text-[var(--ink-1)]"
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">{cand.title}</p>
-                              <p className="truncate text-[10px] text-[var(--ink-3)]">{cand.sub}</p>
-                            </div>
-                            <span className="tabular shrink-0 font-mono text-[10px]">
-                              {isSame ? "Dipilih" : diff === 0 ? "Sama" : formatPriceDiff(diff)}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
+      <ul className="grid shrink-0 grid-cols-1 gap-3.5 px-5 pb-5 sm:px-6">
+        {plan.items.filter(isCurrent).map((item) => (
+          <li key={item.id} className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+            <ItemArt item={item} className="h-20 w-full" />
+            <div className="flex flex-1 flex-col gap-0.5 px-4 pt-3.5 pb-2.5">
+              <p className="text-sm text-muted-foreground">
+                {itemTypeLabel(item)} {item.type === "TRANSPORT" ? "ke" : "di"} {item.city}
+              </p>
+              <h3 className="text-[1.0625rem] leading-snug tracking-tight">{itemName(item)}</h3>
+              <p className="text-[0.9375rem] leading-snug text-muted-foreground">
+                <ItemSchedule item={item} />
+              </p>
+              <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+                <span className="figures font-semibold">{formatRupiah(item.price)}</span>
+                {isDraft ? (
+                  <button
+                    type="button"
+                    aria-label={`Ganti ${itemName(item)}`}
+                    onClick={() => setSwapping(item)}
+                    className="-mr-2 min-h-11 rounded-lg px-2 text-[0.9375rem] font-semibold text-primary hover:bg-muted hover:text-foreground"
+                  >
+                    Ganti
+                  </button>
                 ) : null}
               </div>
-            );
-          })}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="sticky bottom-0 z-10 mt-auto flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-b-3xl border-t bg-card px-5 py-4 sm:px-6">
+        <div aria-live="polite">
+          <p className="figures text-[1.75rem] leading-tight font-semibold">{formatRupiah(plan.total)}</p>
+          <p className="text-[0.9375rem] text-muted-foreground">
+            {left === null ? "" : left >= 0 ? `Sisa budget ${formatRupiah(left)}. ` : `${formatRupiah(-left)} di atas budget. `}
+            {isDraft ? "Tersimpan sebagai draf." : ""}
+          </p>
         </div>
-
-        {onRequestChange && plan.status === "DRAFT" ? (
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => onRequestChange("Pulangnya sore saja, ganti transportasi pulang ke jadwal lebih akhir.")}
-              className="btn-secondary-depth h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-            >
-              Pulang sore saja
-            </button>
-            <button
-              type="button"
-              onClick={() => onRequestChange("Cari pilihan transportasi atau hotel yang lebih hemat untuk rencana ini.")}
-              className="btn-secondary-depth h-8 cursor-pointer rounded-lg px-2.5 text-[11px] font-medium text-[var(--ink-2)] hover:text-[var(--ink-1)]"
-            >
-              Coba lebih hemat
-            </button>
-          </div>
-        ) : null}
-
-        {plan.status === "DRAFT" ? (
-          <Link href={`/trips/${plan.id}/confirm?mode=pay`} className="block">
-            <Button fullWidth size="lg">
-              <LockIcon size={15} />
-              Lanjut ke Konfirmasi &amp; PIN
-              <ArrowRightIcon size={15} />
-            </Button>
-          </Link>
-        ) : (
-          <Link href={`/trips/${plan.id}`} className="block">
-            <Button fullWidth size="lg" variant="secondary">
-              Buka Detail Rencana
-              <ArrowRightIcon size={15} />
-            </Button>
-          </Link>
-        )}
+        <Button asChild className="min-w-36 max-sm:flex-1">
+          <Link href={isDraft ? `/trips/${plan.id}/confirm` : `/trips/${plan.id}`}>{isDraft ? "Setujui" : "Lihat perjalanan"}</Link>
+        </Button>
       </div>
-    </Card>
+
+      <ItemSwapDialog plan={plan} item={swapping} onClose={() => setSwapping(null)} onUpdated={onUpdated} />
+    </section>
   );
 }

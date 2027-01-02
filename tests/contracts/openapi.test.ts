@@ -11,13 +11,13 @@ const operations = Object.entries(doc.paths).flatMap(([path, methods]) =>
 
 describe("openapi.yml", () => {
   it("memuat endpoint yang sama dengan tabel di Docs/API.md", () => {
-    const table = readFileSync("Docs/API.md", "utf8").matchAll(/^\| \d+ \| `(GET|POST|PUT) ([^`]+)` \|/gm);
+    const table = readFileSync("Docs/API.md", "utf8").matchAll(/^\| \d+ \| `(GET|POST|PUT|DELETE) ([^`]+)` \|/gm);
     // API.md menulis :planId, OpenAPI menulis {planId}
     const expected = [...table].map(([, method, path]) => `${method} ${path.replace(/:(\w+)/g, "{$1}")}`);
 
     const actual = endpoints.map((e) => `${e.method.toUpperCase()} ${e.path}`);
 
-    expect(expected).toHaveLength(20);
+    expect(expected).toHaveLength(21);
     expect(actual).toEqual(expected);
   });
 

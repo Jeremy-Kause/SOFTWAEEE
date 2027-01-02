@@ -1,165 +1,57 @@
-// Hook pencarian katalog transportasi (pergi/pulang), hotel, dan tempat wisata langsung ke API backend nyata.
+// Hook pencarian katalog: transportasi, hotel, dan tempat wisata, beserta status muat dan galatnya.
 "use client";
 
 import type { Attraction, Room, Transport } from "@buywaee/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { getAttractions, getHotels, getTransports, isApiClientError } from "@/lib/api-client";
-import { resolveTransportLegQuery } from "@/lib/search-helpers";
 
-export interface CatalogSearchParams {
-  enabled: boolean;
-  from: string;
-  to: string;
-  startDate: string;
-  endDate: string;
-  visitDate?: string;
-  people: number;
-  mode?: "TRAIN" | "BUS" | "PLANE";
-  direction?: "OUTBOUND" | "RETURN";
-  includeHotelsAndAttractions?: boolean;
-}
-
-export interface ResourceSlice<T> {
-  items: T[];
+export interface CatalogState<Item> {
+  items: Item[];
   loading: boolean;
   error: string | null;
-}
-
-export interface UseCatalogSearchResult {
-  transports: ResourceSlice<Transport>;
-  hotels: ResourceSlice<Room>;
-  attractions: ResourceSlice<Attraction>;
   reload: () => void;
 }
 
-interface KeyedResult<T> {
-  key: string | null;
-  items: T[];
-  error: string | null;
-}
+type Fetcher<Query, Item> = (query: Query, signal: AbortSignal) => Promise<Item[]>;
 
-export function useCatalogSearch(params: CatalogSearchParams): UseCatalogSearchResult {
-  const {
-    enabled,
-    from,
-    to,
-    startDate,
-    endDate,
-    visitDate,
-    people,
-    mode,
-    direction = "OUTBOUND",
-    includeHotelsAndAttractions = true,
-  } = params;
-  const [nonce, setNonce] = useState(0);
-
-  const [transportRes, setTransportRes] = useState<KeyedResult<Transport>>({ key: null, items: [], error: null });
-  const [hotelRes, setHotelRes] = useState<KeyedResult<Room>>({ key: null, items: [], error: null });
-  const [attractionRes, setAttractionRes] = useState<KeyedResult<Attraction>>({ key: null, items: [], error: null });
-
-  const reload = useCallback(() => setNonce((n) => n + 1), []);
-
-  const leg = resolveTransportLegQuery(direction, from, to, startDate, endDate);
-  const sameCityError = enabled && from && to && from === to ? "Pilih kota asal dan tujuan yang berbeda." : null;
-  const transportKey =
-    enabled && leg.from && leg.to && leg.from !== leg.to && leg.date && people >= 1
-      ? `${leg.from}|${leg.to}|${leg.date}|${people}|${mode ?? ""}|${nonce}`
-      : null;
-
-  const hotelDateError =
-    enabled && includeHotelsAndAttractions && startDate && endDate && endDate <= startDate
-      ? "Tanggal pulang harus setelah tanggal pergi untuk mencari hotel."
-      : null;
-  const hotelKey =
-    enabled && includeHotelsAndAttractions && to && startDate && endDate && endDate > startDate && people >= 1
-      ? `${to}|${startDate}|${endDate}|${people}|${nonce}`
-      : null;
-
-  const effectiveVisitDate = visitDate || startDate;
-  const attractionKey =
-    enabled && includeHotelsAndAttractions && to && effectiveVisitDate && people >= 1
-      ? `${to}|${effectiveVisitDate}|${people}|${nonce}`
-      : null;
+// query null berarti belum ada yang dicari. fetcher harus fungsi tetap, bukan dibuat ulang tiap render.
+function useCatalog<Query, Item>(fetcher: Fetcher<Query, Item>, query: Query | null): CatalogState<Item> {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; items: Item[]; error: string | null } | null>(null);
+  const search = query === null ? null : JSON.stringify(query);
+  const key = `${attempt}|${search}`;
 
   useEffect(() => {
-    if (!transportKey) return;
+    if (search === null) return;
     const controller = new AbortController();
-
-    void getTransports({ from: leg.from, to: leg.to, date: leg.date, people, mode }, controller.signal)
-      .then((items) => {
+    fetcher(JSON.parse(search) as Query, controller.signal)
+      .then((items) => setResult({ key, items, error: null }))
+      .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setTransportRes({ key: transportKey, items, error: null });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setTransportRes({
-          key: transportKey,
-          items: [],
-          error: isApiClientError(err) ? err.message : "Gagal memuat jadwal transportasi.",
-        });
+        setResult({ key, items: [], error: isApiClientError(error) ? error.message : "Katalog gagal dimuat." });
       });
-
     return () => controller.abort();
-  }, [transportKey, leg.from, leg.to, leg.date, people, mode]);
+  }, [fetcher, key, search]);
 
-  useEffect(() => {
-    if (!hotelKey) return;
-    const controller = new AbortController();
-
-    void getHotels({ city: to, checkIn: startDate, checkOut: endDate, people }, controller.signal)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        setHotelRes({ key: hotelKey, items, error: null });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setHotelRes({
-          key: hotelKey,
-          items: [],
-          error: isApiClientError(err) ? err.message : "Gagal memuat daftar hotel.",
-        });
-      });
-
-    return () => controller.abort();
-  }, [hotelKey, to, startDate, endDate, people]);
-
-  useEffect(() => {
-    if (!attractionKey) return;
-    const controller = new AbortController();
-
-    void getAttractions({ city: to, date: effectiveVisitDate, people }, controller.signal)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        setAttractionRes({ key: attractionKey, items, error: null });
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setAttractionRes({
-          key: attractionKey,
-          items: [],
-          error: isApiClientError(err) ? err.message : "Gagal memuat daftar tempat wisata.",
-        });
-      });
-
-    return () => controller.abort();
-  }, [attractionKey, to, effectiveVisitDate, people]);
-
+  const current = result?.key === key ? result : null;
   return {
-    transports: {
-      items: transportKey && transportRes.key === transportKey ? transportRes.items : [],
-      loading: transportKey !== null && transportRes.key !== transportKey,
-      error: sameCityError ?? (transportKey && transportRes.key === transportKey ? transportRes.error : null),
-    },
-    hotels: {
-      items: hotelKey && hotelRes.key === hotelKey ? hotelRes.items : [],
-      loading: hotelKey !== null && hotelRes.key !== hotelKey,
-      error: hotelDateError ?? (hotelKey && hotelRes.key === hotelKey ? hotelRes.error : null),
-    },
-    attractions: {
-      items: attractionKey && attractionRes.key === attractionKey ? attractionRes.items : [],
-      loading: attractionKey !== null && attractionRes.key !== attractionKey,
-      error: attractionKey && attractionRes.key === attractionKey ? attractionRes.error : null,
-    },
-    reload,
+    items: current?.items ?? [],
+    loading: search !== null && !current,
+    error: current?.error ?? null,
+    reload: useCallback(() => setAttempt((count) => count + 1), []),
   };
 }
+
+type TransportQuery = Parameters<typeof getTransports>[0];
+
+// Yang sudah berangkat tidak ditawarkan
+const getUpcomingTransports: Fetcher<TransportQuery, Transport> = async (query, signal) =>
+  (await getTransports(query, signal)).filter(({ departAt }) => Date.parse(departAt) > Date.now());
+
+export const useTransports = (query: TransportQuery | null) => useCatalog(getUpcomingTransports, query);
+
+export const useRooms = (query: Parameters<typeof getHotels>[0] | null) =>
+  useCatalog<Parameters<typeof getHotels>[0], Room>(getHotels, query);
+
+export const useAttractions = (query: Parameters<typeof getAttractions>[0] | null) =>
+  useCatalog<Parameters<typeof getAttractions>[0], Attraction>(getAttractions, query);

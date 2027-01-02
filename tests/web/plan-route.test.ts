@@ -1,7 +1,7 @@
 // Pengujian rute kota satu rencana, kode rute, dan pengelompokan kota per pulau.
 import type { City, PlanItem } from "@buywaee/contracts";
 import { describe, expect, it } from "vitest";
-import { cityCode, groupByIsland, planCities, routeCodes } from "@/lib/plan-route";
+import { groupByIsland, mapLegs, planCities } from "@/lib/plan-route";
 
 const trip = (fromCity: string, city: string, status: PlanItem["status"] = "ACTIVE") =>
   ({ type: "TRANSPORT", fromCity, city, status }) as PlanItem;
@@ -33,15 +33,45 @@ describe("planCities", () => {
   });
 });
 
-describe("routeCodes dan cityCode", () => {
-  it("menulis pulang pergi dengan panah dua arah", () => {
-    expect(routeCodes(["JKT", "YOG", "JKT"])).toBe("JKT ⇄ YOG");
-    expect(routeCodes(["JKT", "SUB", "MLG", "SUB"])).toBe("JKT → SUB → MLG → SUB");
+describe("mapLegs", () => {
+  const ride = (fromCity: string, city: string, overrides: Partial<PlanItem> = {}) =>
+    ({
+      ...trip(fromCity, city),
+      mode: "TRAIN",
+      startAt: "2027-02-05T08:00:00+07:00",
+      endAt: "2027-02-05T15:00:00+07:00",
+      ...overrides,
+    }) as PlanItem;
+  const summary = (...items: PlanItem[]) =>
+    mapLegs(plan(...items)).map(({ from, to, tone, label }) => `${from}>${to} ${tone} ${label}`);
+
+  it("menyebut pergi dan pulang untuk satu kota tujuan", () => {
+    expect(summary(ride("Jakarta", "Malang"), hotel, ride("Malang", "Jakarta"))).toEqual([
+      "Jakarta>Malang primary Pergi, 7 jam",
+      "Malang>Jakarta soft Pulang, 7 jam",
+    ]);
   });
 
-  it("tidak menebak kode kota yang tidak dikenal", () => {
-    expect(cityCode(cities, "Jayapura")).toBe("DJJ");
-    expect(cityCode(cities, "Ambon")).toBe("AMB");
+  it("cukup menulis lama perjalanan untuk beberapa kota", () => {
+    expect(summary(ride("Jakarta", "Surabaya"), ride("Surabaya", "Malang"), ride("Malang", "Jakarta"))).toEqual([
+      "Jakarta>Surabaya primary 7 jam",
+      "Surabaya>Malang primary 7 jam",
+      "Malang>Jakarta soft 7 jam",
+    ]);
+  });
+
+  it("menandai transportasi yang dibatalkan, tetapi tidak yang hanya terlambat", () => {
+    const train = ride("Jakarta", "Malang", { id: "i1", status: "DISRUPTED" });
+    const disruption = { id: "d1", itemId: "i1", delayMinutes: null, reason: "" };
+    const tone = (type: "CANCELED" | "DELAYED") =>
+      mapLegs({ ...plan(train), disruption: { ...disruption, type } }).map((leg) => leg.tone);
+
+    expect(tone("CANCELED")).toEqual(["canceled"]);
+    expect(tone("DELAYED")).toEqual(["primary"]);
+  });
+
+  it("melewati pesanan yang sudah diganti atau dibatalkan", () => {
+    expect(summary(ride("Jakarta", "Malang", { status: "REPLACED" }), ride("Malang", "Jakarta", { status: "CANCELED" }))).toEqual([]);
   });
 });
 

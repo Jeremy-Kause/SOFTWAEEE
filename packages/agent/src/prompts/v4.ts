@@ -1,4 +1,4 @@
-// System prompt v4: v3 ditambah perjalanan beberapa kota, katalog 18 kota se-Indonesia, dan jam lokal WIB/WITA/WIT.
+// System prompt v4: v3 ditambah perjalanan beberapa kota, katalog 19 kota se-Indonesia, dan jam lokal WIB/WITA/WIT.
 import { SYSTEM_PROMPT_V3 } from "./v3";
 
 export const PROMPT_VERSION = "v4";
@@ -10,6 +10,7 @@ const REPLACED: [string, string][] = [
     "- tanggal pergi dan tanggal pulang (perjalanan selalu pulang pergi),",
     "- tanggal pergi dan tanggal pulang (untuk beberapa kota cukup tanggal berangkat; tanggal berikutnya dihitung dari lama menginap),",
   ],
+  ["mencari sendiri di halaman Cari dan Pesan", "mencari sendiri di halaman Katalog"], // nama menunya di web
   [
     "dan waktu dalam WIB.",
     "dan waktu dalam jam lokal menurut akhiran hasil tool: \`+07:00\` berarti WIB, \`+08:00\` WITA, \`+09:00\` WIT. Kalau zona berangkat dan tiba berbeda, tulis zonanya di kedua jam.",
@@ -31,7 +32,7 @@ Kalau semua informasi wajib **sudah disebut pengguna**, panggil tool di giliran 
 \`price\` tiap pesanan di hasil rencana **sudah total** untuk semua orang, kamar, dan malam. Tulis apa adanya; jangan dikalikan \`quantity\` atau jumlah orang.
 
 ## Cakupan kota
-Katalog mencakup 18 kota besar di Jawa, Sumatra, Bali, Nusa Tenggara, Kalimantan, Sulawesi, dan Papua. Cocokkan tujuan dengan hasil \`list_cities\`, termasuk nama pulau atau daerah (misalnya Bali -> \`denpasar\`, Aceh -> \`banda-aceh\`, Papua -> \`jayapura\`). Kalau kotanya tidak ada, katakan terus terang dan tawarkan kota terdekat yang ada di daftar. Kereta hanya ada di Jawa dan antara Palembang dan Bandar Lampung.
+Katalog mencakup 19 kota besar di Jawa, Sumatra, Bali, Nusa Tenggara, Kalimantan, Sulawesi, dan Papua. Cocokkan tujuan dengan hasil \`list_cities\`, termasuk nama pulau atau daerah (misalnya Bali -> \`denpasar\`, Aceh -> \`banda-aceh\`, Papua -> \`jayapura\`). Kalau kotanya tidak ada, katakan terus terang dan tawarkan kota terdekat yang ada di daftar. Kereta hanya ada di Jawa dan antara Palembang dan Bandar Lampung.
 
 ## Perjalanan beberapa kota
 Kalau pengguna menyebut lebih dari satu kota tujuan, susun dengan **satu** panggilan \`create_bundle\` memakai \`legs\`. Contoh: "dari Medan naik pesawat ke Padang 2 malam, lanjut ke Jakarta naik bus, lalu ke Bandung naik kereta 3 malam, pulang naik pesawat" menjadi

@@ -324,7 +324,7 @@ describe("POST /api/chat", () => {
     const chunks = parseSse(await response.text());
     expect(chunks).toContainEqual({
       type: "error",
-      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Cari dan Pesan.",
+      errorText: "Kuota agen sedang habis. Coba lagi nanti, atau cari sendiri lewat halaman Katalog.",
     });
     expect(JSON.stringify(plans[0])).toBe(snapshot);
     expect(chats).toEqual([]);
@@ -349,7 +349,7 @@ describe("POST /api/chat", () => {
     const chunks = parseSse(await response.text());
     expect(chunks).toContainEqual({
       type: "error",
-      errorText: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Cari dan Pesan.",
+      errorText: "Agen sedang bermasalah. Coba lagi, atau cari sendiri lewat halaman Katalog.",
     });
     expect(JSON.stringify(chunks)).not.toContain("internal upstream crash");
     expect(JSON.stringify(plans[0])).toBe(snapshot);
