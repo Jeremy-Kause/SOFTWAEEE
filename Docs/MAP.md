@@ -23,7 +23,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `api/plans/[planId]/refund/route.ts` | `POST` | Batalkan pesanan yang terganggu dan kembalikan dananya 100% dengan PIN (Docs/API.md, endpoint 16). |
 | `api/plans/[planId]/repairs/reject/route.ts` | `POST` | Tolak semua pilihan perbaikan yang sedang ditawarkan (Docs/API.md, endpoint 15). |
 | `api/plans/[planId]/repairs/route.ts` | `POST` | Susun pilihan perbaikan untuk rencana yang terganggu (Docs/API.md, endpoint 13). |
-| `api/plans/[planId]/route.ts` | `GET`, `PUT` | Baca atau ubah isi satu rencana draf milik pengguna (Docs/API.md, endpoint 10–11). |
+| `api/plans/[planId]/route.ts` | `GET`, `DELETE`, `PUT` | Baca, ubah, atau hapus satu rencana milik pengguna (Docs/API.md, endpoint 10, 11, dan 21). |
 | `api/plans/bundle/route.ts` | `POST` | Susun 1 bundle dari kebutuhan keluarga dan simpan sebagai draf (Docs/API.md, endpoint 7). |
 | `api/plans/route.ts` | `GET`, `POST` | Daftar rencana dan pembuatan rencana manual dari katalog (Docs/API.md, endpoint 8–9). |
 | `api/repairs/[optionId]/approve/route.ts` | `POST` | Setujui satu pilihan perbaikan dengan PIN (Docs/API.md, endpoint 14). |
@@ -58,18 +58,18 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `confirm/confirm-view.tsx` | `ConfirmView` | Halaman Konfirmasi. Menentukan apa yang sedang disetujui dari status rencana dan alamat halamannya. |
 | `confirm/passenger-fields.tsx` | `passengerFieldId`, `PassengerFields` | Nama penumpang dan usia dewasa. Usia anak sudah ditentukan saat rencana disusun. |
 | `home/home-hero.tsx` | `HomeHero` | Landing page: ceritakan liburan ke asisten, pilih katalog sendiri, atau mulai dari kota tujuan. |
-| `layout/account-switcher-modal.tsx` | `AccountSwitcherModal` | Akun demo: lihat saldo, ganti akun, ulangi demo, dan keluar. |
-| `layout/app-header.tsx` | `AppHeader` | Kepala halaman: nama aplikasi, tiga menu utama, dan akun dengan saldo simulasinya. |
+| `layout/account-switcher-modal.tsx` | `AccountSwitcherModal` | Akun demo: ganti akun, ulangi demo, dan keluar. |
+| `layout/app-header.tsx` | `AppHeader` | Kepala halaman yang selalu menempel di atas: nama aplikasi, menu utama, saldo simulasi, dan akun. |
 | `layout/app-shell.tsx` | `AppShell` | Kerangka semua halaman: penjaga login, kepala halaman, pemberitahuan gangguan, dan modal akun. |
 | `layout/page-band.tsx` | `PageBand` | Pita biru berfoto di atas tiap halaman, menyatu dengan kepala halaman. |
 | `layout/workspace-layout.tsx` | `WorkspaceView`, `WorkspaceLayout` | Ruang kerja asisten: percakapan di kiri, peta dan hasil di kanan. Di layar sempit keduanya bergantian. |
 | `plan/bundle-failure-alert.tsx` | `BundleFailure`, `toFailure`, `BundleFailureAlert` | Kenapa rencana tidak bisa disusun, saran yang bisa dicoba, dan tombol memakai budget termurah. |
 | `plan/bundle-preview-card.tsx` | `BundlePreviewCard` | Hasil rancangan: kota tujuan, peta rute, semua pesanan, total, dan tombol setujui. |
-| `plan/empty-plan-panel.tsx` | `EmptyPlanPanel` | Panel hasil sebelum ada rencana: peta Indonesia, kota yang bisa dipilih, dan draf yang belum dibayar. |
+| `plan/empty-plan-panel.tsx` | `EmptyPlanPanel` | Panel kanan sebelum ada rencana: hanya menampilkan peta interaktif yang bisa diperbesar dalam popup. |
 | `plan/item-art.tsx` | `ItemArt` | Gambar satu pesanan: kendaraan, hotel, atau tempat wisatanya. |
 | `plan/item-schedule.tsx` | `ItemSchedule` | Jadwal satu pesanan. Barisnya hanya boleh patah di koma, supaya jam mulai dan selesai tidak terpisah. |
 | `plan/item-swap-dialog.tsx` | `ItemSwapDialog` | Ganti atau hapus satu pesanan di draf, dengan pilihan dari katalog untuk kota dan tanggal yang sama. |
-| `plan/plan-builder-view.tsx` | `PlanBuilderView` | Halaman Asisten AI: percakapan atau formulir di kiri, hasil rancangan dan petanya di kanan. |
+| `plan/plan-builder-view.tsx` | `PlanBuilderView` | Halaman Asisten AI: percakapan di kiri, peta dan hasil rancangan di kanan. |
 | `plan/quick-bundle-form.tsx` | `QuickBundleForm` | Formulir rencana tanpa percakapan, untuk satu atau beberapa kota. Hasilnya sama dengan yang disusun asisten. |
 | `plan/trip-legs-editor.tsx` | `TripLegsEditor` | Susunan rute beberapa kota: kota singgah, lama menginap, dan kendaraannya, lalu perjalanan pulang. |
 | `repair/avoid-modes.tsx` | `AvoidModes` | Tombol "Jangan naik": menyusun ulang pilihan pengganti tanpa kendaraan yang dihindari. |
@@ -100,24 +100,31 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `search/transport-leg-results.tsx` | `TransportLegResults` | Jadwal untuk satu arah perjalanan beserta saringan dan urutannya. Setelah dipilih, daftarnya terlipat. |
 | `search/transport-search-form.tsx` | `StationChoice`, `TransportSearchForm` | Isian pencarian kereta, pesawat, atau bus. Sebutan dan pilihan tempatnya mengikuti moda. |
 | `search/visit-day-picker.tsx` | `VisitDayPicker` | Pilih hari berwisata dari hari perjalanan, lengkap dengan yang sudah terjadwal di hari itu. |
+| `trip/delete-plan-dialog.tsx` | `DeletePlanDialog` | Konfirmasi sebelum satu rencana dihapus selamanya. |
 | `trip/disruption-simulator-panel.tsx` | `DisruptionSimulatorPanel` | Simulasi gangguan pada satu transportasi: dibatalkan atau terlambat. Setelahnya asisten langsung mencari pengganti. |
 | `trip/indonesia-map.tsx` | `IndonesiaMap` | Lapisan dasar peta Indonesia: garis pulau yang disederhanakan. |
+| `trip/item-tickets.tsx` | `ItemTickets` | Semua tiket satu pesanan: satu lembar per orang, atau satu lembar untuk sekamar hotel. |
 | `trip/java-corridor-map.tsx` | `JavaCorridorMap` | Lapisan dasar peta Pulau Jawa dari Esri. Tepi gambarnya dipudarkan supaya menyatu dengan laut di sekelilingnya. |
+| `trip/map-item-popup.tsx` | `markerKind`, `markerToneClass`, `MapItemPopup`, `MapHubPopup`, `MapLegendBar` | Kartu detail pesanan atau stasiun/bandara/terminal dari marker peta beserta legenda dan tautan GeoJSON. |
 | `trip/plan-status-page.tsx` | `PlanStatusPage`, `PlanLoading` | Halaman saat satu rencana sedang dimuat, tidak bisa dibuka, atau tidak butuh tindakan. |
-| `trip/route-map.tsx` | `RouteMap` | Peta rute perjalanan: garis tiap ruas, lama perjalanannya, dan nama kota. Di Jawa memakai peta Esri yang lebih rinci. |
-| `trip/ticket-card.tsx` | `TicketCard` | Satu tiket: jadwal, tempat, penumpang, kode booking, dan kode QR contoh. |
+| `trip/route-map-svg.tsx` | `RouteMapSvg` | Peta rute SVG luring sebagai cadangan saat WebGL atau tile peta tidak tersedia. |
+| `trip/route-map.tsx` | `RouteMap` | Peta rute interaktif berbasis mapcn/MapLibre GL dengan garis moda, marker stasiun/bandara, dan cadangan SVG. |
+| `trip/ticket-card.tsx` | `TicketCard` | Satu lembar tiket: jadwal, pemilik, dan sobekan berisi kode booking dan kode QR contoh. |
 | `trip/ticket-pass-modal.tsx` | `TicketPassModal` | Tiket satu pesanan dalam dialog, dibuka dari urutan perjalanan. |
-| `trip/tickets-view.tsx` | `TicketsView` | Semua tiket satu perjalanan, siap dicetak atau ditunjukkan. |
+| `trip/tickets-view.tsx` | `TicketsView` | Semua tiket satu perjalanan per pesanan, satu lembar per orang, siap dicetak atau ditunjukkan. |
 | `trip/trip-detail-view.tsx` | `TripDetailView` | Detail satu perjalanan: urutan per hari, peta, total, penumpang, riwayat, dan simulasi gangguan. |
-| `trip/trip-list-view.tsx` | `TripListView` | Perjalanan saya: rencana yang belum dan sudah disetujui, beserta tindakan yang cocok dengan statusnya. |
+| `trip/trip-list-view.tsx` | `TripListView` | Perjalanan saya: draf, yang sudah disetujui, dan yang sudah selesai. Draf dan yang selesai bisa dihapus. |
+| `trip/trip-row.tsx` | `TripRow` | Satu rencana di Perjalanan saya: rute, tanggal, status, total, dan tindakan yang cocok dengan statusnya. |
 | `trip/trip-timeline-card.tsx` | `TripTimelineCard` | Urutan pesanan per hari beserta statusnya. Klik satu pesanan untuk melihat tiketnya. |
 | `ui/alert.tsx` | `AlertTone`, `Alert` | Kotak pemberitahuan untuk informasi, peringatan, dan kegagalan. |
 | `ui/badge.tsx` | `Badge` | Penanda status ringkas berupa teks berwarna. |
 | `ui/button.tsx` | `buttonVariants`, `Button` | Tombol berbasis pola shadcn/ui. Pakai asChild dengan <Link> untuk tautan yang tampil seperti tombol. |
 | `ui/card.tsx` | `Card` | Kotak isi: abu-abu di halaman putih, putih di halaman abu-abu, atau merah muda untuk gangguan. |
+| `ui/collapsible.tsx` | `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` | Panel lipat aksesibel berbasis Radix UI (shadcn/ui). |
 | `ui/dialog.tsx` | `Dialog`, `DialogContent`, `DialogTitle`, `DialogDescription` | Dialog aksesibel berbasis Radix UI (shadcn/ui). Di ponsel muncul dari bawah layar. |
-| `ui/icons.tsx` | `TrainIcon`, `BusIcon`, `PlaneIcon`, `HotelIcon`, `TicketIcon`, `ClockIcon`, `ArrowRightIcon`, `ArrowLeftIcon`, `CloseIcon`, `PlusIcon`, `TrashIcon`, `MinusIcon`, `CheckIcon`, `ChevronDownIcon`, `SwapIcon`, `ArrowUpIcon` | Kumpulan ikon vektor konsisten (stroke 1.75) agar antarmuka tidak memakai emoji. |
+| `ui/icons.tsx` | `TrainIcon`, `BusIcon`, `PlaneIcon`, `HotelIcon`, `TicketIcon`, `ClockIcon`, `ArrowRightIcon`, `ArrowLeftIcon`, `CloseIcon`, `PlusIcon`, `TrashIcon`, `MinusIcon`, `CheckIcon`, `ChevronDownIcon`, `SwapIcon`, `ArrowUpIcon`, `ExpandIcon`, `LocateIcon` | Kumpulan ikon vektor konsisten (stroke 1.75) agar antarmuka tidak memakai emoji. |
 | `ui/input.tsx` | `FIELD_CLASS`, `Label`, `InputField`, `SelectField` | Isian dan pilihan berlabel, dengan petunjuk dan pesan galat di bawahnya. |
+| `ui/map.tsx` | `MapPadding`, `useMap`, `MapView`, `MapControls`, `MapRouteLayer`, `MapMarker` | Komponen peta interaktif bergaya mapcn berbasis MapLibre GL v5 dengan tile CARTO Positron tanpa API key. |
 | `ui/modal.tsx` | `Modal` | Dialog dengan judul, dipakai akun, tiket, dan ganti pesanan. |
 | `ui/pin-input.tsx` | `PinInput` | Enam kotak PIN di atas satu isian asli, jadi tetap bisa ditempel dan dibaca pembaca layar. |
 | `ui/popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverClose`, `PopoverContent` | Panel kecil yang terbuka dari tombolnya, berbasis Radix UI (shadcn/ui). |
@@ -142,7 +149,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `api-client.ts` | `BundleRequest`, `ChatHistory`, `City`, `CreatePlanRequest`, `DisruptRequest`, `PlanRef`, `PlanSummary`, `UpdatePlanRequest`, `PayPlanRequest`, `RepairPlanRequest`, `PinRequest`, `ClientErrorCode`, `errorCodeMessage`, `ApiClientError`, `isApiClientError`, `isUnauthorizedError`, `parseErrorResponse`, `getHealth`, `getMe`, `getCities`, `getTransports`, `getHotels`, `getAttractions`, `createBundlePlan`, `createManualPlan`, `getPlans`, `getPlan`, `updatePlan`, `payPlan`, `createPlanRepairs`, `approveRepairOption`, `rejectPlanRepairs`, `refundPlanItem`, `getChatHistory`, `triggerDemoDisrupt`, `resetDemo` | Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts. |
+| `api-client.ts` | `BundleRequest`, `ChatHistory`, `City`, `CreatePlanRequest`, `DisruptRequest`, `PlanRef`, `PlanSummary`, `UpdatePlanRequest`, `PayPlanRequest`, `RepairPlanRequest`, `PinRequest`, `ClientErrorCode`, `errorCodeMessage`, `ApiClientError`, `isApiClientError`, `isUnauthorizedError`, `parseErrorResponse`, `getHealth`, `getMe`, `getCities`, `getTransports`, `getHotels`, `getAttractions`, `createBundlePlan`, `createManualPlan`, `getPlans`, `getPlan`, `updatePlan`, `deletePlan`, `payPlan`, `createPlanRepairs`, `approveRepairOption`, `rejectPlanRepairs`, `refundPlanItem`, `getChatHistory`, `triggerDemoDisrupt`, `resetDemo` | Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts. |
 | `api-route.ts` | `ok`, `withErrors`, `readQuery`, `readBody` | Bentuk jawaban, pembaca query dan isi request, dan middleware error untuk semua route (Docs/API.md, aturan umum). |
 | `approval.ts` | `Approval`, `findApproval`, `amountOf`, `shortageOf` | Apa yang sedang disetujui di halaman Konfirmasi, jumlah uangnya, dan kekurangan saldonya. |
 | `artwork.ts` | `Photo`, `PHOTOS`, `VEHICLE_ART`, `ATTRACTION_PHOTOS`, `attractionArt`, `hotelArt`, `JAVA_MAP`, `JAVA_HUBS` | Foto, ilustrasi jenis tempat, dan letak kota di peta Jawa. |
@@ -157,6 +164,8 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `hotel-groups.ts` | `HotelGroup`, `groupRooms`, `HOTEL_FILTERS`, `HotelSort`, `sortHotels` | Kelompokkan tipe kamar per hotel, supaya satu hotel tidak tampil berulang di hasil pencarian. |
 | `indonesia-map.ts` | `MapPoint`, `MapBox`, `MAP_WIDTH`, `MAP_HEIGHT`, `project`, `ISLAND_PATHS`, `frameMap`, `arcBetween` | Garis pulau Indonesia yang disederhanakan (digambar sendiri dari perkiraan koordinat), proyeksi, dan bingkai peta rute. |
 | `passengers.ts` | `PassengerDraft`, `defaultPassengers`, `passengerErrors` | Isian penumpang di halaman Konfirmasi. Usia anak mengikuti rencana, karena menentukan harga yang disetujui. |
+| `place-coords.ts` | `LngLat`, `HubKindLabel`, `HubInfo`, `AIRPORT_COORDS`, `TRAIN_STATION_COORDS`, `BUS_TERMINAL_COORDS`, `HOTEL_COORDS`, `ATTRACTION_COORDS`, `hotelCoord`, `legEndpointCoord`, `resolveHubInfo`, `resolveItemCoord` | Koordinat bandara, stasiun kereta, terminal bus, hotel, dan tempat wisata katalog untuk marker peta interaktif. |
+| `plan-geojson.ts` | `LngLat`, `MapBounds`, `MapRouteArc`, `MapHubLeg`, `MapHubMarker`, `MapPlaceMarker`, `MapCityPin`, `PlanGeoJSONFeature`, `PlanGeoJSON`, `PlanMapData`, `INDONESIA_BOUNDS`, `curvedArc`, `spreadOverlappingCoords`, `buildPlanMapData`, `geojsonIoUrl` | Generator data peta dan GeoJSON (RFC 7946) untuk rute, marker stasiun/bandara/terminal, dan pesanan rencana. |
 | `plan-items.ts` | `isCurrent`, `replaceItem`, `planDestinations` | Ubah pesanan pada rencana menjadi isi PUT /api/plans/:planId, dan sebut kota tujuannya. |
 | `plan-route.ts` | `planCities`, `MapLeg`, `mapLegs`, `cityId`, `groupByIsland` | Rute kota satu rencana untuk peta dan judul, serta pengelompokan kota per pulau. |
 | `refit-draft.ts` | `Catalog`, `pickName`, `refitDraft` | Cari lagi pilihan yang sama di katalog setelah tanggal, jumlah orang, atau transportasi pada draf berubah. |
@@ -166,10 +175,12 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `session-context.tsx` | `ResourceStatus`, `SessionContextValue`, `SessionContext`, `SessionProvider` | Sesi login beserta profil, daftar kota, dan ringkasan rencana yang dipakai semua halaman. |
 | `session.ts` | `withSession` | Pembungkus route yang butuh login: userId hanya berasal dari sesi, dan error ikut ditangani. |
 | `stations.ts` | `TravelMode`, `Station`, `CATALOG_DATES`, `ISLANDS`, `STATIONS`, `cityName`, `isCity`, `citiesWith`, `reachableFrom`, `modesBetween`, `stationCode` | Stasiun, bandara, dan terminal tiap kota beserta kota yang tersambung langsung per moda, untuk pilihan asal dan tujuan. |
+| `ticket-holders.ts` | `ticketHolders` | Pembagian tiket per orang. Hotel dipesan per kamar, jadi satu tiket untuk semua tamu. |
 | `transport-details.ts` | `transportDetails`, `TRANSPORT_FILTERS`, `TransportSort`, `sortTransports` | Detail, filter, dan urutan hasil pencarian yang khas untuk kereta, pesawat, dan bus. |
 | `trip-draft-context.tsx` | `DraftNotice`, `TripDraftValue`, `TripDraftContext`, `TripDraftProvider` | Draf pilihan sendiri yang dipakai bersama kelima halaman katalog: rute, tanggal, orang, dan pesanan yang dipilih. |
 | `trip-draft.ts` | `TripPick`, `PickOf`, `TripDraft`, `payingPeople`, `findPick`, `stayDates`, `withoutPick`, `withPick`, `moveStart`, `stalePicks`, `visitTimes`, `visitDays`, `visitClash`, `draftIssues`, `draftTotal`, `toPlanRequest` | Hitungan murni draf pilihan sendiri: tanggal menginap, jam kunjungan, bentrok jadwal, dan isi POST /api/plans. |
-| `trip-form.ts` | `MAX_LEGS`, `TripForm`, `SAMPLE_FORM`, `formCities`, `legModes`, `formProblem`, `updateLeg`, `removeStop`, `addStop`, `toBundleRequest` | Isi formulir rencana untuk satu atau beberapa kota, pemeriksaannya, dan permintaan ke POST /api/plans/bundle. |
+| `trip-form.ts` | `MAX_LEGS`, `TripForm`, `SAMPLE_FORM`, `formCities`, `formPreviewLegs`, `legModes`, `formProblem`, `updateLeg`, `removeStop`, `addStop`, `toBundleRequest` | Isi formulir rencana untuk satu atau beberapa kota, pemeriksaannya, dan permintaan ke POST /api/plans/bundle. |
+| `trip-groups.ts` | `TripGroup`, `groupTrips`, `canDelete` | Kelompok di Perjalanan saya dan aturan rencana mana yang boleh dihapus. |
 | `trip-request.ts` | `saveTripRequest`, `takeTripRequest` | Titipkan kalimat dari landing page ke halaman Asisten AI, juga kalau pengguna harus masuk dulu. |
 | `url-params.ts` | `setUrlParams` | Ubah parameter alamat tanpa memuat ulang, supaya percakapan dan draf yang terbuka tetap ada setelah halaman dimuat ulang. |
 | `utils.ts` | `cn` | Utilitas penggabungan kelas Tailwind standar shadcn/ui (clsx + tailwind-merge). |
@@ -187,7 +198,7 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `prompts/v1.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V1` | System prompt v1 untuk menyusun dan mengubah bundle (SPEC.md bagian 1, 2, dan 5). |
 | `prompts/v2.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V2` | System prompt v2: perencanaan bundle (v1) ditambah penanganan gangguan dan perbaikan rencana (SPEC.md bagian 1, 2, 5, dan 6). |
 | `prompts/v3.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V3` | System prompt v3: v2 ditambah aturan pencarian katalog langsung tanpa terblokir syarat create_bundle (hasil eval T4-04 / S2). |
-| `prompts/v4.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V4` | System prompt v4: v3 ditambah perjalanan beberapa kota, katalog 18 kota se-Indonesia, dan jam lokal WIB/WITA/WIT. |
+| `prompts/v4.ts` | `PROMPT_VERSION`, `SYSTEM_PROMPT_V4` | System prompt v4: v3 ditambah perjalanan beberapa kota, katalog 19 kota se-Indonesia, dan jam lokal WIB/WITA/WIT. |
 | `stream-agent.ts` | `agentErrorMessage`, `streamAgent` | Jalankan satu giliran agen dan kirim stream yang dibaca halaman (Docs/API.md, endpoint 17). |
 | `tools/create-bundle.ts` | `createBundleTool` | Tool penyusun 1 bundle. |
 | `tools/create-repairs.ts` | `createRepairsTool` | Tool penyusun pilihan perbaikan. |
@@ -261,8 +272,10 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 | `payments/stock.ts` | `Tx`, `currentPrice`, `takeStock`, `returnStock` | Harga katalog terbaru dan pengurangan stok satu pesanan, di dalam transaksi pembayaran (Docs/ERD.md, aturan 7 dan 11). |
 | `payments/verify-pin.ts` | `verifyPin` | Cek PIN; 3 kali salah terkunci 15 menit (SPEC.md bagian 4). Dipakai sebelum setiap persetujuan. |
 | `plans/create-plan.ts` | `PlanRequest`, `createPlan` | Simpan pilihan pengguna sendiri sebagai rencana DRAFT (Docs/API.md, endpoint 8). |
+| `plans/delete-plan.ts` | `deletePlan` | Hapus draf atau perjalanan yang sudah selesai (Docs/API.md, endpoint 21). Saldo dan stok tidak berubah. |
 | `plans/find-selection.ts` | `PlanItemInput`, `PlanTrip`, `SelectedLeg`, `findSelection` | Cari pesanan yang dipilih pengguna di katalog, lalu tempatkan di ruasnya. Tidak menyimpan apa pun. |
 | `plans/get-plan.ts` | `planInclude`, `PlanRow`, `findPlan`, `getPlan` | Baca satu rencana milik pengguna (Docs/API.md, endpoint 10). |
+| `plans/is-finished.ts` | `isFinished` | Perjalanan yang sudah dibayar dianggap selesai sehari setelah tanggal pulang. Draf tidak pernah selesai. |
 | `plans/list-plans.ts` | `listPlans` | Ringkasan semua rencana milik pengguna, terbaru dulu (Docs/API.md, endpoint 9). |
 | `plans/plan-items.ts` | `toPlanItems` | Periksa jadwal pilihan pengguna, lalu ubah menjadi baris plan_items (Docs/ERD.md, plan_items dan aturan 15). |
 | `plans/plan-legs.ts` | `PlanLeg`, `roundTripLegs`, `planLegs` | Ruas perjalanan satu rencana: pulang pergi untuk 1 kota, atau dibaca dari urutan transportasinya untuk beberapa kota. |
@@ -284,20 +297,20 @@ Dibuat oleh `npm run map`, jangan diedit dengan tangan. Cari di sini sebelum men
 
 | File | Isi | Kegunaan |
 |---|---|---|
-| `attractions.ts` | `attractions` | Tempat wisata di 18 kota. Nama tempatnya asli; harga adalah contoh, dan jam buka (jam lokal) mendekati aslinya. |
-| `cities.ts` | `cities` | 18 kota tujuan besar di Indonesia, beserta pulau, zona waktu, dan koordinat pusat kotanya. |
+| `attractions.ts` | `attractions` | Tempat wisata di 19 kota. Nama tempatnya asli; harga adalah contoh, dan jam buka (jam lokal) mendekati aslinya. |
+| `cities.ts` | `cities` | 19 kota tujuan besar di Indonesia, beserta pulau, zona waktu, dan koordinat pusat kotanya. |
 | `demo-routes.ts` | `FIRST_DATE`, `DAYS`, `routes` | Rentang tanggal katalog dan lima rute demo dari Jakarta. Operatornya fiktif dan jadwalnya tidak boleh berubah: |
-| `flights.ts` | `airlines`, `flights` | Rute pesawat langsung antar 18 kota dan maskapainya, menurut halaman bandara di Wikipedia (Januari 2027). |
-| `hotels.ts` | `hotels` | Hotel di 18 kota. Nama dan lokasi hotel di bagian kedua asli; harga, rating, kamar, dan fasilitasnya contoh. |
+| `flights.ts` | `airlines`, `flights` | Rute pesawat langsung antar 19 kota dan maskapainya, menurut halaman bandara di Wikipedia (Januari 2027). |
+| `hotels.ts` | `hotels` | Hotel di 19 kota. Nama dan lokasi hotel di bagian kedua asli; harga, rating, kamar, dan fasilitasnya contoh. |
 | `services.ts` | `Stop`, `Service`, `services` | Kereta, bus, dan travel antarkota beserta kota yang dilalui. Setiap pasangan stasiun di `stops` bisa dipesan. |
-| `stations.ts` | `Station`, `stations` | Stasiun, bandara, dan terminal. Nama dan koordinat bandara dari Wikipedia (daftar sumber di Docs/ERD.md). |
+| `stations.ts` | `Station`, `stations` | Stasiun, bandara, dan terminal beserta koordinatnya. Nama dan koordinat bandara dari Wikipedia (daftar sumber di Docs/ERD.md). |
 
 ## packages/db/scripts
 
 | File | Isi | Kegunaan |
 |---|---|---|
 | `departures.ts` | `Departure`, `cityOf`, `dailyDepartures` | Susun keberangkatan harian dari data induk: rute demo, penerbangan, serta kereta dan bus dengan perhentian. |
-| `generate.ts` | `generateCatalog` | Kembangkan data induk menjadi baris katalog 90 hari. Tanpa angka acak, supaya hasilnya selalu sama. |
+| `generate.ts` | `TEMPLATE_DAYS`, `JANUARY_DAYS`, `generateCatalog` | Kembangkan template jadwal 7 hari ke seluruh rentang katalog (bawaan 90 hari, atau 31 hari s.d. 31 Januari). Tanpa angka acak. |
 | `seed-catalog.ts` | `addCatalog`, `fillNewColumns` | Tulis katalog ke database. Baris yang sudah ada tidak ditimpa, supaya stok, harga, dan rencana pengguna tetap. |
 | `seed.ts` | – | Isi database dengan katalog, dan akun demo kalau databasenya masih kosong. Jalankan: npm run db:seed |
 

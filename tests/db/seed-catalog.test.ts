@@ -9,6 +9,7 @@ function makeFakeClient(legacy: {
   cities?: { id: string }[];
   stations?: { id: string }[];
   hotels?: { id: string }[];
+  attractions?: { id: string }[];
   transports?: { id: string }[];
 } = {}) {
   const createMany = (countPerRow = 1) =>
@@ -37,7 +38,11 @@ function makeFakeClient(legacy: {
     },
     room: { createMany: createMany() },
     roomNight: { createMany: createMany() },
-    attraction: { createMany: createMany() },
+    attraction: {
+      createMany: createMany(),
+      findMany: vi.fn(async () => legacy.attractions ?? []),
+      updateMany: vi.fn(async () => ({ count: 1 })),
+    },
   };
   return client;
 }
@@ -69,12 +74,12 @@ describe("addCatalog", () => {
 describe("fillNewColumns", () => {
   const minimalCatalog = {
     cities: [{ id: "jakarta", name: "Jakarta", code: "JKT" }],
-    stations: [{ id: "sta-pasar-senen", code: "PSE", latitude: -6.17, longitude: 106.84 }],
-    hotels: [{ id: "hotel-griya", type: "Hotel", rating: 4.5 }],
+    stations: [{ id: "sta-pasar-senen", code: "PSE", latitude: -6.17444, longitude: 106.84444 }],
+    hotels: [{ id: "hotel-griya", type: "Hotel", rating: 4.5, latitude: -7.7932, longitude: 110.3658 }],
+    attractions: [{ id: "atr-taman-sari", latitude: -7.8101, longitude: 110.3592 }],
     transports: [],
     rooms: [],
     roomNights: [],
-    attractions: [],
   } as unknown as CatalogArg;
 
   it("tidak menjalankan updateMany kalau tidak ada baris lama", async () => {
@@ -85,20 +90,34 @@ describe("fillNewColumns", () => {
     expect(client.city.updateMany).not.toHaveBeenCalled();
     expect(client.station.updateMany).not.toHaveBeenCalled();
     expect(client.hotel.updateMany).not.toHaveBeenCalled();
+    expect(client.attraction.updateMany).not.toHaveBeenCalled();
     expect(client.transport.updateMany).not.toHaveBeenCalled();
   });
 
   it("hanya memperbarui baris dan awalan transportasi lama yang cocok", async () => {
     const client = makeFakeClient({
       cities: [{ id: "jakarta" }],
+      stations: [{ id: "sta-pasar-senen" }],
+      hotels: [{ id: "hotel-griya" }],
+      attractions: [{ id: "atr-taman-sari" }],
       transports: [{ id: "trn-kn72-20270205" }, { id: "trn-kn72-20270206" }],
     });
 
     await fillNewColumns(client as unknown as ClientArg, minimalCatalog);
 
     expect(client.city.updateMany).toHaveBeenCalledTimes(1);
-    expect(client.station.updateMany).not.toHaveBeenCalled();
-    expect(client.hotel.updateMany).not.toHaveBeenCalled();
+    expect(client.station.updateMany).toHaveBeenCalledWith({
+      where: { id: "sta-pasar-senen", latitude: null },
+      data: { code: "PSE", latitude: -6.17444, longitude: 106.84444 },
+    });
+    expect(client.hotel.updateMany).toHaveBeenCalledWith({
+      where: { id: "hotel-griya", OR: [{ rating: null }, { latitude: null }] },
+      data: { type: "Hotel", rating: 4.5, latitude: -7.7932, longitude: 110.3658 },
+    });
+    expect(client.attraction.updateMany).toHaveBeenCalledWith({
+      where: { id: "atr-taman-sari", latitude: null },
+      data: { latitude: -7.8101, longitude: 110.3592 },
+    });
     expect(client.transport.updateMany).toHaveBeenCalledTimes(1);
     expect(client.transport.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({

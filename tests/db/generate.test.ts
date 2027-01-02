@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateCatalog } from "../../packages/db/scripts/generate";
+import { generateCatalog, JANUARY_DAYS, TEMPLATE_DAYS } from "../../packages/db/scripts/generate";
 
 const catalog = generateCatalog();
 const transport = (id: string) => catalog.transports.find((t) => t.id === id)!;
@@ -14,13 +14,40 @@ const modesBetween = (from: string, to: string) =>
 
 describe("generateCatalog", () => {
   it("menghasilkan jumlah data sesuai ERD.md", () => {
-    expect(catalog.cities).toHaveLength(18);
-    expect(catalog.stations).toHaveLength(46);
-    expect(catalog.transports).toHaveLength(33_390);
-    expect(catalog.hotels).toHaveLength(73);
-    expect(catalog.rooms).toHaveLength(184);
-    expect(catalog.roomNights).toHaveLength(16_560);
-    expect(catalog.attractions).toHaveLength(74);
+    expect(catalog.cities).toHaveLength(19);
+    expect(catalog.stations).toHaveLength(47);
+    expect(catalog.transports).toHaveLength(39_150);
+    expect(catalog.hotels).toHaveLength(78);
+    expect(catalog.rooms).toHaveLength(197);
+    expect(catalog.roomNights).toHaveLength(17_730);
+    expect(catalog.attractions).toHaveLength(80);
+  });
+
+  it("mengisi koordinat valid di Indonesia untuk semua stasiun, hotel, dan tempat wisata", () => {
+    for (const row of [...catalog.stations, ...catalog.hotels, ...catalog.attractions]) {
+      expect(row.latitude, row.id).not.toBeNull();
+      expect(row.longitude, row.id).not.toBeNull();
+      expect(Math.abs(row.latitude!), row.id).toBeLessThan(11);
+      expect(row.longitude!, row.id).toBeGreaterThan(95);
+      expect(row.longitude!, row.id).toBeLessThan(142);
+    }
+  });
+
+  it("menduplikat template jadwal 7 hari hingga 31 Januari saat memakai JANUARY_DAYS", () => {
+    const january = generateCatalog(JANUARY_DAYS);
+    const dates = [...new Set(january.roomNights.map((n) => new Date(n.date).toISOString().slice(0, 10)))].sort();
+
+    expect(TEMPLATE_DAYS).toBe(7);
+    expect(dates).toHaveLength(31);
+    expect([dates[0], dates.at(-1)]).toEqual(["2027-01-01", "2027-01-31"]);
+    expect(january.transports).toHaveLength(13_485);
+    expect(january.roomNights).toHaveLength(6_107);
+
+    const operators = new Set(january.transports.map((t) => t.operator));
+    expect(operators).toContain("Pelita Air");
+    expect(operators).toContain("TransNusa");
+    expect(operators).toContain("NAM Air");
+    expect(january.transports.some((t) => t.destinationId === "sta-el-tari")).toBe(true);
   });
 
   it("memberi ID yang unik dan rujukan yang ada", () => {
@@ -40,7 +67,7 @@ describe("generateCatalog", () => {
     expect(new Set(catalog.cities.map((city) => city.island))).toEqual(
       new Set(["Jawa", "Sumatra", "Bali & Nusa Tenggara", "Kalimantan", "Sulawesi", "Papua"]),
     );
-    expect(inZone(8)).toEqual(["balikpapan", "denpasar", "labuan-bajo", "lombok", "makassar"]);
+    expect(inZone(8)).toEqual(["balikpapan", "denpasar", "kupang", "labuan-bajo", "lombok", "makassar"]);
     expect(inZone(9)).toEqual(["jayapura"]);
     expect(new Set(catalog.cities.map((city) => city.code)).size).toBe(catalog.cities.length);
   });

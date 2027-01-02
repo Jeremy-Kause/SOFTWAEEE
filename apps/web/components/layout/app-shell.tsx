@@ -21,7 +21,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mustSignIn = isLocked && !loading;
   // Percakapan dan hasilnya berdampingan setinggi layar, jadi tanpa kaki halaman
   const isWorkspace = pathname === "/plan/new" || pathname.endsWith("/repair");
-  const disrupted = plans.find(({ status }) => status === "DISRUPTED");
+  const isWide = pathname.endsWith("/repair");
+  const disrupted = plans.find(({ status, isFinished }) => status === "DISRUPTED" && !isFinished);
 
   useEffect(() => {
     if (mustSignIn) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
@@ -40,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {disrupted && !pathname.startsWith(`/trips/${disrupted.id}`) ? (
         <div role="status" className="bg-danger-soft">
-          <p className={cn("mx-auto flex flex-wrap items-center gap-x-3 px-6 py-1", isWorkspace ? "max-w-none" : "max-w-312")}>
+          <p className={cn("mx-auto flex flex-wrap items-center gap-x-3 px-6 py-1", isWide ? "max-w-none" : "max-w-312")}>
             Ada gangguan di perjalanan {disrupted.title}.
             <Link
               href={`/trips/${disrupted.id}/repair`}
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <AppHeader wide={isWorkspace} onOpenAccount={() => setAccountOpen(true)} />
+      <AppHeader wide={isWide} onOpenAccount={() => setAccountOpen(true)} />
 
       <div id="isi" className="flex min-h-0 flex-1 flex-col">
         {mustSignIn ? (

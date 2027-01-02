@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={geist.variable}>
+    <html lang="id" className={`${geist.variable} scroll-pt-(--header-height)`}>
       <body>
         <SessionProvider>
           <AppShell>{children}</AppShell>

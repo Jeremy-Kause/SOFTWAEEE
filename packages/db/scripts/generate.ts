@@ -1,4 +1,4 @@
-// Kembangkan data induk menjadi baris katalog 90 hari. Tanpa angka acak, supaya hasilnya selalu sama.
+// Kembangkan template jadwal 7 hari ke seluruh rentang katalog (bawaan 90 hari, atau 31 hari s.d. 31 Januari). Tanpa angka acak.
 import { attractions } from "../data/attractions";
 import { cities } from "../data/cities";
 import { DAYS, FIRST_DATE } from "../data/demo-routes";
@@ -15,10 +15,21 @@ const FACILITIES = {
 const facilitiesOf = (stars: number) =>
   stars >= 5 ? FACILITIES.luxury : stars === 4 ? FACILITIES.full : FACILITIES.basic;
 
-export function generateCatalog() {
-  const dates = Array.from({ length: DAYS }, (_, i) =>
-    new Date(Date.parse(FIRST_DATE) + i * 86_400_000).toISOString().slice(0, 10),
-  );
+export const TEMPLATE_DAYS = 7;
+export const JANUARY_DAYS = 31;
+
+function expandWeeklyDates(days: number): string[] {
+  const startMs = Date.parse(FIRST_DATE);
+  const weekTemplate = Array.from({ length: TEMPLATE_DAYS }, (_, dayOfWeek) => dayOfWeek);
+  const weeks = Math.ceil(days / TEMPLATE_DAYS);
+  return Array.from({ length: weeks }, (_, week) => weekTemplate.map((offset) => week * TEMPLATE_DAYS + offset))
+    .flat()
+    .filter((day) => day < days)
+    .map((day) => new Date(startMs + day * 86_400_000).toISOString().slice(0, 10));
+}
+
+export function generateCatalog(days = DAYS) {
+  const dates = expandWeeklyDates(days);
 
   const transports = dailyDepartures().flatMap(({ id, time, minutes, ...departure }, index) => {
     const offset = cityOf(departure.originId).utcOffset;

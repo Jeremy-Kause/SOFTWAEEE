@@ -88,6 +88,7 @@ Batas tahan, kunci PIN, dan sesi memakai jam server, bukan `DEMO_NOW`.
 - Hanya pesanan terdampak yang boleh berubah.
 - Semua perubahan berhasil bersama atau batal bersama, dan tercatat di riwayat.
 - Kalau agen gagal atau kuotanya habis, rencana tidak berubah, pesannya jelas, dan pencarian biasa tetap bisa dipakai.
+- Draf dan perjalanan yang sudah selesai bisa dihapus dari Perjalanan saya. Yang sudah dibayar dan belum selesai tidak bisa. Selesai berarti tanggal pulangnya sudah lewat.
 
 **Data dan perhitungan**
 

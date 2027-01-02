@@ -223,3 +223,16 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Atribusi ringkas MapLibre di pojok kiri atas supaya tidak bertumpuk dengan legenda dan popup */
+.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 10px 0 0 10px;
+  border: 1px solid var(--border);
+  background-color: color-mix(in srgb, var(--card) 92%, transparent);
+  box-shadow: 0 2px 8px -4px rgba(28, 43, 51, 0.25);
+}
+
+.maplibregl-canvas:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}

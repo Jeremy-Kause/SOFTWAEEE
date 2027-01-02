@@ -1,5 +1,6 @@
 // Isi formulir rencana untuk satu atau beberapa kota, pemeriksaannya, dan permintaan ke POST /api/plans/bundle.
 import type { BundleRequest, TripLegInput } from "@buywaee/contracts";
+import type { MapLeg } from "@/lib/plan-route";
 import { cityName, modesBetween, reachableFrom, type TravelMode } from "@/lib/stations";
 
 export const MAX_LEGS = 8;
@@ -43,6 +44,25 @@ export const SAMPLE_FORM: TripForm = {
 
 export const formCities = ({ type, from, to, legs }: TripForm): string[] =>
   type === "SINGLE" ? [from, to, from] : [from, ...legs.map((leg) => leg.to)];
+
+// Pratinjau ruas peta dari formulir dengan moda sebenarnya per ruas (bukan selalu kereta)
+export function formPreviewLegs(form: TripForm): MapLeg[] {
+  if (form.type === "SINGLE") {
+    const mode = form.mode || modesBetween(form.from, form.to)[0] || "PLANE";
+    const fromName = cityName(form.from);
+    const toName = cityName(form.to);
+    return [
+      { from: fromName, to: toName, mode, tone: "primary", label: "" },
+      { from: toName, to: fromName, mode, tone: "soft", label: "" },
+    ];
+  }
+  return form.legs.map((leg, i) => {
+    const fromId = i === 0 ? form.from : form.legs[i - 1].to;
+    const mode = leg.mode ?? modesBetween(fromId, leg.to)[0] ?? "PLANE";
+    const isReturn = i > 0 && i === form.legs.length - 1 && leg.to === form.from;
+    return { from: cityName(fromId), to: cityName(leg.to), mode, tone: isReturn ? "soft" : "primary", label: "" };
+  });
+}
 
 const legStart = ({ from, legs }: TripForm, index: number) => (index ? legs[index - 1].to : from);
 

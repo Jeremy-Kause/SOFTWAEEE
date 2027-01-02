@@ -1,4 +1,4 @@
-// Akun demo: lihat saldo, ganti akun, ulangi demo, dan keluar.
+// Akun demo: ganti akun, ulangi demo, dan keluar.
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -9,7 +9,6 @@ import { CheckIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { useSession } from "@/hooks/use-session";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
-import { formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function AccountSwitcherModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -54,10 +53,7 @@ export function AccountSwitcherModal({ open, onClose }: { open: boolean; onClose
 
   return (
     <Modal open={open} onClose={close} title={profile?.fullName ?? user?.name ?? "Akun demo"}>
-      <p className="text-muted-foreground">Saldo simulasi</p>
-      <p className="figures text-3xl font-semibold">{profile ? formatRupiah(profile.balance) : "–"}</p>
-
-      <div className="mt-5 space-y-5">
+      <div className="space-y-5">
         {error || profileError ? <Alert tone="danger">{error ?? profileError}</Alert> : null}
 
         {confirmReset ? (

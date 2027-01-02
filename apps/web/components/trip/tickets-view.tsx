@@ -1,13 +1,13 @@
-// Semua tiket satu perjalanan, siap dicetak atau ditunjukkan.
+// Semua tiket satu perjalanan per pesanan, satu lembar per orang, siap dicetak atau ditunjukkan.
 "use client";
 
 import { PageBand } from "@/components/layout/page-band";
+import { ItemTickets } from "@/components/trip/item-tickets";
 import { PlanLoading, PlanStatusPage } from "@/components/trip/plan-status-page";
-import { TicketCard } from "@/components/trip/ticket-card";
 import { Button } from "@/components/ui/button";
 import { usePlan } from "@/hooks/use-plan";
 import { PHOTOS } from "@/lib/artwork";
-import { formatDateRange, formatPeople } from "@/lib/format";
+import { formatDateRange, formatPeople, itemName, itemSchedule } from "@/lib/format";
 import { isCurrent, planDestinations } from "@/lib/plan-items";
 
 export function TicketsView({ planId }: { planId: string }) {
@@ -33,14 +33,18 @@ export function TicketsView({ planId }: { planId: string }) {
         subtitle={`${formatDateRange(plan.startDate, plan.endDate)}, ${formatPeople(plan.adults, plan.childAges)}`}
         back={{ href: `/trips/${planId}`, label: "Detail perjalanan" }}
       />
-      <main className="mx-auto w-full max-w-312 flex-1 space-y-6 px-6 py-12">
-        <ul className="grid gap-6 md:grid-cols-2">
-          {plan.items.filter(isCurrent).map((item) => (
-            <li key={item.id} className="break-inside-avoid">
-              <TicketCard plan={plan} item={item} />
-            </li>
-          ))}
-        </ul>
+      <main className="mx-auto w-full max-w-312 flex-1 space-y-10 px-6 py-12">
+        {plan.items.filter(isCurrent).map((item) => (
+          <section key={item.id} aria-labelledby={`tiket-${item.id}`} className="space-y-4">
+            <div>
+              <h2 id={`tiket-${item.id}`} className="title-md">
+                {itemName(item)}
+              </h2>
+              <p className="text-muted-foreground">{itemSchedule(item)}</p>
+            </div>
+            <ItemTickets item={item} passengers={plan.passengers} className="lg:grid-cols-2" />
+          </section>
+        ))}
         <Button variant="outline" onClick={() => window.print()} className="print:hidden">
           Cetak tiket
         </Button>

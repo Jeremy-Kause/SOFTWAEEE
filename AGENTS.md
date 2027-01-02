@@ -16,7 +16,7 @@ TRAVELWAEEE menyusun 1 bundle liburan keluarga (transportasi, hotel, tiket wisat
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Folder, teknologi, alur agen, pembayaran, deploy | Mulai mengerjakan fitur |
 | [Docs/MAP.md](./Docs/MAP.md) | Komponen, hook, dan fungsi yang sudah ada | Sebelum menambah kode |
 | [tests/README.md](./tests/README.md) | Letak dan format test | Sebelum menulis test |
-| [Docs/API.md](./Docs/API.md) | 20 endpoint beserta request dan response | Menyentuh endpoint atau tool |
+| [Docs/API.md](./Docs/API.md) | 21 endpoint beserta request dan response | Menyentuh endpoint atau tool |
 | [Docs/ERD.md](./Docs/ERD.md) | Tabel, aturan data, dan data awal | Menyentuh database atau `core` |
 | [Docs/openapi.yml](./Docs/openapi.yml) | Kontrak API yang dibaca mesin, dibuat dari `packages/contracts` | Menguji endpoint |
 | [templates/](./templates/) | Contoh awal route, tool, dan test | Membuat file baru |

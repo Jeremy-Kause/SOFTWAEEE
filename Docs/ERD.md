@@ -2,7 +2,7 @@
 
 Susunan data untuk satu alur: susun 1 bundle, bayar, simpan sebagai rencana, jaga, lalu perbaiki saat ada gangguan. Endpoint yang memakai data ini ada di [API.md](./API.md).
 
-> **2 Januari 2027:** migrasi `20270102120000_nationwide_catalog` menambah kolom katalog untuk 18 kota se-Indonesia. Perjalanan beberapa kota tidak butuh tabel baru: usulan `plan_stops` dan `legSequence` tidak dipakai, karena urutan kota sudah terbaca dari rantai `dependsOnItemId`.
+> **2 Januari 2027:** migrasi `20270102120000_nationwide_catalog` menambah kolom katalog untuk 18 kota se-Indonesia. Migrasi `20270102200000_place_coordinates` menambah `latitude`/`longitude` (opsional) di `hotels` dan `attractions`, mengisi koordinat seluruh 47 stasiun/bandara/terminal, 78 hotel, dan 80 wisata, serta menambahkan kota ke-19 **Kupang (`KOE`)** dan 3 maskapai domestik (Pelita Air `IP`, TransNusa `8B`, NAM Air `IN`). Perjalanan beberapa kota tidak butuh tabel baru: usulan `plan_stops` dan `legSequence` tidak dipakai, karena urutan kota sudah terbaca dari rantai `dependsOnItemId`.
 
 Database: Postgres di Neon, diakses dengan Prisma 7. Login: Better Auth.
 
@@ -94,6 +94,8 @@ erDiagram
         string checkInTime
         string checkOutTime
         int changeFee
+        float latitude
+        float longitude
     }
     rooms {
         string id PK
@@ -116,6 +118,8 @@ erDiagram
         string openTime
         string closeTime
         int_array closedDays
+        float latitude
+        float longitude
     }
     profiles {
         uuid id PK, FK
@@ -224,12 +228,12 @@ Uang selalu rupiah bulat. Waktu disimpan UTC dan ditampilkan dalam jam lokal kot
 | Tabel | Isi satu baris | Yang perlu diperhatikan |
 | --- | --- | --- |
 | `cities` | Satu kota | ID mudah dibaca, misalnya `yogyakarta`. `island` mengelompokkan pilihan kota, `code` dan koordinat dipakai peta dan tiket |
-| `stations` | Satu stasiun, bandara, atau terminal | `type`: `TRAIN`, `PLANE`, `BUS`. `code` berisi kode IATA atau kode stasiun KAI. Koordinat diisi untuk bandara |
+| `stations` | Satu stasiun, bandara, atau terminal | `type`: `TRAIN`, `PLANE`, `BUS`. `code` berisi kode IATA atau kode stasiun KAI. Seluruh baris memiliki `latitude` dan `longitude` |
 | `transports` | Satu keberangkatan pada satu tanggal, dengan satu kelas | `mode`: `TRAIN`, `BUS`, `PLANE`. `price` per orang. Hanya perjalanan langsung. Kereta dan bus yang berhenti di beberapa kota dijual per ruas, satu baris untuk tiap pasangan kota; `via` berisi kota yang dilalui di antaranya |
-| `hotels` | Satu hotel | `type`: `Hotel` atau `Resor`. `rating` adalah nilai tamu 0–5 (angka contoh). `changeFee` adalah biaya sekali ubah tanggal menginap |
+| `hotels` | Satu hotel | `type`: `Hotel` atau `Resor`. `rating` adalah nilai tamu 0–5 (angka contoh). `changeFee` adalah biaya sekali ubah tanggal menginap. `latitude`/`longitude` menyimpan koordinat hotel |
 | `rooms` | Satu tipe kamar | `capacity` dipakai untuk menghitung jumlah kamar |
 | `room_nights` | Satu tipe kamar pada satu malam | Menginap 2 malam berarti memakai 2 baris. Kamar tersedia kalau semua malamnya tersedia |
-| `attractions` | Satu tempat wisata | `price` per orang. `closedDays` berisi hari tutup, 0 = Minggu |
+| `attractions` | Satu tempat wisata | `price` per orang. `closedDays` berisi hari tutup, 0 = Minggu. `latitude`/`longitude` menyimpan koordinat tempat wisata |
 
 ## Rencana
 
@@ -334,24 +338,24 @@ Tiga pilihan perbaikannya:
 
 ## Jumlah data awal
 
-18 kota besar di 6 kelompok pulau. Tanggalnya 1 Januari sampai 31 Maret 2027 (90 hari).
+19 kota besar di 6 kelompok pulau. Tanggal bawaannya 1 Januari sampai 31 Maret 2027 (90 hari), dibangun dari template jadwal 7 hari (`TEMPLATE_DAYS = 7`) yang diduplikat otomatis — dapat pula dibangkitkan untuk 31 hari s.d. 31 Januari (`generateCatalog(JANUARY_DAYS)`).
 
 | Pulau | Kota |
 | --- | --- |
 | Jawa | Jakarta, Bandung, Semarang, Yogyakarta, Surabaya, Malang |
 | Sumatra | Banda Aceh, Medan, Padang, Palembang, Bandar Lampung |
-| Bali & Nusa Tenggara | Denpasar, Lombok, Labuan Bajo |
+| Bali & Nusa Tenggara | Denpasar, Lombok, Labuan Bajo, Kupang |
 | Kalimantan | Pontianak, Balikpapan |
 | Sulawesi | Makassar |
 | Papua | Jayapura |
 
 | Data | Jumlah |
 | --- | --- |
-| Stasiun, bandara, terminal | 46, termasuk 18 bandara dengan koordinat |
-| Keberangkatan | 33.390 (371 per hari × 90 hari) |
-| Hotel dan tipe kamar | 73 hotel, 184 tipe kamar |
-| Ketersediaan kamar | 16.560 (184 × 90) |
-| Tempat wisata | 74 |
+| Stasiun, bandara, terminal | 47, seluruhnya memiliki koordinat (termasuk 19 bandara) |
+| Keberangkatan | 39.150 (435 per hari × 90 hari; 13.485 untuk 31 hari s.d. 31 Januari) |
+| Hotel dan tipe kamar | 78 hotel (seluruhnya berkoordinat), 197 tipe kamar |
+| Ketersediaan kamar | 17.730 (197 × 90; 6.107 untuk 31 hari s.d. 31 Januari) |
+| Tempat wisata | 80 (seluruhnya berkoordinat) |
 | Akun demo | 4, masing-masing dengan saldo, PIN, dan satu rencana contoh |
 
 Ukurannya sekitar 25 MB di Postgres.
@@ -360,7 +364,7 @@ Ukurannya sekitar 25 MB di Postgres.
 
 - **Kereta** antarkota hanya ada di Jawa dan Sumatra. Di katalog: 14 kereta di Jawa, termasuk Whoosh, dan Rajabasa (Palembang–Bandar Lampung). Sumatra Utara dan Sumatra Barat juga punya kereta, tetapi kota tujuannya belum ada di katalog. Di Sulawesi baru ada jalur Mandai–Palanro yang belum mencapai Makassar maupun Parepare. Kalimantan, Bali, Nusa Tenggara, Maluku, dan Papua belum punya kereta penumpang.
 - **Bus dan travel** menghubungkan kota-kota di Jawa, Jawa–Bali–Lombok dan Jawa–Sumatra lewat penyeberangan, serta antarkota di Sumatra.
-- **Pesawat** ada di semua kota. Labuan Bajo, Pontianak, Balikpapan, Makassar, dan Jayapura hanya bisa dicapai dengan pesawat.
+- **Pesawat** ada di semua kota. Labuan Bajo, Kupang, Pontianak, Balikpapan, Makassar, dan Jayapura hanya bisa dicapai dengan pesawat. Maskapai mencakup Garuda Indonesia, Batik Air, Citilink, Lion Air, Super Air Jet, Indonesia AirAsia, Sriwijaya Air, Wings Air, Pelita Air (`IP`), TransNusa (`8B`), dan NAM Air (`IN`).
 
 **Mana yang asli dan mana yang contoh**
 
@@ -399,7 +403,7 @@ Diakses 2 Januari 2027. Tidak ada data dari Traveloka atau aplikasi travel lain.
 | Data | Sumber |
 | --- | --- |
 | Nama, kode, dan koordinat bandara | Wikipedia: [daftar bandara di Indonesia](https://en.wikipedia.org/wiki/List_of_airports_in_Indonesia), [kode ICAO W](https://en.wikipedia.org/wiki/List_of_airports_by_ICAO_code:_W), dan artikel tiap bandara |
-| Rute maskapai | Wikipedia, bagian "Airlines and destinations": [Soekarno-Hatta](https://en.wikipedia.org/wiki/Soekarno%E2%80%93Hatta_International_Airport), [Juanda](https://en.wikipedia.org/wiki/Juanda_International_Airport), [Ngurah Rai](https://en.wikipedia.org/wiki/Ngurah_Rai_International_Airport), [Hasanuddin](https://en.wikipedia.org/wiki/Sultan_Hasanuddin_International_Airport), [Kualanamu](https://en.wikipedia.org/wiki/Kualanamu_International_Airport), [Sepinggan](https://en.wikipedia.org/wiki/Sultan_Aji_Muhammad_Sulaiman_Sepinggan_Airport), [Yogyakarta](https://en.wikipedia.org/wiki/Yogyakarta_International_Airport), [Komodo](https://en.wikipedia.org/wiki/Komodo_International_Airport) |
+| Rute maskapai | Wikipedia, bagian "Airlines and destinations": [Soekarno-Hatta](https://en.wikipedia.org/wiki/Soekarno%E2%80%93Hatta_International_Airport), [Juanda](https://en.wikipedia.org/wiki/Juanda_International_Airport), [Ngurah Rai](https://en.wikipedia.org/wiki/Ngurah_Rai_International_Airport), [Hasanuddin](https://en.wikipedia.org/wiki/Sultan_Hasanuddin_International_Airport), [Kualanamu](https://en.wikipedia.org/wiki/Kualanamu_International_Airport), [Sepinggan](https://en.wikipedia.org/wiki/Sultan_Aji_Muhammad_Sulaiman_Sepinggan_Airport), [Yogyakarta](https://en.wikipedia.org/wiki/Yogyakarta_International_Airport), [Komodo](https://en.wikipedia.org/wiki/Komodo_International_Airport), [El Tari](https://en.wikipedia.org/wiki/El_Tari_Airport); situs resmi Pelita Air (`IP`), TransNusa (`8B`), dan NAM Air (`IN`) |
 | Kereta | Wikipedia bahasa Indonesia, misalnya [Anggrek](https://id.wikipedia.org/wiki/Kereta_api_Anggrek), [Argo Wilis](https://id.wikipedia.org/wiki/Kereta_api_Argo_Wilis), [Rajabasa](https://id.wikipedia.org/wiki/Kereta_api_Rajabasa), [Whoosh](https://id.wikipedia.org/wiki/Kereta_cepat_Whoosh), dan [jalur Makassar–Parepare](https://id.wikipedia.org/wiki/Jalur_kereta_api_Makassar%E2%80%93Parepare) |
 | Bus | Wikipedia ([ALS](https://en.wikipedia.org/wiki/Antar_Lintas_Sumatera)), [Jelajah Sumbar](https://www.jelajahsumbar.com/npm-padang-medan/) (NPM), [Mobil Komersial](https://mobilkomersial.com/2026/12/14/po-sugeng-rahayu-buka-rute-perdana-surabaya-bandung-dengan-layanan-golden-class/) (Sugeng Rahayu), [Jawa Pos](https://www.jawapos.com/travelling/2601160333/5-pilihan-bus-yang-melayani-rute-surabaya-bali-nyaman-dan-ramah-kantong-untuk-liburan) (Gunung Harta) |
 | Hotel | [Wikivoyage](https://en.wikivoyage.org/wiki/Indonesia) halaman tiap kota (CC BY-SA), [Accor](https://all.accor.com/a/en/destination/country/hotels-indonesia-pid.html), [Horison](https://myhorison.com), [Santika](https://www.mysantika.com) |

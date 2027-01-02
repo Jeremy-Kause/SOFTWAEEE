@@ -10,6 +10,7 @@ import { TripTimelineCard } from "@/components/trip/trip-timeline-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { usePlan } from "@/hooks/use-plan";
+import { useSession } from "@/hooks/use-session";
 import { PHOTOS } from "@/lib/artwork";
 import { actorLabel, formatDateRange, formatPeople, formatRupiah, formatShortDateTime, itemName, itemStatusMeta } from "@/lib/format";
 import { isCurrent, planDestinations } from "@/lib/plan-items";
@@ -17,6 +18,7 @@ import { mapLegs, planCities } from "@/lib/plan-route";
 
 export function TripDetailView({ planId }: { planId: string }) {
   const { plan, error } = usePlan(planId);
+  const isFinished = useSession().plans.some(({ id, isFinished }) => id === planId && isFinished);
 
   if (error) return <PlanStatusPage title="Perjalanan tidak ditemukan" message={error} />;
   if (!plan) return <PlanLoading />;
@@ -34,7 +36,12 @@ export function TripDetailView({ planId }: { planId: string }) {
       {/* Di ponsel berurutan: ringkasan, jadwal, lalu simulasi */}
       <main className="mx-auto grid w-full max-w-312 flex-1 items-start gap-x-14 gap-y-10 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_1fr] lg:gap-y-4">
         <aside aria-label="Ringkasan" className="space-y-4 lg:col-start-2">
-          <RouteMap cities={planCities(plan)} legs={mapLegs(plan)} className="h-56 rounded-2xl" />
+          <RouteMap
+            cities={planCities(plan)}
+            legs={mapLegs(plan)}
+            items={plan.items.filter(isCurrent)}
+            className="h-64 rounded-2xl border border-coast/60"
+          />
 
           {plan.status === "DISRUPTED" ? (
             <Card tone="danger" role="alert" className="space-y-4 p-6">
@@ -120,7 +127,7 @@ export function TripDetailView({ planId }: { planId: string }) {
           </section>
         </div>
 
-        {plan.status === "ACTIVE" ? (
+        {plan.status === "ACTIVE" && !isFinished ? (
           <div className="lg:col-start-2">
             <DisruptionSimulatorPanel plan={plan} />
           </div>

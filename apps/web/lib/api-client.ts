@@ -139,7 +139,7 @@ export async function parseErrorResponse(
 
 async function requestApi<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "PUT"; body?: unknown; signal?: AbortSignal } = {},
+  options: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   let response: Response;
   try {
@@ -211,6 +211,9 @@ export const getPlan = (planId: string, signal?: AbortSignal) =>
 
 export const updatePlan = (planId: string, body: UpdatePlanRequest) =>
   requestApi<Plan>(`/api/plans/${encodeURIComponent(planId)}`, { method: "PUT", body });
+
+export const deletePlan = (planId: string) =>
+  requestApi<PlanRef>(`/api/plans/${encodeURIComponent(planId)}`, { method: "DELETE" });
 
 export const payPlan = (planId: string, body: PayPlanRequest) =>
   requestApi<Plan>(`/api/plans/${encodeURIComponent(planId)}/pay`, { method: "POST", body });

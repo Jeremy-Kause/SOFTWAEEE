@@ -112,7 +112,7 @@ export function RepairResultPanel({ plan, working, onUpdated }: RepairResultPane
         <ImpactList items={plan.items.filter(isCurrent)} withReasons={options.length === 0} />
       </div>
 
-      <RouteMap cities={planCities(plan)} legs={legs} className="min-h-60 flex-[1_1_15rem]" />
+      <RouteMap cities={planCities(plan)} legs={legs} items={plan.items.filter(isCurrent)} className="min-h-60 flex-[1_1_15rem]" />
 
       <div className="shrink-0 space-y-3 px-3 pt-1 pb-4 sm:px-5">
         {notice ? <Alert tone="warn">{notice}</Alert> : null}

@@ -2,7 +2,7 @@
 "use client";
 
 import type { Plan, PlanItem } from "@buywaee/contracts";
-import { TicketCard } from "@/components/trip/ticket-card";
+import { ItemTickets } from "@/components/trip/item-tickets";
 import { Modal } from "@/components/ui/modal";
 
 interface TicketPassModalProps {
@@ -14,7 +14,7 @@ interface TicketPassModalProps {
 export function TicketPassModal({ plan, item, onClose }: TicketPassModalProps) {
   return (
     <Modal open={item !== null} onClose={onClose} title="Tiket" className="sm:max-w-lg">
-      {item ? <TicketCard plan={plan} item={item} /> : null}
+      {item ? <ItemTickets item={item} passengers={plan.passengers} /> : null}
     </Modal>
   );
 }

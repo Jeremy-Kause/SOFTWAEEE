@@ -1,13 +1,14 @@
-// Satu tiket: jadwal, tempat, penumpang, kode booking, dan kode QR contoh.
-"use client";
-
+// Satu lembar tiket: jadwal, pemilik, dan sobekan berisi kode booking dan kode QR contoh.
 import type { Plan, PlanItem } from "@buywaee/contracts";
+import { KindIcon } from "@/components/search/kind-icon";
+import { MODE_KIND } from "@/lib/catalog-kinds";
 import { cn } from "@/lib/utils";
 import {
   dayOffset,
   formatClock,
   formatDay,
-  formatTimeRange,
+  formatDuration,
+  formatTime,
   itemName,
   itemStatusMeta,
   itemTypeLabel,
@@ -34,7 +35,7 @@ function DecorativeQr({ seed }: { seed: string }) {
       aria-hidden="true"
       viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`}
       shapeRendering="crispEdges"
-      className="size-18 shrink-0 rounded-md bg-background p-1.5"
+      className="size-20 shrink-0 rounded-md bg-background p-1.5"
     >
       {qrCells(seed).map(({ x, y }) => (
         <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" className="fill-foreground" />
@@ -43,50 +44,111 @@ function DecorativeQr({ seed }: { seed: string }) {
   );
 }
 
-const quantity = ({ type, quantity: count }: PlanItem) =>
-  type === "HOTEL" ? `${count} kamar` : type === "ATTRACTION" ? `${count} tiket` : `${count} kursi`;
+interface Leg {
+  from: [main: string, note: string];
+  middle: string;
+  to: [main: string, note: string];
+}
 
-export function TicketCard({ plan, item }: { plan: Plan; item: PlanItem }) {
+function legOf({ type, startAt, endAt, fromCity, city }: PlanItem): Leg {
+  if (type === "HOTEL") {
+    return {
+      from: [formatDay(startAt, true), `Check-in ${formatClock(startAt)}`],
+      middle: `${dayOffset(startAt, endAt)} malam`,
+      to: [formatDay(endAt, true), `Check-out ${formatClock(endAt)}`],
+    };
+  }
+  const days = dayOffset(startAt, endAt);
+  return {
+    from: [formatTime(startAt), fromCity ?? "Mulai"],
+    middle: formatDuration(startAt, endAt),
+    to: [formatTime(endAt), `${type === "TRANSPORT" ? city : "Selesai"}${days > 0 ? `, +${days} hari` : ""}`],
+  };
+}
+
+function LegEnd({ end: [main, note], className }: { end: Leg["from"]; className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <p className="figures text-xl leading-tight font-semibold">{main}</p>
+      <p className="text-[0.9375rem] leading-snug text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+const OWNER = { TRANSPORT: "Penumpang", HOTEL: "Tamu", ATTRACTION: "Pengunjung" };
+const NOTCH = "absolute size-5 rounded-full border bg-background";
+
+interface TicketCardProps {
+  item: PlanItem;
+  holders: Plan["passengers"]; // pemilik tiket; lebih dari satu untuk hotel atau anak yang dipangku
+  position?: string; // mis. "1 dari 4"
+}
+
+export function TicketCard({ item, holders, position }: TicketCardProps) {
   const isSafe = item.status === "ACTIVE";
-  const isStay = item.type === "HOTEL";
+  const { from, middle, to } = legOf(item);
+  const kind = item.type === "HOTEL" ? "hotels" : item.mode ? MODE_KIND[item.mode] : "attractions";
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-muted">
-      <div
-        className={cn(
-          "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 py-4 text-primary-foreground",
-          isSafe ? "bg-primary" : "bg-destructive",
-        )}
-      >
-        <h3 className="text-xl tracking-tight">{itemName(item)}</h3>
-        <p>{isSafe ? itemTypeLabel(item) : itemStatusMeta(item.status).label}</p>
-      </div>
-      <div className="flex flex-1 flex-col justify-between gap-5 p-6">
-        <div>
-          <p className="figures text-[1.75rem] leading-tight font-semibold">
-            {isStay ? `${dayOffset(item.startAt, item.endAt)} malam` : formatTimeRange(item.startAt, item.endAt)}
-          </p>
-          <p>
-            {formatDay(item.startAt)}
-            {isStay ? `, check-in ${formatClock(item.startAt)}` : ""}
-          </p>
-          <p className="text-muted-foreground">
-            {item.type === "TRANSPORT" ? `${item.fromCity} ke ${item.city}` : item.city}, {quantity(item)}
-          </p>
-        </div>
-        <div className="flex items-end justify-between gap-4 border-t-2 border-dashed border-input/50 pt-5">
-          <div className="min-w-0 space-y-2">
-            <div>
-              <p className="text-[0.9375rem] text-muted-foreground">Kode booking</p>
-              <p className="text-xl font-semibold tracking-widest">{item.bookingCode ?? "Belum dibayar"}</p>
+    <div className="@container h-full">
+      <article className="grid h-full overflow-hidden rounded-2xl border bg-card [print-color-adjust:exact] @lg:grid-cols-[minmax(0,1fr)_11.5rem]">
+        <div className="flex flex-col">
+          <div
+            className={cn(
+              "flex items-center gap-3 px-5 py-3 text-primary-foreground",
+              isSafe ? "bg-primary" : "bg-destructive",
+            )}
+          >
+            <KindIcon kind={kind} size={22} />
+            <h3 className="min-w-0 flex-1 text-lg leading-snug tracking-tight">{itemName(item)}</h3>
+            <p className="text-[0.9375rem]">{isSafe ? itemTypeLabel(item) : itemStatusMeta(item.status).label}</p>
+          </div>
+
+          <div className="flex flex-1 flex-col justify-between gap-5 p-5">
+            <div className="space-y-4">
+              <p>
+                {item.type === "HOTEL" ? `${item.city}, ${item.quantity} kamar` : formatDay(item.startAt)}
+                {item.type === "ATTRACTION" ? `, ${item.city}` : ""}
+              </p>
+              <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] items-start gap-3">
+                <LegEnd end={from} />
+                <div className="pt-1 text-center text-sm leading-tight text-muted-foreground">
+                  {middle}
+                  <span aria-hidden="true" className="mt-1.5 block h-0.5 rounded-full bg-coast" />
+                </div>
+                <LegEnd end={to} className="text-right" />
+              </div>
             </div>
-            {plan.passengers.length ? (
-              <p className="text-[0.9375rem] leading-snug">{plan.passengers.map(({ fullName }) => fullName).join(", ")}</p>
+            {holders.length ? (
+              <div>
+                <p className="text-[0.9375rem] text-muted-foreground">{OWNER[item.type]}</p>
+                <ul>
+                  {holders.map(({ fullName, age }, index) => (
+                    <li key={index} className={item.type !== "HOTEL" && index > 0 ? undefined : "font-semibold"}>
+                      {fullName}
+                      <span className="font-normal text-muted-foreground">
+                        , {age} tahun{item.type !== "HOTEL" && index > 0 ? ", dipangku" : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
           </div>
-          {item.bookingCode ? <DecorativeQr seed={item.bookingCode} /> : null}
         </div>
-      </div>
-    </article>
+
+        {/* Sobekan: di bawah saat sempit, di samping saat lebar. Lekukannya menandai garis sobek. */}
+        <div className="relative flex items-center justify-between gap-4 border-t-2 border-dashed border-input/50 bg-muted p-5 @lg:flex-col @lg:items-start @lg:border-t-0 @lg:border-l-2">
+          <span aria-hidden="true" className={cn(NOTCH, "-top-2.75 -left-2.5 @lg:-left-2.75 @lg:-top-2.5")} />
+          <span aria-hidden="true" className={cn(NOTCH, "-top-2.75 -right-2.5 @lg:top-auto @lg:right-auto @lg:-bottom-2.5 @lg:-left-2.75")} />
+          <div>
+            <p className="text-[0.9375rem] text-muted-foreground">Kode booking</p>
+            <p className="text-xl font-semibold tracking-widest">{item.bookingCode ?? "Belum ada"}</p>
+            {position ? <p className="mt-1 text-[0.9375rem]">Tiket {position}</p> : null}
+          </div>
+          {item.bookingCode ? <DecorativeQr seed={`${item.bookingCode}${position ?? ""}`} /> : null}
+        </div>
+      </article>
+    </div>
   );
 }

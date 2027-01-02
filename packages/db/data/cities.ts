@@ -1,4 +1,4 @@
-// 18 kota tujuan besar di Indonesia, beserta pulau, zona waktu, dan koordinat pusat kotanya.
+// 19 kota tujuan besar di Indonesia, beserta pulau, zona waktu, dan koordinat pusat kotanya.
 type Island = "Jawa" | "Sumatra" | "Bali & Nusa Tenggara" | "Kalimantan" | "Sulawesi" | "Papua";
 
 const city = (
@@ -29,6 +29,7 @@ export const cities = [
   city("denpasar", "Denpasar", "DPS", "Bali", "Bali & Nusa Tenggara", 8, -8.6705, 115.2126),
   city("lombok", "Lombok", "LOP", "Nusa Tenggara Barat", "Bali & Nusa Tenggara", 8, -8.5833, 116.1167),
   city("labuan-bajo", "Labuan Bajo", "LBJ", "Nusa Tenggara Timur", "Bali & Nusa Tenggara", 8, -8.4964, 119.8877),
+  city("kupang", "Kupang", "KOE", "Nusa Tenggara Timur", "Bali & Nusa Tenggara", 8, -10.1772, 123.607),
 
   city("pontianak", "Pontianak", "PNK", "Kalimantan Barat", "Kalimantan", 7, -0.0263, 109.3425),
   city("balikpapan", "Balikpapan", "BPN", "Kalimantan Timur", "Kalimantan", 8, -1.2379, 116.8529),

@@ -590,6 +590,58 @@ paths:
             "application/json":
               schema:
                 $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: "deletePlan"
+      summary: "Hapus draf atau perjalanan yang sudah selesai"
+      parameters:
+        -
+          name: "planId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "Berhasil"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "status"
+                  - "message"
+                  - "data"
+                properties:
+                  status:
+                    const: "success"
+                  message:
+                    type: "string"
+                  data:
+                    $ref: "#/components/schemas/PlanRef"
+        "401":
+          description: "UNAUTHORIZED"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: "NOT_FOUND"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: "INVALID_STATUS"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: "INTERNAL_ERROR"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ApiError"
   "/api/plans/{planId}/pay":
     post:
       operationId: "payPlan"
@@ -1866,6 +1918,9 @@ components:
           type: "integer"
           minimum: 0
           description: "Rupiah bulat"
+        isFinished:
+          type: "boolean"
+          description: "Sudah dibayar dan tanggal pulangnya sudah lewat"
       required:
         - "id"
         - "title"
@@ -1873,6 +1928,7 @@ components:
         - "startDate"
         - "endDate"
         - "total"
+        - "isFinished"
     RepairChange:
       type: "object"
       properties:

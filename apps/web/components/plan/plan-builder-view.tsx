@@ -1,4 +1,4 @@
-// Halaman Asisten AI: percakapan atau formulir di kiri, hasil rancangan dan petanya di kanan.
+// Halaman Asisten AI: percakapan di kiri, peta dan hasil rancangan di kanan.
 "use client";
 
 import type { Plan } from "@buywaee/contracts";
@@ -8,14 +8,11 @@ import { AgentChatPanel, type ChatSuggestion } from "@/components/chat/agent-cha
 import { WorkspaceLayout, type WorkspaceView } from "@/components/layout/workspace-layout";
 import { BundlePreviewCard } from "@/components/plan/bundle-preview-card";
 import { EmptyPlanPanel } from "@/components/plan/empty-plan-panel";
-import { QuickBundleForm } from "@/components/plan/quick-bundle-form";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs } from "@/components/ui/tabs";
 import { useAgentChat } from "@/hooks/use-agent-chat";
 import { usePlan } from "@/hooks/use-plan";
 import { useSession } from "@/hooks/use-session";
-import { cityName } from "@/lib/stations";
-import { formCities, SAMPLE_FORM } from "@/lib/trip-form";
 import { takeTripRequest } from "@/lib/trip-request";
 import { setUrlParams } from "@/lib/url-params";
 
@@ -47,10 +44,8 @@ export function PlanBuilderView() {
   const { plans, refreshPlans } = useSession();
   const [savedChatId] = useState(() => searchParams.get("chatId"));
   const [planId, setPlanId] = useState(() => searchParams.get("plan"));
-  const [input, setInput] = useState<"CHAT" | "FORM">("CHAT");
   const [view, setView] = useState<WorkspaceView>(planId ? "RESULT" : "CHAT");
   const [text, setText] = useState("");
-  const [form, setForm] = useState(SAMPLE_FORM);
   const { plan, error, reload, setPlan } = usePlan(planId);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const hasStarted = useRef(false);
@@ -95,7 +90,6 @@ export function PlanBuilderView() {
   const startOver = () => {
     resetChat();
     setText("");
-    setInput("CHAT");
     setView("CHAT");
     setPlanId(null);
     setUrlParams({ chatId: null, plan: null });
@@ -108,61 +102,50 @@ export function PlanBuilderView() {
     <WorkspaceLayout
       view={view}
       onViewChange={setView}
-      resultLabel="Rencana"
+      focus="chat"
+      compactResult={!plan}
+      resultLabel={plan ? "Rencana" : "Peta"}
       chat={
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="flex min-h-13 items-center justify-between gap-3 px-2">
-            <h1 className="title-md">Asisten AI</h1>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border bg-card shadow-[0_8px_28px_-20px_rgba(28,43,51,0.22)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="title-md">Asisten AI</h1>
+                <Badge tone="info">AI</Badge>
+              </div>
+              <p className="text-[0.9375rem] text-muted-foreground">Susun 1 bundle perjalanan lengkap lewat percakapan</p>
+            </div>
             {hasStartedOver ? null : (
-              <Button variant="ghost" size="sm" onClick={startOver} className="-mr-2 px-2">
+              <Button variant="ghost" size="sm" onClick={startOver} className="px-3">
                 Mulai baru
               </Button>
             )}
           </div>
-          <Tabs
-            ariaLabel="Cara menyusun"
-            value={input}
-            onChange={setInput}
-            options={[
-              { value: "CHAT", label: "Tulis" },
-              { value: "FORM", label: "Isi formulir" },
-            ]}
+          <AgentChatPanel
+            wide
+            turns={turns}
+            streaming={streaming}
+            text={text}
+            onTextChange={setText}
+            onSend={send}
+            suggestions={turns.length === 0 && !plan ? STARTERS : plan?.status === "DRAFT" ? DRAFT_SUGGESTIONS : []}
+            intro={
+              <p className="text-[1.0625rem]">
+                {plan
+                  ? "Mau ubah apa dari rencana ini?"
+                  : "Halo, mau liburan ke mana? Tulis kota asal dan tujuan, tanggal, jumlah orang beserta usia anak, dan budget."}
+              </p>
+            }
+            confirmHref={plan?.status === "DRAFT" ? `/trips/${plan.id}/confirm` : undefined}
+            extraAction={
+              plan ? (
+                <Button size="sm" onClick={() => setView("RESULT")} className="lg:hidden">
+                  Lihat rencana
+                </Button>
+              ) : null
+            }
+            inputRef={inputRef}
           />
-          {input === "FORM" ? (
-            <QuickBundleForm
-              form={form}
-              onChange={setForm}
-              onCreated={(created) => {
-                show(created);
-                setView("RESULT");
-              }}
-            />
-          ) : (
-            <AgentChatPanel
-              turns={turns}
-              streaming={streaming}
-              text={text}
-              onTextChange={setText}
-              onSend={send}
-              suggestions={turns.length === 0 && !plan ? STARTERS : plan?.status === "DRAFT" ? DRAFT_SUGGESTIONS : []}
-              intro={
-                <p className="text-[1.0625rem]">
-                  {plan
-                    ? "Mau ubah apa dari rencana ini?"
-                    : "Halo, mau liburan ke mana? Tulis kota asal dan tujuan, tanggal, jumlah orang beserta usia anak, dan budget."}
-                </p>
-              }
-              confirmHref={plan?.status === "DRAFT" ? `/trips/${plan.id}/confirm` : undefined}
-              extraAction={
-                plan ? (
-                  <Button size="sm" onClick={() => setView("RESULT")} className="lg:hidden">
-                    Lihat rencana
-                  </Button>
-                ) : null
-              }
-              inputRef={inputRef}
-            />
-          )}
         </div>
       }
       result={
@@ -176,16 +159,13 @@ export function PlanBuilderView() {
           </section>
         ) : (
           <EmptyPlanPanel
-            route={input === "FORM" ? formCities(form).map(cityName) : []}
             working={streaming}
-            drafts={drafts}
             onPickCity={(name) => {
               setView("CHAT");
               setText(`Liburan ke ${name}, `);
               // Menunggu kolom tulisnya tampil lagi di layar sempit
               requestAnimationFrame(() => inputRef.current?.focus());
             }}
-            onOpenDraft={open}
           />
         )
       }

@@ -126,7 +126,7 @@ export function ConfirmForm({ plan, approval, onUpdated, onReload, onDone }: Con
         ) : null}
       </div>
 
-      <aside aria-label="Persetujuan" className="space-y-5 rounded-2xl bg-muted p-6 lg:sticky lg:top-6">
+      <aside aria-label="Persetujuan" className="space-y-5 rounded-2xl bg-muted p-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
         <div>
           <p className="text-muted-foreground">
             {approval.kind === "PAY" ? "Total" : amount > 0 ? "Biaya tambahan" : amount < 0 ? "Dana kembali" : "Biaya"}

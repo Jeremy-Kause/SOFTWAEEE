@@ -40,6 +40,7 @@ export const ISLANDS = [
       { id: "denpasar", name: "Denpasar" },
       { id: "lombok", name: "Lombok" },
       { id: "labuan-bajo", name: "Labuan Bajo" },
+      { id: "kupang", name: "Kupang" },
     ],
   },
   {
@@ -93,6 +94,7 @@ export const STATIONS: Record<TravelMode, Record<string, Station[]>> = {
     balikpapan: [{ name: "Bandara Sultan Aji Muhammad Sulaiman Sepinggan", code: "BPN" }],
     makassar: [{ name: "Bandara Sultan Hasanuddin", code: "UPG" }],
     jayapura: [{ name: "Bandara Sentani", code: "DJJ" }],
+    kupang: [{ name: "Bandara El Tari", code: "KOE" }],
   },
   BUS: {
     jakarta: [{ name: "Terminal Pulo Gebang" }, { name: "Pool Cititrans Jakarta" }],
@@ -130,6 +132,7 @@ const ROUTES: Record<TravelMode, Record<string, string>> = {
     balikpapan: "bandung semarang yogyakarta lombok pontianak",
     palembang: "yogyakarta",
     lombok: "labuan-bajo",
+    kupang: "jakarta surabaya denpasar makassar labuan-bajo",
   },
   BUS: {
     jakarta: "bandung semarang yogyakarta surabaya malang medan padang palembang bandar-lampung",

@@ -1,6 +1,6 @@
 # Kontrak API TRAVELWAEEE
 
-Kesepakatan antara frontend, backend, dan AI: 20 endpoint beserta request dan responsnya. Susunan datanya ada di [ERD.md](./ERD.md), cara membangunnya di [ARCHITECTURE.md](../ARCHITECTURE.md).
+Kesepakatan antara frontend, backend, dan AI: 21 endpoint beserta request dan responsnya. Susunan datanya ada di [ERD.md](./ERD.md), cara membangunnya di [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Zod di `packages/contracts`. Kalau kontrak berubah, ubah berkas ini dan skemanya, lalu jalankan `npm run openapi`. Test gagal kalau ketiganya tidak cocok.
 
@@ -74,8 +74,9 @@ Kolom **Tool agen** berarti agen memakai fungsi yang sama dengan endpoint itu.
 | 18 | `GET /api/chats/:chatId` | Riwayat percakapan | Ya | – |
 | 19 | `POST /api/demo/disrupt` | Simulasikan gangguan | Ya | – |
 | 20 | `POST /api/demo/reset` | Ulangi demo dari awal | Ya | – |
+| 21 | `DELETE /api/plans/:planId` | Hapus draf atau perjalanan yang sudah selesai | Ya | **Bukan tool** |
 
-Endpoint 12, 14, 15, dan 16 hanya bisa dipanggil dari tombol di layar. Karena itu agen tidak bisa menyetujui atau membayar sendiri.
+Endpoint 12, 14, 15, 16, dan 21 hanya bisa dipanggil dari tombol di layar. Karena itu agen tidak bisa menyetujui, membayar, atau menghapus rencana sendiri.
 
 ## Umum dan pencarian
 
@@ -386,10 +387,13 @@ Isi `items` juga ditolak dengan `400 VALIDATION_ERROR` kalau:
     "status": "ACTIVE",
     "startDate": "2027-02-05",
     "endDate": "2027-02-07",
-    "total": 4700000
+    "total": 4700000,
+    "isFinished": false
   }
 ]
 ```
+
+`isFinished` bernilai `true` untuk rencana yang sudah dibayar dan tanggal pulangnya sudah lewat menurut `DEMO_NOW`. Draf selalu `false`.
 
 ### 10. `GET /api/plans/:planId`
 
@@ -620,6 +624,16 @@ Tanpa body. Tersedia 3–5 akun demo supaya juri tidak saling menimpa. Menghapus
 { "planId": "p1" }
 ```
 
+## Hapus rencana
+
+### 21. `DELETE /api/plans/:planId`
+
+Tanpa body. Hanya untuk rencana `DRAFT` atau yang `isFinished`. Rencana yang sudah dibayar dan belum selesai dijawab `409 INVALID_STATUS`, supaya tiket dan uangnya tidak hilang. Saldo dan stok tidak berubah. Percakapan yang membahasnya tetap ada tanpa `planId`.
+
+```json
+{ "planId": "p1" }
+```
+
 ## Urutan pemakaian
 
 1. **Pesan lewat agen:** 17 → agen memanggil 7 → 10 → 12.
@@ -647,6 +661,8 @@ Ditambahkan untuk katalog 18 kota dan perjalanan beberapa kota. Semua kolom lama
 | 7. Bundle | `legs` dan `includeAttraction` |
 | `Plan.items` | `mode`, `fromCity`, `city`; jam ditulis menurut zona kotanya |
 | `repairOptions.changes` | `mode` |
+| 9. Daftar rencana | `isFinished` |
+| 21. Hapus rencana | Endpoint baru |
 
 Dua hal dari usulan 30 Desember belum atau tidak dibuat:
 

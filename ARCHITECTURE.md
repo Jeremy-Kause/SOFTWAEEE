@@ -30,7 +30,7 @@ Nomor endpoint mengikuti API.md.
 | Fitur PRD | Endpoint | Tabel utama | Modul `core` | Pemilik |
 |---|---|---|---|---|
 | Rencana sekali jalan | 7, 10, 11, 12 | `plans`, `plan_items`, `plan_passengers` | `bundles`, `pricing`, `plans` | Backend 2, Backend 1, LLM, Frontend |
-| Perjalanan Saya | 9, 10 | `plans`, `plan_items`, `plan_events` | `plans` | Backend 1, Frontend |
+| Perjalanan Saya | 9, 10, 21 | `plans`, `plan_items`, `plan_events` | `plans` | Backend 1, Frontend |
 | Penjaga rencana | 19 | `disruptions`, `plan_items` | `guard`, `demo` | Backend 2, Backend 1 |
 | Perbaikan rencana | 13 | `repair_options`, `repair_changes` | `repairs` | Backend 2, LLM, Frontend |
 | Persetujuan dan pembaruan | 12, 14, 15, 16 | `payments`, `plan_events` | `payments` | Backend 1, Frontend |
@@ -75,7 +75,7 @@ templates/                            contoh awal route, tool, dan test
 | `response.ts` | Bentuk jawaban dan kode error |
 | `account.ts`, `catalog.ts`, `plan.ts`, `repair.ts`, `chat.ts`, `demo.ts` | Request dan response per bidang |
 | `tools.ts` | Masukan 8 tool agen |
-| `endpoints.ts`, `openapi.ts` | Daftar 20 endpoint dan pembuat `openapi.yml` |
+| `endpoints.ts`, `openapi.ts` | Daftar 21 endpoint dan pembuat `openapi.yml` |
 
 | Modul `core` | Tanggung jawab | Pemilik |
 |---|---|---|
@@ -110,6 +110,7 @@ Nama fungsi `core` yang dipanggil route dan tool. Fungsi milik pengguna menerima
 | 16 | `refundPlan` (sudah ada) | `payments` |
 | 19 | `disruptPlan` (sudah ada) | `demo` |
 | 20 | `resetDemo` (sudah ada) | `demo` |
+| 21 | `deletePlan` (sudah ada) | `plans` |
 
 Aturan:
 
@@ -219,7 +220,7 @@ Wajib dipenuhi oleh `payments`:
 
 ## 11. Keadaan sekarang dan urutan pengerjaan
 
-**Sudah ada (2 Januari 2027):** kerangka paket, seluruh 20 endpoint (1–20), login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`, `approveRepair`, `rejectRepairs`, `refundPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
+**Sudah ada (2 Januari 2027):** kerangka paket, seluruh 21 endpoint (1–21), login Better Auth, modul `clock`, `pricing`, `catalog`, `bundles`, `plans`, `guard`, `repairs` (`createRepairs`), `demo` (`disruptPlan`, `resetDemo`), dan `payments` (`getProfile`, `verifyPin`, `payPlan`, `approveRepair`, `rejectRepairs`, `refundPlan`) di `core`, agen AI dengan 8 tool (keempat tool rencana sudah terhubung) dan prompt `v4`, runner evaluasi agen (`npm run eval`), seluruh halaman web utama, kontrak Zod dan `openapi.yml`, skema Prisma sesuai ERD.md beserta seed, test otomatis, CI, dan cek sebelum commit.
 
 Urutan yang disarankan, satu alur penuh dulu:
 

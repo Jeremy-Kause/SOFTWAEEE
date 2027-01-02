@@ -9,13 +9,32 @@ interface WorkspaceLayoutProps {
   view: WorkspaceView;
   onViewChange: (view: WorkspaceView) => void;
   resultLabel: string;
+  focus?: "chat" | "result";
+  compactResult?: boolean;
   chat: ReactNode;
   result: ReactNode;
 }
 
-export function WorkspaceLayout({ view, onViewChange, resultLabel, chat, result }: WorkspaceLayoutProps) {
+export function WorkspaceLayout({
+  view,
+  onViewChange,
+  resultLabel,
+  focus = "result",
+  compactResult = false,
+  chat,
+  result,
+}: WorkspaceLayoutProps) {
+  const containerClass =
+    focus === "chat" ? "mx-auto w-full max-w-312 gap-4 px-6 py-5 lg:gap-6 lg:py-6" : "gap-3 p-3 lg:gap-4 lg:p-4";
+  const gridCols =
+    focus === "chat"
+      ? compactResult
+        ? "lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem]"
+        : "lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_26rem]"
+      : "lg:grid-cols-[21rem_minmax(0,1fr)] xl:grid-cols-[25rem_minmax(0,1fr)]";
+
   return (
-    <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:grid lg:grid-cols-[21rem_minmax(0,1fr)] lg:gap-4 lg:p-4 xl:grid-cols-[25rem_minmax(0,1fr)]">
+    <main className={cn("flex min-h-0 flex-1 flex-col lg:grid lg:grid-rows-[minmax(0,1fr)]", containerClass, gridCols)}>
       <Tabs
         ariaLabel="Tampilan"
         value={view}
