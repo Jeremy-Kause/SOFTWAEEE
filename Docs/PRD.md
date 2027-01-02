@@ -1,6 +1,6 @@
 # PRD TRAVELWAEEE: Penjaga Perjalanan
 
-22 Desember 2026 · Septyo *(revisi usulan 30 Desember 2026 — Opsi C: cakupan multi-kota, pencarian transportasi terpisah per moda, wisata opsional, dan 1–6 penumpang; menunggu kesepakatan tim sebelum ubah kontrak/skema/kode)*
+22 Desember 2026 · Septyo *(revisi 2 Januari 2027: cakupan 18 kota besar se-Indonesia dan nama operator serta hotel asli; revisi 30 Desember 2026: beberapa kota, pencarian terpisah per moda, wisata opsional, dan 1–6 penumpang)*
 
 TRAVELWAEEE menyusun seluruh rencana liburan keluarga dalam sekali jalan, lalu menjaganya sampai pulang. Agen AI memberi **1 bundle** berisi transportasi, hotel, dan tiket wisata. Kalau satu pesanan terganggu, agen mencari pesanan lain yang ikut terdampak dan menyiapkan perbaikannya untuk disetujui keluarga.
 
@@ -24,7 +24,7 @@ Asisten AI travel yang sudah ada, misalnya milik [Agoda](https://www.agoda.com/p
 3. Menemukan semua pesanan yang terdampak satu gangguan dan menyiapkan perbaikannya.
 4. Memastikan keputusan tetap di tangan keluarga.
 
-**Pengguna utama:** pelancong solo maupun orang tua yang mengatur liburan dalam negeri untuk **1–6 orang** (termasuk anak), baik 1 kota pulang-pergi maupun **beberapa kota berurutan (multi-kota)** di Pulau Jawa. Tiket wisata bersifat **opsional** sesuai kebutuhan.
+**Pengguna utama:** pelancong solo maupun orang tua yang mengatur liburan dalam negeri untuk **1–6 orang** (termasuk anak), baik 1 kota pulang-pergi maupun **beberapa kota berurutan (multi-kota)** di Indonesia. Tiket wisata bersifat **opsional** sesuai kebutuhan.
 
 **Contoh:** Rina membawa suami dan 2 anaknya dari Jakarta ke Yogyakarta naik kereta, 5–7 Februari 2027, dengan budget Rp6.000.000. Pada pagi keberangkatan, keretanya dibatalkan karena banjir.
 
@@ -115,7 +115,7 @@ Delapan fitur ini semuanya wajib.
 
 | Fitur utama | Yang bisa dilakukan | Selesai jika |
 |---|---|---|
-| **Rencana sekali jalan** | Menulis kebutuhan sekali (1 kota pulang-pergi atau multi-kota, tiap segmen boleh berbeda moda, wisata opsional), lalu menerima 1 bundle lengkap yang masih bisa diubah | Berisi transportasi semua segmen, hotel tiap kota singgah, dan tiket wisata bila diminta; jadwalnya berurutan cocok; totalnya masuk budget |
+| **Rencana sekali jalan** | Menulis kebutuhan sekali (1 kota pulang-pergi atau multi-kota, tiap ruas boleh berbeda moda, wisata opsional), lalu menerima 1 bundle lengkap yang masih bisa diubah | Berisi transportasi semua ruas, hotel tiap kota singgah, dan tiket wisata bila diminta; jadwalnya berurutan cocok; totalnya masuk budget |
 | **Perjalanan Saya** | Melihat bundle yang sudah dibayar sebagai satu rencana berurutan | Rencana tersimpan; hubungan antar pesanan dan status aman atau terdampak terlihat |
 | **Penjaga rencana** | Mengetahui pesanan yang ikut terdampak saat satu pesanan terganggu | Kereta batal atau terlambat bisa disimulasikan; semua pesanan terdampak ditandai beserta alasannya |
 | **Perbaikan rencana** | Menerima 1 rekomendasi jadwal ulang atau pengganti, dan sampai 2 alternatif | Jadwal cocok; kursi cukup untuk semua anggota; selisih biaya benar |
@@ -156,8 +156,8 @@ Satu alur harus berjalan penuh sebelum **6 Januari 2027 pukul 23.59 WIB**: pengg
 
 - Delapan fitur di bagian 5.
 - Dua jenis gangguan: kereta dibatalkan dan kereta terlambat.
-- Kereta, bus, dan pesawat untuk jaringan rute antar kota di Pulau Jawa (termasuk antar kota non-Jakarta seperti Yogyakarta ↔ Surabaya), untuk bundle maupun pengganti.
-- **Perjalanan ke beberapa kota sekaligus (multi-kota) di Pulau Jawa**, termasuk perjalanan solo maupun keluarga (1–6 orang) dengan kombinasi moda berbeda per segmen.
+- Kereta, bus, dan pesawat untuk 18 kota besar di Jawa, Sumatra, Bali, Nusa Tenggara, Kalimantan, Sulawesi, dan Papua, untuk bundle maupun pengganti. Kereta hanya di Jawa dan Sumatra, sesuai kenyataan. Daftarnya ada di [ERD.md](./ERD.md#jumlah-data-awal).
+- **Perjalanan ke beberapa kota sekaligus (multi-kota)**, termasuk antarpulau, untuk perjalanan solo maupun keluarga (1–6 orang) dengan kombinasi moda berbeda per ruas.
 - **Pencarian transportasi terpisah per moda** (kereta, pesawat, bus) dengan detail khusus tiap moda (stasiun/bandara/terminal, bagasi pesawat, tata kursi, titik naik bus), baik untuk halaman manual maupun langkah agen.
 - **Tiket wisata opsional** (hanya dimasukkan jika diminta atau sesuai preferensi pengguna).
 - Penyesuaian hotel dan tiket wisata yang ikut terdampak.
@@ -181,8 +181,9 @@ Satu alur harus berjalan penuh sebelum **6 Januari 2027 pukul 23.59 WIB**: pengg
 
 Semua data transaksi sintetis, yaitu buatan tim untuk keperluan lomba.
 
-- **Dibuat sendiri:** jadwal, harga, ketersediaan, nama operator, hotel, pengguna, dan saldo.
-- **Boleh dari data terbuka:** nama stasiun, bandara, kota, dan tempat wisata, dengan mencantumkan sumber.
+- **Dibuat sendiri:** harga, ketersediaan, jam berangkat, nomor perjalanan, rating, tipe kamar, pengguna, dan saldo.
+- **Boleh dari data terbuka:** nama kota, stasiun, bandara, tempat wisata, maskapai, kereta, perusahaan bus, dan hotel, beserta rute dan lokasinya, dengan mencantumkan [sumber](./ERD.md#sumber-data).
+- **Tetap fiktif:** operator dan hotel di rute demo Jakarta–Yogyakarta.
 - **Tidak dilakukan:** mengambil data dari Traveloka atau aplikasi travel lain.
 - **Harus terlihat jelas:** keterangan di aplikasi bahwa data dan pembayaran hanya simulasi.
 

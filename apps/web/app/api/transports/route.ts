@@ -1,3 +1,4 @@
+// Cari keberangkatan kereta, bus, dan pesawat pada satu tanggal (Docs/API.md, endpoint 4).
 import { transportQuerySchema } from "@buywaee/contracts";
 import { searchTransports } from "@buywaee/core";
 import { ok, readQuery } from "@/lib/api-route";

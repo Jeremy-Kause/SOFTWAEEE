@@ -1,4 +1,4 @@
-// Pengujian unit fungsi format rupiah, tanggal WIB, durasi, penumpang berbayar, dan label status.
+// Pengujian unit fungsi format rupiah, tanggal, jam lokal, durasi, penumpang berbayar, dan label status.
 import { describe, expect, it } from "vitest";
 import {
   countBillablePeople,
@@ -8,7 +8,8 @@ import {
   formatDuration,
   formatPriceDiff,
   formatRupiah,
-  formatTimeWib,
+  formatShortDateTime,
+  formatTime,
   itemStatusMeta,
   planStatusMeta,
   repairLabelMeta,
@@ -33,8 +34,12 @@ describe("format tampilan TRAVELWAEEE", () => {
     expect(formatDateRange("2027-01-30", "2027-02-02")).toBe("30 Jan – 2 Feb 2027");
   });
 
-  it("memformat jam WIB, durasi perjalanan, dan hitung mundur tahan kursi", () => {
-    expect(formatTimeWib("2027-02-05T08:00:00+07:00")).toBe("08.00 WIB");
+  it("memformat jam lokal beserta zonanya, durasi perjalanan, dan hitung mundur tahan kursi", () => {
+    expect(formatTime("2027-02-05T08:00:00+07:00")).toBe("08.00 WIB");
+    expect(formatTime("2027-02-05T18:30:00+08:00")).toBe("18.30 WITA");
+    expect(formatShortDateTime("2027-02-05T14:55:00+09:00")).toBe("5 Feb, 14.55 WIT");
+    // Terbang Jakarta–Jayapura melewati dua zona
+    expect(formatDuration("2027-02-05T07:20:00+07:00", "2027-02-05T14:55:00+09:00")).toBe("5 jam 35 mnt");
     expect(formatDuration("2027-02-05T08:00:00+07:00", "2027-02-05T15:00:00+07:00")).toBe("7 jam");
     expect(formatDuration("2027-02-05T12:30:00+07:00", "2027-02-05T13:45:00+07:00")).toBe("1 jam 15 mnt");
     expect(formatCountdown(900)).toBe("15:00");

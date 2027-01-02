@@ -5,7 +5,7 @@ import type { Plan } from "@buywaee/contracts";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { ARTWORK, getHubMeta, JAVA_HUBS, type HubMeta } from "@/lib/artwork";
-import { formatDuration, formatTimeWib } from "@/lib/format";
+import { formatDuration, formatTime } from "@/lib/format";
 
 interface JavaCorridorMapProps {
   fromCity: string;
@@ -296,7 +296,7 @@ export function JavaCorridorMap({
             <span className="text-[11px] font-medium text-[var(--safe-ink)]">· {replacementLabel}</span>
           ) : departAt && arriveAt ? (
             <span className="tabular hidden font-mono text-[11px] text-[var(--ink-2)] sm:inline">
-              · {formatTimeWib(departAt)}–{formatTimeWib(arriveAt)} ({formatDuration(departAt, arriveAt)})
+              · {formatTime(departAt)}–{formatTime(arriveAt)} ({formatDuration(departAt, arriveAt)})
             </span>
           ) : null}
         </div>

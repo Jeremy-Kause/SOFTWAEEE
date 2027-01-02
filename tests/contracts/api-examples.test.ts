@@ -22,6 +22,7 @@ const cases: [string, number, z.ZodType][] = [
   ["### Bentuk `Plan`", 0, c.planSchema],
   ["### 7.", 0, c.bundleRequestSchema],
   ["### 7.", 1, c.budgetNotMetSchema],
+  ["### 7.", 2, c.bundleRequestSchema],
   ["### 8.", 0, c.createPlanRequestSchema],
   ["### 9.", 0, c.planSummariesSchema],
   ["### 11.", 0, c.updatePlanRequestSchema],

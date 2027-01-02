@@ -7,7 +7,13 @@ import {
   pickOptions,
   updatePlan,
 } from "@buywaee/core";
-import { allScenarios, disruptionScenarios, planningScenarios, securityCases } from "@buywaee/evals/scenarios";
+import {
+  allScenarios,
+  disruptionScenarios,
+  multiCityScenarios,
+  planningScenarios,
+  securityCases,
+} from "@buywaee/evals/scenarios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateCatalog } from "../../packages/db/scripts/generate";
 import { resetDb, transports } from "../helpers/plan-db";
@@ -195,6 +201,41 @@ describe("kunci jawaban cocok dengan core dan katalog seed", () => {
       expect(scenario.expected.total).toBe(bundle.total);
       expect(scenario.expected.items).toEqual(actualItems);
     }
+  });
+
+  it("M1 dan M2 menghasilkan rencana beberapa kota yang persis", async () => {
+    const start = { adults: 2, childAges: [], budget: 10_000_000 };
+    const plans = [
+      await createBundle(USER, {
+        ...start,
+        from: "jakarta",
+        startDate: "2027-02-05",
+        legs: [
+          { to: "surabaya", nights: 0, mode: "PLANE" },
+          { to: "malang", nights: 2, mode: "TRAIN" },
+          { to: "denpasar", nights: 3, mode: "BUS" },
+          { to: "surabaya", nights: 0, mode: "PLANE" },
+        ],
+      }),
+      await createBundle(USER, {
+        ...start,
+        adults: 1,
+        from: "yogyakarta",
+        startDate: "2027-01-12",
+        includeAttraction: false,
+        legs: [
+          { to: "jakarta", nights: 2, mode: "TRAIN", timeWindow: "MORNING" },
+          { to: "surabaya", nights: 2, mode: "PLANE" },
+          { to: "yogyakarta", nights: 0, mode: "TRAIN", timeWindow: "MORNING" },
+        ],
+      }),
+    ];
+
+    expect(multiCityScenarios.map(({ id }) => id)).toEqual(["M1", "M2"]);
+    multiCityScenarios.forEach(({ expected }, i) => {
+      expect(expected.total).toBe(plans[i].total);
+      expect(expected.items).toEqual(plans[i].items.map(({ type, refId, price }) => ({ type, refId, price })));
+    });
   });
 
   it("P3 mengganti hanya transportasi pulang dan cocok dengan total baru", async () => {

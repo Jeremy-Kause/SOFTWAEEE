@@ -23,18 +23,18 @@ const PLANNER_STARTERS: StarterCard[] = [
       "Aku mau liburan ke Jogja bareng suami dan 2 anak usia 8 dan 5 tahun dari Jakarta, 5–7 Februari 2027, naik kereta, nginap dekat Malioboro. Budget 6 juta.",
   },
   {
-    route: "JKT → BDG",
-    title: "Bandung Akhir Pekan",
-    meta: "4 orang · Budget Rp3,5 jt",
+    route: "JKT → SUB → MLG → DPS",
+    title: "Surabaya, Malang, Bali",
+    meta: "2 orang · Budget Rp10 jt",
     prompt:
-      "Liburan ke Bandung 5–7 Februari 2027 untuk 2 dewasa dan 2 anak usia 8 dan 5 tahun dari Jakarta, naik kereta, budget 3,5 juta.",
+      "Kami berdua dewasa mau liburan dari Jakarta tanggal 5 Februari 2027. Ke Surabaya naik pesawat, lanjut ke Malang naik kereta dan menginap 2 hari, lalu ke Denpasar naik bus dan menginap 3 hari, kemudian kembali ke Jakarta naik pesawat. Budget 10 juta.",
   },
   {
-    route: "JKT → MLG",
-    title: "Malang & Batu",
-    meta: "4 orang · Budget Rp6 jt",
+    route: "JKT → LBJ",
+    title: "Labuan Bajo 4 Hari",
+    meta: "2 orang · Budget Rp9 jt",
     prompt:
-      "Liburan ke Malang 5–7 Februari 2027 untuk 2 dewasa dan 2 anak usia 8 dan 5 tahun dari Jakarta, naik kereta, budget 6 juta.",
+      "Liburan ke Labuan Bajo 12–15 Februari 2027 untuk 2 orang dewasa dari Jakarta, naik pesawat, budget 9 juta.",
   },
 ];
 
@@ -183,7 +183,7 @@ export function PlanBuilderView() {
             streaming={streaming}
             starters={PLANNER_STARTERS}
             chips={PLANNER_CHIPS}
-            placeholder="Contoh: Jogja 5–7 Feb 2027, 2 dewasa + anak 8 & 5 thn, kereta, budget 6 jt"
+            placeholder="Contoh: dari Jakarta 5 Feb 2027, Malang 2 malam naik kereta, lalu Bali 3 malam naik bus, 2 dewasa, budget 10 jt"
             activePlanId={activeDraft?.id}
             onSend={handleSend}
           />

@@ -1,36 +1,38 @@
 // Klien HTTP terketik untuk seluruh endpoint JSON TRAVELWAEEE sesuai Docs/API.md dan @buywaee/contracts.
 import type {
   Attraction,
-  bundleRequestSchema,
-  chatSchema,
-  citySchema,
-  createPlanRequestSchema,
-  disruptRequestSchema,
+  BundleRequest,
+  ChatHistory,
+  City,
+  CreatePlanRequest,
+  DisruptRequest,
   ErrorCode,
   Health,
   Me,
-  payRequestSchema,
-  pinRequestSchema,
+  PayRequest,
+  PinRequest,
   Plan,
-  planRefSchema,
-  planSummarySchema,
-  repairRequestSchema,
+  PlanRef,
+  PlanSummary,
+  RepairRequest,
   Room,
   Transport,
-  updatePlanRequestSchema,
+  UpdatePlanRequest,
 } from "@buywaee/contracts";
 
-export type City = ReturnType<typeof citySchema.parse>;
-export type PlanSummary = ReturnType<typeof planSummarySchema.parse>;
-export type PlanRef = ReturnType<typeof planRefSchema.parse>;
-export type ChatHistory = ReturnType<typeof chatSchema.parse>;
-export type BundleRequest = ReturnType<typeof bundleRequestSchema.parse>;
-export type CreatePlanRequest = ReturnType<typeof createPlanRequestSchema.parse>;
-export type UpdatePlanRequest = ReturnType<typeof updatePlanRequestSchema.parse>;
-export type PayPlanRequest = ReturnType<typeof payRequestSchema.parse>;
-export type RepairPlanRequest = ReturnType<typeof repairRequestSchema.parse>;
-export type PinRequest = ReturnType<typeof pinRequestSchema.parse>;
-export type DisruptRequest = ReturnType<typeof disruptRequestSchema.parse>;
+export type {
+  BundleRequest,
+  ChatHistory,
+  City,
+  CreatePlanRequest,
+  DisruptRequest,
+  PlanRef,
+  PlanSummary,
+  UpdatePlanRequest,
+};
+export type PayPlanRequest = PayRequest;
+export type RepairPlanRequest = RepairRequest;
+export type { PinRequest };
 
 export type ClientErrorCode = ErrorCode | "ENDPOINT_UNAVAILABLE" | "NETWORK_ERROR";
 
@@ -92,7 +94,10 @@ function buildQuery(params: Record<string, string | number | undefined | null>):
   return qs ? `?${qs}` : "";
 }
 
-async function parseErrorResponse(response: Response): Promise<ApiClientError> {
+export async function parseErrorResponse(
+  response: Response,
+  fallbacks: { unavailable?: string; unauthorized?: string; internal?: string } = {},
+): Promise<ApiClientError> {
   const contentType = response.headers.get("content-type") ?? "";
   if (contentType.includes("application/json")) {
     const payload = (await response.json().catch(() => null)) as {
@@ -115,18 +120,23 @@ async function parseErrorResponse(response: Response): Promise<ApiClientError> {
     return new ApiClientError(
       "ENDPOINT_UNAVAILABLE",
       response.status,
-      "Endpoint backend ini belum terpasang di server saat ini. Pastikan seluruh pembaruan backend sudah masuk.",
+      fallbacks.unavailable ??
+        "Endpoint backend ini belum terpasang di server saat ini. Pastikan seluruh pembaruan backend sudah masuk.",
     );
   }
 
   if (response.status === 401) {
-    return new ApiClientError("UNAUTHORIZED", 401, "Sesi belum aktif. Silakan masuk dengan akun demo terlebih dahulu.");
+    return new ApiClientError(
+      "UNAUTHORIZED",
+      401,
+      fallbacks.unauthorized ?? "Sesi belum aktif. Silakan masuk dengan akun demo terlebih dahulu.",
+    );
   }
 
   return new ApiClientError(
     "INTERNAL_ERROR",
     response.status,
-    "Terjadi gangguan pada server. Coba muat ulang beberapa saat lagi.",
+    fallbacks.internal ?? "Terjadi gangguan pada server. Coba muat ulang beberapa saat lagi.",
   );
 }
 

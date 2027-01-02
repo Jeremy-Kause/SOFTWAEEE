@@ -14,6 +14,7 @@ export const disruptionSchema = z.object({
 export const repairChangeSchema = z.object({
   itemId: idSchema,
   action: z.enum(["REPLACE", "UPDATE"]),
+  mode: travelModeSchema.nullable().describe("Moda pengganti; null kalau bukan transportasi"),
   before: z.string(),
   after: z.string(),
   newPrice: rupiahSchema,
@@ -38,6 +39,8 @@ export const repairRequestSchema = z.object({
   departAfter: dateTimeSchema.nullable().optional().describe("Jam berangkat paling awal"),
   transportId: idSchema.nullable().optional().describe("Pengganti pilihan pengguna sendiri"),
 });
+export type RepairRequest = z.infer<typeof repairRequestSchema>;
 
 // Dipakai endpoint yang membayar atau membatalkan: setujui perbaikan dan refund
 export const pinRequestSchema = z.object({ pin: pinSchema });
+export type PinRequest = z.infer<typeof pinRequestSchema>;

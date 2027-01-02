@@ -1,4 +1,4 @@
-// Fungsi format rupiah, tanggal WIB, durasi, dan label kontrak untuk seluruh halaman web.
+// Fungsi format rupiah, tanggal, jam lokal, durasi, dan label kontrak untuk seluruh halaman web.
 import type { Plan, PlanItem, RepairOption } from "@buywaee/contracts";
 
 export type BadgeTone = "earth" | "safe" | "warn" | "danger" | "neutral";
@@ -54,18 +54,20 @@ export function formatDateRange(startDate: string, endDate: string): string {
   return `${sd} ${SHORT_MONTH_ID[sm - 1]} – ${ed} ${SHORT_MONTH_ID[em - 1]} ${ey}`;
 }
 
-export function formatTimeWib(isoDateTime: string): string {
+const ZONE_ID: Record<string, string> = { "+07:00": "WIB", "+08:00": "WITA", "+09:00": "WIT" };
+
+// API sudah mengirim jam lokal kotanya; akhiran zonanya menentukan WIB, WITA, atau WIT
+export function formatTime(isoDateTime: string): string {
   const match = isoDateTime.match(/T(\d{2}):(\d{2})/);
   if (!match) return isoDateTime;
-  return `${match[1]}.${match[2]} WIB`;
+  return `${match[1]}.${match[2]} ${ZONE_ID[isoDateTime.slice(-6)] ?? "WIB"}`;
 }
 
 export function formatShortDateTime(isoDateTime: string): string {
   const datePart = isoDateTime.slice(0, 10);
   const [, month, day] = datePart.split("-").map(Number);
-  const timeMatch = isoDateTime.match(/T(\d{2}):(\d{2})/);
-  if (!month || !day || !timeMatch) return isoDateTime;
-  return `${day} ${SHORT_MONTH_ID[month - 1]}, ${timeMatch[1]}.${timeMatch[2]} WIB`;
+  if (!month || !day || !isoDateTime.includes("T")) return isoDateTime;
+  return `${day} ${SHORT_MONTH_ID[month - 1]}, ${formatTime(isoDateTime)}`;
 }
 
 export function formatDuration(startIso: string, endIso: string): string {

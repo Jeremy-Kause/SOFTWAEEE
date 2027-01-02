@@ -17,7 +17,8 @@ vi.mock("@buywaee/db", () => ({
 
 // Katalog yang sama dengan seed, dibaca lewat database tiruan
 const catalog = generateCatalog();
-const station = new Map<string, { cityId: string; name: string }>(catalog.stations.map((row) => [row.id, row]));
+const city = new Map(catalog.cities.map((row) => [row.id, row]));
+const station = new Map(catalog.stations.map((row) => [row.id, { ...row, city: city.get(row.cityId)! }]));
 const hotel = new Map(catalog.hotels.map((row) => [row.id, row]));
 
 type Range = { gte: Date; lt: Date };
@@ -36,14 +37,14 @@ const findTransports = ({ where }: TransportArgs) =>
         );
 const findRooms = ({ where, include }: RoomArgs) =>
     catalog.rooms
+        .map((row) => ({ ...row, hotel: hotel.get(row.hotelId)! }))
+        .filter((row) => row.hotel.cityId === where.hotel.cityId)
         .map((row) => ({
             ...row,
-            hotel: hotel.get(row.hotelId)!,
             nights: catalog.roomNights.filter(
                 (night) => night.roomId === row.id && within(night.date, include.nights.where.date),
             ),
-        }))
-        .filter((row) => row.hotel.cityId === where.hotel.cityId);
+        }));
 
 const rina = {
     from: "jakarta",

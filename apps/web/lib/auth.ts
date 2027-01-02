@@ -1,3 +1,4 @@
+// Konfigurasi Better Auth sisi server untuk login akun demo tanpa pendaftaran luar.
 import { db } from "@buywaee/db";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";

@@ -18,8 +18,10 @@ const train = {
   arriveAt: new Date("2027-02-05T15:00:00+07:00"),
   price: 350_000,
   seatsLeft: 24,
-  origin: { name: "Stasiun Pasar Senen" },
-  destination: { name: "Stasiun Lempuyangan" },
+  via: ["Cirebon", "Purwokerto"],
+  facilities: ["AC", "Stopkontak"],
+  origin: { name: "Stasiun Pasar Senen", city: { utcOffset: 7 } },
+  destination: { name: "Stasiun Lempuyangan", city: { utcOffset: 7 } },
 };
 const trip = "from=jakarta&to=yogyakarta&date=2027-02-05";
 const call = (query: string) => GET(new Request(`http://localhost/api/transports?${query}`));
@@ -37,7 +39,7 @@ describe("GET /api/transports", () => {
 
     expect(response.status).toBe(200);
     const { data } = apiSuccessSchema(transportsSchema).parse(await response.json());
-    expect(data).toMatchObject([{ code: "KN 72", totalPrice: 1_400_000 }]);
+    expect(data).toMatchObject([{ code: "KN 72", totalPrice: 1_400_000, via: ["Cirebon", "Purwokerto"] }]);
     expect(findTransports.mock.calls[0][0].where.mode).toBe("TRAIN");
   });
 

@@ -14,7 +14,7 @@
     "@buywaee/contracts": "*",
     "@buywaee/core": "*",
     "@buywaee/db": "*",
-    "ai": "^7.1.5",
+    "ai": "^7.1.22",
     "zod": "^4"
   }
 }

@@ -1,4 +1,10 @@
-import { apiErrorSchema, attractionQuerySchema, budgetNotMetSchema, pinRequestSchema } from "@buywaee/contracts";
+import {
+  apiErrorSchema,
+  attractionQuerySchema,
+  budgetNotMetSchema,
+  bundleRequestSchema,
+  pinRequestSchema,
+} from "@buywaee/contracts";
 import { AppError } from "@buywaee/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ok, readBody, readQuery, withErrors } from "@/lib/api-route";
@@ -91,6 +97,23 @@ describe("readBody", () => {
     ["isi kosong", ""],
     ["data tidak sesuai skema", '{"pin":"12"}'],
   ])("melempar VALIDATION_ERROR kalau %s", async (_case, body) => {
-    await expect(read(body)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(read(body)).rejects.toMatchObject({ code: "VALIDATION_ERROR", message: "Isi request tidak sesuai" });
+  });
+
+  it("meneruskan pesan refine khusus dari skema Zod", async () => {
+    const body = JSON.stringify({
+      from: "jakarta",
+      startDate: "2027-02-05",
+      adults: 4,
+      childAges: [8, 5, 3],
+      budget: 6_000_000,
+      to: "yogyakarta",
+      endDate: "2027-02-07",
+    });
+
+    await expect(readBody(new Request("http://localhost/api", { method: "POST", body }), bundleRequestSchema)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: "Jumlah seluruh penumpang maksimal 6 orang",
+    });
   });
 });

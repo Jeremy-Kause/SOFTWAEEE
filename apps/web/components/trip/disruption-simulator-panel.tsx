@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { AlertTriangleIcon, ArrowRightIcon, ClockIcon, WrenchIcon } from "@/components/ui/icons";
 import { useSession } from "@/hooks/use-session";
 import { isApiClientError, triggerDemoDisrupt } from "@/lib/api-client";
+import { travelModeLabel } from "@/lib/format";
 
 export function DisruptionSimulatorPanel({ plan }: { plan: Plan }) {
   const router = useRouter();
@@ -70,7 +71,7 @@ export function DisruptionSimulatorPanel({ plan }: { plan: Plan }) {
       <div className="space-y-2">
         <Button variant="danger" fullWidth disabled={busy || !outbound} onClick={() => void trigger("CANCELED")}>
           <AlertTriangleIcon size={14} />
-          {busy ? "Memproses…" : "Kereta Pergi Dibatalkan"}
+          {busy ? "Memproses…" : `${travelModeLabel(outbound?.mode ?? "TRAIN")} Pergi Dibatalkan`}
         </Button>
         <Button variant="secondary" fullWidth disabled={busy || !outbound} onClick={() => void trigger("DELAYED", 240)}>
           <ClockIcon size={14} />

@@ -1,71 +1,94 @@
-// Pilih kombinasi termurah yang jadwalnya cocok (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya.
+// Pilih kombinasi termurah yang jadwalnya cocok di semua ruas (Docs/ERD.md, aturan 12). Budget diperiksa pemanggilnya.
 import type { Room, Transport } from "@buywaee/contracts";
 import type { AttractionRow } from "../catalog/attraction-results";
+import { offsetOf } from "../catalog/wib";
+import { addDays } from "./date-range";
 import { checkSchedule } from "./schedule";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export type BundleOptions = {
-    outbounds: Transport[];
-    inbounds: Transport[];
+export type Stay = {
+    checkIn: string;
+    checkOut: string;
     room: Room; // cukup yang termurah, karena tanggal menginapnya sama untuk semua kamar
-    attractions: AttractionRow[];
-    startDate: string;
-    endDate: string;
-    people: number;
 };
 
-export type Bundle = {
-    outbound: Transport;
-    inbound: Transport;
-    room: Room;
-    attraction: AttractionRow;
-    visitDate: string;
-    total: number;
-};
+// Pilihan transportasi satu ruas, lalu menginap di kota tujuannya. Transit dan ruas terakhir tidak menginap.
+// attractions kosong berarti tanpa wisata.
+export type LegOptions = { transports: Transport[]; stay?: Stay & { attractions: AttractionRow[] } };
+
+type Visit = { attraction: AttractionRow; date: string };
+export type BundleLeg = { transport: Transport; stay?: Stay; visit?: Visit };
+export type Bundle = { legs: BundleLeg[]; total: number };
 
 const toTrip = (transport: Transport) => ({
     departAt: new Date(transport.departAt),
     arriveAt: new Date(transport.arriveAt),
 });
-
-function datesBetween(startDate: string, endDate: string): string[] {
-    const start = Date.parse(startDate);
-    const count = (Date.parse(endDate) - start) / DAY_MS + 1;
-    return Array.from({ length: count }, (_, i) => new Date(start + i * DAY_MS).toISOString().slice(0, 10));
-}
+const compare = (a: string, b: string) => (a < b ? -1 : Number(a > b));
 
 // Kalau totalnya sama: wisata paling awal, lalu berangkat paling awal. ID membuat hasilnya selalu sama.
-const tieKey = ({ visitDate, outbound, inbound, attraction }: Bundle) =>
-    [visitDate, outbound.departAt, inbound.departAt, attraction.id, outbound.id, inbound.id].join("|");
+const tieKey = ({ legs }: Bundle) =>
+    [
+        ...legs.map(({ visit }) => visit?.date),
+        ...legs.map(({ transport }) => transport.departAt),
+        ...legs.map(({ visit }) => visit?.attraction.id),
+        ...legs.map(({ transport }) => transport.id),
+    ].join("|");
 
 const isBetter = (a: Bundle, b: Bundle) => a.total < b.total || (a.total === b.total && tieKey(a) < tieKey(b));
+const cheapest = (bundles: Bundle[]) =>
+    bundles.reduce<Bundle | null>((best, bundle) => (!best || isBetter(bundle, best) ? bundle : best), null);
 
-export function pickCheapestBundle(options: BundleOptions): Bundle | null {
-    const { outbounds, inbounds, room, attractions, startDate, endDate, people } = options;
-    const dates = datesBetween(startDate, endDate);
-    let best: Bundle | null = null;
+// Semua kunjungan yang mungkin selama menginap, yang terbaik dulu
+function visitChoices({ checkIn, checkOut, attractions }: NonNullable<LegOptions["stay"]>): Visit[] {
+    const dates = [checkIn];
+    while (dates[dates.length - 1] < checkOut) dates.push(addDays(dates[dates.length - 1], 1));
+    return attractions
+        .flatMap((attraction) => dates.map((date) => ({ attraction, date })))
+        .sort(
+            (a, b) =>
+                a.attraction.price - b.attraction.price ||
+                compare(a.date, b.date) ||
+                compare(a.attraction.id, b.attraction.id),
+        );
+}
 
-    for (const outbound of outbounds) {
-        for (const inbound of inbounds) {
-            for (const attraction of attractions) {
-                const total = outbound.totalPrice + inbound.totalPrice + room.totalPrice + attraction.price * people;
+// Sambung jalur dengan transportasi ruas berikutnya, kalau menginap dan wisata di antaranya cocok
+function connect(path: Bundle, next: Transport, stay: LegOptions["stay"], visits: Visit[], people: number): Bundle[] {
+    const last = path.legs[path.legs.length - 1];
+    const schedule = {
+        outbound: toTrip(last.transport),
+        hotel: stay,
+        inbound: toTrip(next),
+        utcOffset: offsetOf(last.transport.arriveAt),
+    };
+    if (!checkSchedule(schedule).ok) return [];
 
-                for (const visitDate of dates) {
-                    const bundle = { outbound, inbound, room, attraction, visitDate, total };
-                    if (best && !isBetter(bundle, best)) continue;
+    const visit = visits.find(
+        ({ attraction, date }) => checkSchedule({ ...schedule, attractions: [{ ...attraction, date }] }).ok,
+    );
+    if (visits.length && !visit) return [];
 
-                    const { ok } = checkSchedule({
-                        outbound: toTrip(outbound),
-                        hotel: { checkIn: startDate, checkOut: endDate },
-                        attractions: [{ ...attraction, date: visitDate }],
-                        inbound: toTrip(inbound),
-                    });
-                    if (ok) best = bundle;
-                }
-            }
-        }
+    const stayCost = (stay?.room.totalPrice ?? 0) + (visit ? visit.attraction.price * people : 0);
+    const chosenStay = stay && { checkIn: stay.checkIn, checkOut: stay.checkOut, room: stay.room };
+    return [
+        {
+            legs: [...path.legs.slice(0, -1), { transport: last.transport, stay: chosenStay, visit }, { transport: next }],
+            total: path.total + stayCost + next.totalPrice,
+        },
+    ];
+}
+
+export function pickCheapestBundle(legs: LegOptions[], people: number): Bundle | null {
+    let paths: Bundle[] = legs[0].transports.map((transport) => ({ legs: [{ transport }], total: transport.totalPrice }));
+
+    // Cukup simpan jalur termurah ke tiap transportasi, karena kelanjutannya hanya bergantung pada transportasi itu
+    for (let i = 1; i < legs.length; i++) {
+        const { stay } = legs[i - 1];
+        const visits = stay ? visitChoices(stay) : [];
+        paths = legs[i].transports.flatMap(
+            (next) => cheapest(paths.flatMap((path) => connect(path, next, stay, visits, people))) ?? [],
+        );
     }
 
-    return best;
+    return cheapest(paths);
 }

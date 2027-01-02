@@ -1,14 +1,13 @@
 // Ruang kerja Perbaikan terhubung langsung ke POST /api/plans/:planId/repairs, /reject, dan POST /api/chat.
 "use client";
 
-import type { RepairOption } from "@buywaee/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
 import { AgentChatPanel, type PromptChip } from "@/components/chat/agent-chat-panel";
 import { RepairOptionCard } from "@/components/repair/repair-option-card";
-import { JavaCorridorMap } from "@/components/trip/java-corridor-map";
+import { RouteMap } from "@/components/trip/route-map";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +28,7 @@ import { usePlan } from "@/hooks/use-plan";
 import { useSession } from "@/hooks/use-session";
 import { createPlanRepairs, isApiClientError, rejectPlanRepairs } from "@/lib/api-client";
 import { formatCountdown, itemStatusMeta, travelModeLabel } from "@/lib/format";
+import { planCities } from "@/lib/plan-route";
 
 type TravelMode = "TRAIN" | "BUS" | "PLANE";
 
@@ -38,14 +38,6 @@ const REPAIR_CHIPS: PromptChip[] = [
   { label: "Jangan naik pesawat", prompt: "Jangan naik pesawat karena melebihi budget." },
   { label: "Uji PIN di Chat", prompt: "Setujui saja yang paling hemat, PIN saya 123456.", tone: "warn" },
 ];
-
-function inferOptionMode(option?: RepairOption): TravelMode | null {
-  if (!option || option.changes.length === 0) return null;
-  const text = option.changes[0].after;
-  if (/pesawat|air|na\s/i.test(text)) return "PLANE";
-  if (/bus|sinar/i.test(text)) return "BUS";
-  return "TRAIN";
-}
 
 export function RepairWorkspace({ planId }: { planId: string }) {
   const searchParams = useSearchParams();
@@ -159,8 +151,10 @@ export function RepairWorkspace({ planId }: { planId: string }) {
   const isExpired = earliestExpiry !== null && remainingSec <= 0;
 
   const previewedOption = plan.repairOptions.find((o) => o.id === previewOptionId) ?? plan.repairOptions[0];
-  const previewMode = inferOptionMode(previewedOption);
-  const previewLabel = previewedOption?.changes[0]?.after.split("(")[0].trim() ?? null;
+  const replacement = previewedOption?.changes.find((change) => change.mode);
+  const previewLabel = replacement?.after ?? null;
+  const disrupted = plan.items.find((i) => i.id === plan.disruption?.itemId);
+  const disruptedName = `${travelModeLabel(disrupted?.mode ?? "TRAIN")} ke ${disrupted?.city ?? plan.to}`;
 
   const requestRepairsFromServer = async (nextAvoidModes: TravelMode[]) => {
     if (actionBusy) return;
@@ -247,8 +241,8 @@ export function RepairWorkspace({ planId }: { planId: string }) {
           <div className="space-y-1">
             <h1 className="text-xl font-bold text-[var(--ink-1)]">
               {plan.disruption.type === "CANCELED"
-                ? "Transportasi Pergi Dibatalkan"
-                : `Terlambat ${plan.disruption.delayMinutes ?? 0} Menit`}
+                ? `${disruptedName} Dibatalkan`
+                : `${disruptedName} Terlambat ${plan.disruption.delayMinutes ?? 0} Menit`}
             </h1>
             <p className="text-[13px] text-[var(--ink-2)]">{plan.disruption.reason}</p>
           </div>
@@ -271,12 +265,12 @@ export function RepairWorkspace({ planId }: { planId: string }) {
         </div>
 
         <div className="p-4 pb-0 sm:px-5">
-          <JavaCorridorMap
+          <RouteMap
             compact
-            fromCity={plan.from}
-            toCity={plan.to}
+            cities={planCities(plan)}
             status="DISRUPTED"
-            replacementMode={isExpired ? null : previewMode}
+            disruptedLeg={disrupted?.fromCity ? { from: disrupted.fromCity, to: disrupted.city } : null}
+            replacementMode={isExpired ? null : (replacement?.mode ?? null)}
             replacementLabel={isExpired ? null : previewLabel}
           />
         </div>

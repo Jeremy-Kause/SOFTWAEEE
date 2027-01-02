@@ -157,4 +157,50 @@ describe("markAffected", () => {
             message: "delayMinutes wajib lebih dari 0 untuk DELAYED.",
         });
     });
+
+    describe("rencana beberapa kota", () => {
+        // Surabaya hanya transit; kereta ke Malang 90 menit setelah pesawat tiba, lalu bus ke Denpasar 2 hari kemudian
+        const flight = { ...item("t1", "TRANSPORT", "2027-02-05T07:00", "2027-02-05T08:30", null) };
+        const train = item("t2", "TRANSPORT", "2027-02-05T10:00", "2027-02-05T12:00", "t1");
+        const malang = item("h2", "HOTEL", "2027-02-05T14:00", "2027-02-07T12:00", "t2");
+        const bus = item("t3", "TRANSPORT", "2027-02-07T05:00", "2027-02-07T17:30", "t2");
+        const trip = [flight, train, malang, bus];
+
+        it("pembatalan merambat ke ruas berikutnya dalam 24 jam", () => {
+            expect(markAffected(trip, { itemId: "t1", type: "CANCELED", delayMinutes: null })).toEqual([
+                { id: "t1", status: "DISRUPTED", statusReason: "Transportasi ini dibatalkan." },
+                { id: "t2", status: "AFFECTED", statusReason: "Transportasi sebelumnya dibatalkan, jadi jadwal berikutnya belum pasti." },
+                { id: "h2", status: "AFFECTED", statusReason: "Transportasi sebelumnya dibatalkan, jadi jadwal check-in belum pasti." },
+                { id: "t3", status: "ACTIVE", statusReason: null },
+            ]);
+        });
+
+        it.each([
+            [30, ["DISRUPTED", "ACTIVE", "ACTIVE", "ACTIVE"]],
+            [31, ["DISRUPTED", "AFFECTED", "ACTIVE", "ACTIVE"]],
+        ])("terlambat %i menit dinilai dari jeda ke ruas berikutnya", (delayMinutes, expected) => {
+            expect(statuses(trip, { itemId: "t1", type: "DELAYED", delayMinutes })).toEqual(expected);
+        });
+
+        it("gangguan di ruas tengah tidak menyentuh kota sebelumnya", () => {
+            expect(statuses(trip, { itemId: "t3", type: "CANCELED", delayMinutes: null })).toEqual([
+                "ACTIVE",
+                "ACTIVE",
+                "ACTIVE",
+                "DISRUPTED",
+            ]);
+        });
+    });
+
+    it("menilai batas 18.00 dan menulis jam menurut zona kota hotel", () => {
+        const toBali = { ...item("t1", "TRANSPORT", "2027-02-05T14:00", "2027-02-05T16:00", null), utcOffset: 8 };
+        const inBali = { ...item("h1", "HOTEL", "2027-02-05T13:00", "2027-02-07T11:00", "t1"), utcOffset: 8 };
+
+        const [, late] = markAffected([toBali, inBali], { itemId: "t1", type: "DELAYED", delayMinutes: 61 });
+
+        expect(statuses([toBali, inBali], { itemId: "t1", type: "DELAYED", delayMinutes: 60 })).toEqual(["DISRUPTED", "ACTIVE"]);
+        expect(late.statusReason).toBe(
+            "Transportasi pergi diperkirakan tiba 5 Februari pukul 18.01 WITA, lewat pukul 18.00 di hari check-in.",
+        );
+    });
 });

@@ -1,3 +1,4 @@
+// Cek kesehatan aplikasi dan koneksi database (Docs/API.md, endpoint 1).
 import type { Health } from "@buywaee/contracts";
 import { AppError } from "@buywaee/core";
 import { db } from "@buywaee/db";

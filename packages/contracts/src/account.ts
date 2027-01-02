@@ -1,3 +1,4 @@
+// Skema kesehatan aplikasi dan profil saldo pengguna demo.
 import { z } from "zod";
 import { rupiahSchema } from "./fields";
 

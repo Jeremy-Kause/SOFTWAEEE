@@ -7,12 +7,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
 import { CatalogResults } from "@/components/search/catalog-results";
+import { CitySelect } from "@/components/search/city-select";
 import { SearchBasketPanel } from "@/components/search/search-basket-panel";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { HotelIcon, RefreshIcon, TicketIcon, TrainIcon } from "@/components/ui/icons";
-import { InputField, SelectField } from "@/components/ui/input";
+import { InputField } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { useCatalogSearch } from "@/hooks/use-catalog-search";
@@ -41,7 +42,7 @@ export function ManualSearchView() {
 
   const [tab, setTab] = useState<SearchTab>("TRANSPORT");
   const [direction, setDirection] = useState<"OUTBOUND" | "RETURN">("OUTBOUND");
-  const [fromCity, setFromCity] = useState("jakarta");
+  const [fromCity, setFromCity] = useState(initialTo === "jakarta" ? "yogyakarta" : "jakarta");
   const [toCity, setToCity] = useState(initialTo);
   const [startDate, setStartDate] = useState("2027-02-05");
   const [endDate, setEndDate] = useState("2027-02-07");
@@ -58,6 +59,10 @@ export function ManualSearchView() {
   const childAges = parseChildAges(childAgesText);
   const peopleCount = Math.max(1, Math.min(6, countBillablePeople(adultsCount, childAges)));
   const activeDirection = replaceForPlanId ? "OUTBOUND" : direction;
+  const destination = cities.find((c) => c.id === toCity);
+  const cityName = (id: string) => cities.find((c) => c.id === id)?.name ?? id;
+  // Hotel dan wisata berada di kota tujuan, jadi jamnya memakai zona kota itu
+  const atDestination = (date: string, clock: string) => `${date}T${clock}:00+0${destination?.utcOffset ?? 7}:00`;
 
   const { transports, hotels, attractions, reload } = useCatalogSearch({
     enabled: Boolean(user),
@@ -104,12 +109,14 @@ export function ManualSearchView() {
     const clampedEnd = clampEndDate(nextStart, endDate);
     setEndDate(clampedEnd);
     setVisitDate(defaultVisitDate(nextStart, clampedEnd));
+    setBasket([]);
   };
 
   const handleEndDateChange = (nextEnd: string) => {
     const clampedEnd = clampEndDate(startDate, nextEnd);
     setEndDate(clampedEnd);
     if (visitDate > clampedEnd) setVisitDate(clampedEnd);
+    setBasket([]);
   };
 
   const addTransport = async (t: Transport) => {
@@ -132,6 +139,9 @@ export function ManualSearchView() {
       type: "TRANSPORT",
       refId: t.id,
       title: `${t.code} ${t.operator} (${t.class})`,
+      mode: t.mode,
+      fromCity: cityName(activeDirection === "RETURN" ? toCity : fromCity),
+      city: cityName(activeDirection === "RETURN" ? fromCity : toCity),
       startAt: t.departAt,
       endAt: t.arriveAt,
       quantity: peopleCount,
@@ -154,8 +164,11 @@ export function ManualSearchView() {
       type: "HOTEL",
       refId: r.roomId,
       title: `${r.hotel} · ${r.room}`,
-      startAt: `${startDate}T${r.checkInTime}:00+07:00`,
-      endAt: `${endDate}T${r.checkOutTime}:00+07:00`,
+      mode: null,
+      fromCity: null,
+      city: cityName(toCity),
+      startAt: atDestination(startDate, r.checkInTime),
+      endAt: atDestination(endDate, r.checkOutTime),
       quantity: r.roomsNeeded,
       price: r.totalPrice,
       status: "ACTIVE",
@@ -177,8 +190,11 @@ export function ManualSearchView() {
       type: "ATTRACTION",
       refId: a.id,
       title: `${a.name} · Tiket Keluarga`,
-      startAt: `${chosenDate}T${a.openTime}:00+07:00`,
-      endAt: `${chosenDate}T${a.closeTime}:00+07:00`,
+      mode: null,
+      fromCity: null,
+      city: cityName(toCity),
+      startAt: atDestination(chosenDate, a.openTime),
+      endAt: atDestination(chosenDate, a.closeTime),
       quantity: peopleCount,
       price: a.totalPrice,
       status: "ACTIVE",
@@ -189,12 +205,22 @@ export function ManualSearchView() {
     setBasket((prev) => [...prev, { preview, input: { type: "ATTRACTION", refId: a.id, date: chosenDate } }]);
   };
 
+  // Pilihan di keranjang hanya berlaku untuk rute lama
+  const changeCity = (setCity: (id: string) => void) => (id: string) => {
+    setCity(id);
+    setBasket([]);
+  };
+
   const basketTotal = basket.reduce((sum, e) => sum + e.preview.price, 0);
   const scheduleIssue = detectManualScheduleIssue(basket);
 
   const handleCheckoutManual = async () => {
     if (basket.length === 0 || scheduleIssue || submitting) return;
     setSubmitError(null);
+    if (adultsCount + childAges.length > 6) {
+      setSubmitError("Jumlah seluruh penumpang maksimal 6 orang (dewasa + anak).");
+      return;
+    }
     setSubmitting(true);
     try {
       const created = await createManualPlan({
@@ -250,28 +276,8 @@ export function ManualSearchView() {
 
       <Card elevated className="p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <SelectField id="s-from" label="Asal" value={fromCity} onChange={(e) => setFromCity(e.target.value)}>
-            {cities.length > 0 ? (
-              cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))
-            ) : (
-              <option value={fromCity}>Memuat kota…</option>
-            )}
-          </SelectField>
-          <SelectField id="s-to" label="Tujuan" value={toCity} onChange={(e) => setToCity(e.target.value)}>
-            {cities.length > 0 ? (
-              cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))
-            ) : (
-              <option value={toCity}>Memuat kota…</option>
-            )}
-          </SelectField>
+          <CitySelect id="s-from" label="Asal" value={fromCity} exclude={toCity} onChange={changeCity(setFromCity)} />
+          <CitySelect id="s-to" label="Tujuan" value={toCity} exclude={fromCity} onChange={changeCity(setToCity)} />
           <InputField
             id="s-start"
             label="Pergi"

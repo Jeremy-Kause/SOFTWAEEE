@@ -8,6 +8,7 @@ import { countPayingPeople } from "../pricing/people";
 import { findSelection, type PlanItemInput } from "./find-selection";
 import { planInclude } from "./get-plan";
 import { toPlanItems } from "./plan-items";
+import { roundTripLegs } from "./plan-legs";
 import { toPlan } from "./to-plan";
 
 export type PlanRequest = {
@@ -28,7 +29,8 @@ export async function createPlan(userId: string, request: PlanRequest): Promise<
     const destination = cities.find((city) => city.id === to);
     if (!origin || !destination) throw new AppError("VALIDATION_ERROR", "Kota asal atau tujuan tidak ditemukan.");
 
-    const trip = { from, to, startDate, endDate, people: countPayingPeople(adults, childAges) };
+    const legs = roundTripLegs(origin, destination, startDate, endDate);
+    const trip = { legs, startDate, endDate, people: countPayingPeople(adults, childAges) };
     const items = toPlanItems(await findSelection(trip, request.items), trip);
 
     const plan = await db.plan.create({
@@ -36,7 +38,7 @@ export async function createPlan(userId: string, request: PlanRequest): Promise<
             userId,
             originCityId: from,
             destinationCityId: to,
-            title: planTitle(origin.name, destination.name, startDate, endDate),
+            title: planTitle([origin.name, destination.name], startDate, endDate),
             startDate: new Date(startDate),
             endDate: new Date(endDate),
             adults,

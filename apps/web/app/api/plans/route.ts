@@ -1,3 +1,4 @@
+// Daftar rencana dan pembuatan rencana manual dari katalog (Docs/API.md, endpoint 8–9).
 import { createPlanRequestSchema } from "@buywaee/contracts";
 import { createPlan, listPlans } from "@buywaee/core";
 import { ok, readBody } from "@/lib/api-route";

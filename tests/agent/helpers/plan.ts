@@ -1,8 +1,15 @@
 // Rencana tiruan keluarga Rina (Docs/ERD.md), dipakai selama fungsi rencana di core belum ada.
 import type { Plan, PlanItem } from "@buywaee/contracts";
 
-const item = (data: Pick<PlanItem, "id" | "type" | "refId" | "title" | "startAt" | "endAt" | "quantity" | "price">) => ({
+const item = (
+  data: Pick<PlanItem, "id" | "type" | "refId" | "title" | "startAt" | "endAt" | "quantity" | "price">,
+  fromCity: string | null = null,
+  city = "Yogyakarta",
+) => ({
   ...data,
+  mode: data.type === "TRANSPORT" ? ("TRAIN" as const) : null,
+  fromCity,
+  city,
   status: "ACTIVE" as const,
   statusReason: null,
   dependsOnItemId: data.id === "i1" ? null : "i1",
@@ -32,7 +39,7 @@ export const rinaPlan: Plan = {
       endAt: "2027-02-05T15:00:00+07:00",
       quantity: 4,
       price: 1_400_000,
-    }),
+    }, "Jakarta"),
     item({
       id: "i2",
       type: "HOTEL",
@@ -62,7 +69,7 @@ export const rinaPlan: Plan = {
       endAt: "2027-02-07T23:00:00+07:00",
       quantity: 4,
       price: 1_400_000,
-    }),
+    }, "Yogyakarta", "Jakarta"),
   ],
   passengers: [{ fullName: "Rina Wulandari", age: 34 }],
   disruption: null,

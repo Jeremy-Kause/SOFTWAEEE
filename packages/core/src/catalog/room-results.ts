@@ -8,8 +8,11 @@ export type RoomRow = {
     capacity: number;
     hotel: {
         name: string;
+        type: string;
         area: string;
         stars: number;
+        rating: number | null;
+        description: string;
         facilities: string[];
         checkInTime: string;
         checkOutTime: string;
@@ -25,9 +28,12 @@ export function toRoomResults(rows: RoomRow[], nightCount: number, people: numbe
             return {
                 roomId: row.id,
                 hotel: row.hotel.name,
+                type: row.hotel.type,
                 room: row.name,
                 area: row.hotel.area,
                 stars: row.hotel.stars,
+                rating: row.hotel.rating,
+                description: row.hotel.description,
                 facilities: row.hotel.facilities,
                 checkInTime: row.hotel.checkInTime,
                 checkOutTime: row.hotel.checkOutTime,

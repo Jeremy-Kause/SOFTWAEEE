@@ -1,9 +1,9 @@
 // Sesuaikan hotel dan wisata dengan satu transportasi pengganti, lalu hitung selisih biayanya (Docs/ERD.md, aturan 5, 6, 15).
 import type { PlanItem, Transport } from "@buywaee/contracts";
 import { addDays } from "../bundles/date-range";
-import { checkSchedule, type ScheduleClash } from "../bundles/schedule";
+import { checkSchedule, type Schedule, type ScheduleClash } from "../bundles/schedule";
 import { visitTime } from "../bundles/visit-time";
-import { fromWib, toWib } from "../catalog/wib";
+import { fromLocal, toLocal } from "../catalog/wib";
 import { priceDiff } from "../pricing/totals";
 
 // Pesanan lain di rencana. Hanya yang terdampak boleh berubah.
@@ -21,13 +21,18 @@ export type RepairTrip = Pick<Transport, "mode" | "class"> & {
     departAt: Date;
     arriveAt: Date;
     price: number; // untuk semua penumpang
+    utcOffset?: number; // zona kota tujuan; bawaan WIB
 };
 
+// others: pesanan di kota tujuan transportasi yang terganggu, atau di kota asalnya kalau itu transportasi terakhir
 export type RepairContext = {
     source: { id: string; price: number };
     isOutbound: boolean;
     others: RepairItem[];
-    endDate: string; // tanggal pulang, batas akhir memindahkan wisata
+    endDate: string; // tanggal meninggalkan kota itu, batas akhir memindahkan wisata
+    utcOffset?: number; // zona kota others; bawaan WIB
+    names?: Schedule["names"];
+    previous?: Schedule; // rencana beberapa kota: isi kota sebelumnya, yang tidak boleh ikut berubah
 };
 
 // Kolomnya sama dengan repair_changes
@@ -50,20 +55,24 @@ export type RepairCandidate = {
 };
 
 const EVENING = "18:00";
-const wibDate = (date: Date) => toWib(date).slice(0, 10);
 
 // Tiba pukul 18.00 atau setelahnya, atau sebelum pukul 06.00
-export function arrivesAtNight(arriveAt: Date): boolean {
-    const time = toWib(arriveAt).slice(11, 16);
+export function arrivesAtNight({ arriveAt, utcOffset = 7 }: Pick<RepairTrip, "arriveAt" | "utcOffset">): boolean {
+    const time = toLocal(arriveAt, utcOffset).slice(11, 16);
     return time >= EVENING || time < "06:00";
 }
 
 export function buildCandidate(context: RepairContext, trip: RepairTrip): RepairCandidate {
-    const { source, isOutbound, others, endDate } = context;
+    const { source, isOutbound, others, endDate, utcOffset = 7, names, previous } = context;
+    const localDate = (date: Date) => toLocal(date, utcOffset).slice(0, 10);
     const otherTransport = others.find((item) => item.type === "TRANSPORT");
     const otherTrip = otherTransport && { departAt: otherTransport.startAt, arriveAt: otherTransport.endAt };
-    const trips = isOutbound ? { outbound: trip, inbound: otherTrip } : { outbound: otherTrip, inbound: trip };
-    const arrivalDate = wibDate(trip.arriveAt);
+    const trips = {
+        ...(isOutbound ? { outbound: trip, inbound: otherTrip } : { outbound: otherTrip, inbound: trip }),
+        utcOffset,
+        names,
+    };
+    const arrivalDate = localDate(trip.arriveAt);
 
     const changes: (RepairChangeDraft & { oldPrice: number })[] = [];
     const notes: string[] = [];
@@ -82,7 +91,7 @@ export function buildCandidate(context: RepairContext, trip: RepairTrip): Repair
     }
 
     const hotelItem = others.find((item) => item.type === "HOTEL");
-    const hotel = hotelItem && { checkIn: wibDate(hotelItem.startAt), checkOut: wibDate(hotelItem.endAt) };
+    const hotel = hotelItem && { checkIn: localDate(hotelItem.startAt), checkOut: localDate(hotelItem.endAt) };
     if (isOutbound && hotel && hotelItem.hotel) {
         const { checkInTime, changeFee } = hotelItem.hotel;
         if (hotelItem.isAffected && arrivalDate > hotel.checkIn && arrivalDate < hotel.checkOut) {
@@ -93,19 +102,19 @@ export function buildCandidate(context: RepairContext, trip: RepairTrip): Repair
                 planItemId: hotelItem.id,
                 action: "UPDATE",
                 transportId: null,
-                startAt: fromWib(arrivalDate, checkInTime),
+                startAt: fromLocal(arrivalDate, checkInTime, utcOffset),
                 endAt: hotelItem.endAt,
                 oldPrice: hotelItem.price,
                 newPrice: hotelItem.price, // malam yang tidak dipakai tidak dikembalikan
                 fee: changeFee,
             });
-        } else if (arrivalDate === hotel.checkIn && toWib(trip.arriveAt).slice(11, 16) >= EVENING) {
+        } else if (arrivalDate === hotel.checkIn && toLocal(trip.arriveAt, utcOffset).slice(11, 16) >= EVENING) {
             notes.push("Check-in hotel mundur ke malam");
         }
     }
 
     const visits = others.flatMap((item) =>
-        item.attraction ? [{ ...item.attraction, item, date: wibDate(item.startAt) }] : [],
+        item.attraction ? [{ ...item.attraction, item, date: localDate(item.startAt) }] : [],
     );
     for (const visit of visits) {
         const fits = (date: string) => checkSchedule({ ...trips, attractions: [{ ...visit, date }] }).ok;
@@ -121,7 +130,7 @@ export function buildCandidate(context: RepairContext, trip: RepairTrip): Repair
             planItemId: visit.item.id,
             action: "UPDATE",
             transportId: null,
-            ...visitTime(date, visit.openTime),
+            ...visitTime(date, visit.openTime, utcOffset),
             oldPrice: visit.item.price,
             newPrice: visit.item.price,
             fee: 0,
@@ -132,7 +141,10 @@ export function buildCandidate(context: RepairContext, trip: RepairTrip): Repair
         trip,
         changes: changes.map(({ oldPrice: _, ...change }) => change),
         priceDiff: priceDiff(changes),
-        clashes: checkSchedule({ ...trips, hotel, attractions: visits }).clashes,
+        clashes: [
+            ...(previous ? checkSchedule({ ...previous, inbound: trip }).clashes : []),
+            ...checkSchedule({ ...trips, hotel, attractions: visits }).clashes,
+        ],
         notes,
     };
 }

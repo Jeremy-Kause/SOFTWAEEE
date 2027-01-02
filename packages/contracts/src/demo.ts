@@ -1,3 +1,4 @@
+// Skema permintaan simulasi gangguan untuk endpoint demo.
 import { z } from "zod";
 import { idSchema } from "./fields";
 import { disruptionTypeSchema } from "./repair";
@@ -12,3 +13,4 @@ export const disruptRequestSchema = z
     path: ["delayMinutes"],
     message: "delayMinutes wajib untuk DELAYED",
   });
+export type DisruptRequest = z.infer<typeof disruptRequestSchema>;

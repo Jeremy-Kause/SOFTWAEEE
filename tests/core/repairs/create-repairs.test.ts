@@ -19,7 +19,8 @@ vi.mock("@buywaee/db", () => {
 
 const wib = (value: string) => new Date(`${value}:00+07:00`);
 const catalog = generateCatalog();
-const station = new Map(catalog.stations.map((row) => [row.id as string, row]));
+const withCity = <T extends { cityId: string }>(row: T) => ({ ...row, city: catalog.cities.find(({ id }) => id === row.cityId)! });
+const station = new Map(catalog.stations.map((row) => [row.id, withCity(row)]));
 const transports = catalog.transports.map((row) => ({
     ...row,
     id: row.id as string,
@@ -37,9 +38,11 @@ const trip = (id: string, transportId: string) => {
 };
 
 // Rencana keluarga Rina di Docs/ERD.md
+const PLAN_ID = "00000000-0000-4000-8000-000000000001";
+
 function rinaPlan() {
     return {
-        id: "p1",
+        id: PLAN_ID,
         status: "DISRUPTED",
         originCityId: "jakarta",
         endDate: new Date("2027-02-07"),
@@ -49,7 +52,7 @@ function rinaPlan() {
                 ...base,
                 id: "i2",
                 type: "HOTEL",
-                room: { hotel: catalog.hotels.find((row) => row.id === "hotel-griya") },
+                room: { hotel: withCity(catalog.hotels.find((row) => row.id === "hotel-griya")!) },
                 startAt: wib("2027-02-05T14:00"),
                 endAt: wib("2027-02-07T12:00"),
                 quantity: 1,
@@ -59,7 +62,7 @@ function rinaPlan() {
                 ...base,
                 id: "i3",
                 type: "ATTRACTION",
-                attraction: catalog.attractions.find((row) => row.id === "atr-taman-sari"),
+                attraction: withCity(catalog.attractions.find((row) => row.id === "atr-taman-sari")!),
                 startAt: wib("2027-02-06T09:00"),
                 endAt: wib("2027-02-06T11:00"),
                 quantity: 4,
@@ -76,7 +79,7 @@ let plan: Plan;
 function disrupt(itemId: string, type: "CANCELED" | "DELAYED", delayMinutes: number | null = null) {
     plan.items.find((item) => item.id === itemId)!.disruptions = [{ id: "d1", type, delayMinutes, status: "OPEN" }];
 }
-const repair = (request?: RepairRequest) => createRepairs("user-1", "p1", request);
+const repair = (request?: RepairRequest) => createRepairs("user-1", PLAN_ID, request);
 const errorCode = (request?: RepairRequest) =>
     repair(request).then(
         () => "berhasil",
@@ -143,6 +146,7 @@ describe("createRepairs", () => {
                 {
                     itemId: "i1",
                     action: "REPLACE",
+                    mode: "BUS",
                     before: "KN 72, 08.00–15.00",
                     after: "Bus Sinar Lintas, 11.00–20.00",
                     newPrice: 1_200_000,
@@ -157,9 +161,9 @@ describe("createRepairs", () => {
             const comfortable = (await repair())[2];
 
             expect(comfortable.changes).toEqual([
-                { itemId: "i1", action: "REPLACE", before: "KN 72, Jumat 08.00", after: "KN 72, Sabtu 08.00", newPrice: 1_400_000, fee: 0 },
-                { itemId: "i2", action: "UPDATE", before: "Check-in Jumat", after: "Check-in Sabtu", newPrice: 1_500_000, fee: 250_000 },
-                { itemId: "i3", action: "UPDATE", before: "Sabtu 09.00", after: "Minggu 09.00", newPrice: 400_000, fee: 0 },
+                { itemId: "i1", action: "REPLACE", mode: "TRAIN", before: "KN 72, Jumat 08.00", after: "KN 72, Sabtu 08.00", newPrice: 1_400_000, fee: 0 },
+                { itemId: "i2", action: "UPDATE", mode: null, before: "Check-in Jumat", after: "Check-in Sabtu", newPrice: 1_500_000, fee: 250_000 },
+                { itemId: "i3", action: "UPDATE", mode: null, before: "Sabtu 09.00", after: "Minggu 09.00", newPrice: 400_000, fee: 0 },
             ]);
             expect(comfortable.notes).toEqual(["Menginap berkurang 1 malam"]);
         });
@@ -321,11 +325,62 @@ describe("createRepairs", () => {
         expect(options.flatMap((option) => option.changes.map((change) => change.itemId))).toEqual(options.map(() => "i4"));
     });
 
+    describe("ruas tengah pada rencana beberapa kota", () => {
+        const stay = (id: string, hotelId: string, dependsOnItemId: string, checkIn: string, checkOut: string) => ({
+            ...base,
+            id,
+            type: "HOTEL",
+            dependsOnItemId,
+            room: { hotel: withCity(catalog.hotels.find((row) => row.id === hotelId)!) },
+            startAt: new Date(checkIn),
+            endAt: new Date(checkOut),
+            quantity: 1,
+            price: 500_000,
+        });
+
+        // Jakarta, Surabaya 2 malam, Denpasar 2 malam, lalu pulang; pesawat Surabaya–Denpasar dibatalkan
+        beforeEach(() => {
+            vi.stubEnv("DEMO_NOW", "2027-02-07T04:00:00+07:00");
+            plan.endDate = new Date("2027-02-09");
+            plan.items = [
+                { ...trip("t1", "trn-qg202-20270205"), dependsOnItemId: null },
+                stay("h1", "hotel-inap-gubeng", "t1", "2027-02-05T14:00:00+07:00", "2027-02-07T12:00:00+07:00"),
+                { ...trip("t2", "trn-qg230-20270207"), dependsOnItemId: "t1" },
+                stay("h2", "hotel-aston-denpasar", "t2", "2027-02-07T14:00:00+08:00", "2027-02-09T12:00:00+08:00"),
+                { ...trip("t3", "trn-qg201-20270209"), dependsOnItemId: "t2" },
+            ] as never;
+            disrupt("t2", "CANCELED");
+        });
+
+        it("hanya menawarkan pengganti di tanggal check-out kota sebelumnya", async () => {
+            const options = await repair();
+
+            expect(options.length).toBeGreaterThan(0);
+            const replaced = saved().flatMap(({ changes }) => changes!.create as { planItemId: string; transportId: string }[]);
+            expect(replaced.every(({ planItemId, transportId }) => planItemId === "t2" && transportId.endsWith("20270207"))).toBe(true);
+            for (const option of options) expect(repairOptionSchema.parse(option)).toEqual(option);
+        });
+
+        it("menulis jam berangkat WIB dan jam tiba WITA", async () => {
+            const changes = (await repair()).map((option) => option.changes[0]);
+
+            expect(changes).toMatchObject([
+                { mode: "BUS", before: "Citilink, 07.45–09.45", after: "Gunung Harta, 05.30–18.30" },
+                { mode: "PLANE", before: "Citilink, 07.45–09.45", after: "Lion Air, 12.45–14.45" },
+            ]);
+        });
+    });
+
     it("NOT_FOUND untuk rencana yang bukan milik pengguna", async () => {
         vi.mocked(db.plan.findFirst).mockResolvedValue(null);
 
         expect(await errorCode()).toBe("NOT_FOUND");
-        expect(vi.mocked(db.plan.findFirst).mock.calls[0][0]?.where).toEqual({ id: "p1", userId: "user-1" });
+        expect(vi.mocked(db.plan.findFirst).mock.calls[0][0]?.where).toEqual({ id: PLAN_ID, userId: "user-1" });
+    });
+
+    it("NOT_FOUND tanpa query database kalau planId bukan UUID", async () => {
+        await expect(createRepairs("user-1", "bukan-uuid")).rejects.toMatchObject({ code: "NOT_FOUND" });
+        expect(db.plan.findFirst).not.toHaveBeenCalled();
     });
 
     it("INVALID_STATUS kalau rencana tidak sedang terganggu", async () => {

@@ -2,30 +2,54 @@ name: CI
 
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Batalkan run PR lama agar tidak menumpuk; run di main tetap jalan sampai selesai
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
+    name: Check (test, typecheck, lint)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run check
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint web
+        run: npm run lint -w web
+
+  build:
+    name: Build web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
       # Nilai tiruan: tanpa ini Better Auth mencatat error yang menyesatkan di log build
-      - run: npm run build
+      - name: Build web
+        run: npm run build
         env:
           BETTER_AUTH_SECRET: nilai-tiruan-khusus-untuk-build-di-ci
           BETTER_AUTH_URL: http://localhost:3000

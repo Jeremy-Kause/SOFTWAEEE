@@ -1,6 +1,6 @@
 // Muat riwayat percakapan dan jalankan giliran agen dengan penyimpanan ke tabel chats (Docs/API.md, endpoint 17–18).
 import type { chatRequestSchema } from "@buywaee/contracts";
-import { AppError } from "@buywaee/core";
+import { AppError, isUuid } from "@buywaee/core";
 import { db } from "@buywaee/db";
 import {
   convertToModelMessages,
@@ -16,8 +16,6 @@ import { PIN_REJECTED_MESSAGE, containsPin } from "./pin-guard";
 import { buildSystemPrompt } from "./prompts";
 import { agentErrorMessage, streamAgent } from "./stream-agent";
 
-const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
-
 const storedMessages = (value: unknown): UIMessage[] => (Array.isArray(value) ? (value as UIMessage[]) : []);
 
 function latestSavedPlanId(message: UIMessage): string | null {
@@ -29,7 +27,7 @@ function latestSavedPlanId(message: UIMessage): string | null {
 }
 
 export async function getChat(userId: string, chatId: string) {
-  const chat = UUID.test(chatId) ? await db.chat.findFirst({ where: { id: chatId, userId } }) : null;
+  const chat = isUuid(chatId) ? await db.chat.findFirst({ where: { id: chatId, userId } }) : null;
   if (!chat) throw new AppError("NOT_FOUND", "Percakapan tidak ditemukan.");
   return {
     id: chat.id,
@@ -43,13 +41,13 @@ export async function sendChatMessage(
   request: z.infer<typeof chatRequestSchema>,
   getModel: () => LanguageModel = createGemini,
 ) {
-  if (!UUID.test(request.chatId)) throw new AppError("VALIDATION_ERROR", "ID percakapan tidak valid.");
+  if (!isUuid(request.chatId)) throw new AppError("VALIDATION_ERROR", "ID percakapan tidak valid.");
 
   const existing = await db.chat.findUnique({ where: { id: request.chatId } });
   if (existing && existing.userId !== userId) throw new AppError("NOT_FOUND", "Percakapan tidak ditemukan.");
 
   if (request.planId !== null) {
-    const plan = UUID.test(request.planId)
+    const plan = isUuid(request.planId)
       ? await db.plan.findFirst({ where: { id: request.planId, userId }, select: { id: true } })
       : null;
     if (!plan) throw new AppError("NOT_FOUND", "Rencana tidak ditemukan.");
@@ -90,8 +88,13 @@ export async function sendChatMessage(
     onEnd: async ({ messages, responseMessage }) => {
       if (!responseMessage.parts.some((part) => part.type !== "step-start")) return;
       const savedPlanId = latestSavedPlanId(responseMessage) ?? activePlanId;
-      const serialized = JSON.parse(JSON.stringify(messages));
       try {
+        // Baca ulang riwayat terbaru agar dua giliran paralel pada chatId yang sama tidak saling menimpa
+        const latest = await db.chat.findUnique({ where: { id: request.chatId }, select: { messages: true } });
+        const merged = latest
+          ? [...storedMessages(latest.messages), userMessage, responseMessage]
+          : messages;
+        const serialized = JSON.parse(JSON.stringify(merged));
         await db.chat.upsert({
           where: { id: request.chatId },
           create: { id: request.chatId, userId, planId: savedPlanId, messages: serialized },

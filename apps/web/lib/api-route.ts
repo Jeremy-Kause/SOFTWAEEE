@@ -31,6 +31,9 @@ export function readQuery<T>(request: Request, schema: z.ZodType<T>): T {
 export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   // JSON yang rusak dianggap isi yang salah, bukan kesalahan server
   const body = schema.safeParse(await request.json().catch(() => null));
-  if (!body.success) throw new AppError("VALIDATION_ERROR", "Isi request tidak sesuai");
+  if (!body.success) {
+    const customMessage = body.error.issues.find((issue) => issue.code === "custom")?.message;
+    throw new AppError("VALIDATION_ERROR", customMessage ?? "Isi request tidak sesuai");
+  }
   return body.data;
 }

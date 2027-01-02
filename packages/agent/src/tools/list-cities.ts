@@ -5,7 +5,10 @@ import { tool } from "ai";
 import { toToolResult } from "./tool-result";
 
 export const listCitiesTool = tool({
-  description: "Daftar kota yang dilayani beserta ID-nya. Pakai untuk mengubah nama kota dari pengguna menjadi ID.",
+  description:
+    "Daftar kota yang dilayani beserta ID dan provinsinya. Pakai untuk mengubah nama kota, pulau, atau tujuan wisata dari pengguna menjadi ID.",
   inputSchema: toolInputSchemas.list_cities,
-  execute: () => toToolResult(listCities),
+  // Koordinat dan kode hanya untuk peta di halaman
+  execute: () =>
+    toToolResult(async () => (await listCities()).map(({ id, name, province }) => ({ id, name, province }))),
 });

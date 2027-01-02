@@ -4,7 +4,7 @@ Kesepakatan antara frontend, backend, dan AI: 20 endpoint beserta request dan re
 
 Versi yang dibaca mesin ada di [openapi.yml](./openapi.yml), dibuat dari skema Zod di `packages/contracts`. Kalau kontrak berubah, ubah berkas ini dan skemanya, lalu jalankan `npm run openapi`. Test gagal kalau ketiganya tidak cocok.
 
-**Status:** v1 (20 endpoint di bawah) disetujui tim, 24 Desember 2026 dan aktif di kode saat ini. Usulan revisi v2 (Opsi C: multi-kota & pemecahan pencarian transportasi per moda) ditulis terpisah di bagian akhir dokumen sebagai bahan diskusi tim.
+**Status:** 20 endpoint di bawah disetujui tim, 24 Desember 2026. Pada 2 Januari 2027 kontraknya diperluas untuk katalog se-Indonesia dan perjalanan beberapa kota; daftar perubahannya ada di [bagian akhir](#perubahan-2-januari-2027) dan masih perlu disetujui tiap peran.
 
 | Peran | Nama | Setuju |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Semua respons punya bentuk yang sama:
 - **Login** memakai Better Auth lewat `/api/auth/*` dengan akun demo dari seed; pendaftaran ditutup. Server membaca pengguna dari cookie sesi, jadi `userId` tidak pernah dikirim.
 - Endpoint yang butuh login menjawab `401 UNAUTHORIZED` tanpa sesi. Rencana atau percakapan milik akun lain dijawab `404 NOT_FOUND`.
 - **Uang** berupa rupiah bulat: `1400000`.
-- **Tanggal** `2027-02-05`. **Waktu** `2027-02-05T08:00:00+07:00`.
+- **Tanggal** `2027-02-05`. **Waktu** `2027-02-05T08:00:00+07:00`, dalam jam lokal kotanya: `+07:00` WIB, `+08:00` WITA, `+09:00` WIT. Berangkat memakai zona kota asal, tiba memakai zona kota tujuan.
 - **Contoh ID** di dokumen ini disingkat (`p1`, `i1`). ID aslinya UUID, kecuali data katalog.
 - Contoh respons di bawah hanya menulis isi `data`.
 
@@ -94,12 +94,25 @@ Endpoint 12, 14, 15, dan 16 hanya bisa dipanggil dari tombol di layar. Karena it
 ### 3. `GET /api/cities`
 
 ```json
-[{ "id": "jakarta", "name": "Jakarta" }, { "id": "yogyakarta", "name": "Yogyakarta" }]
+[
+  {
+    "id": "denpasar",
+    "name": "Denpasar",
+    "code": "DPS",
+    "province": "Bali",
+    "island": "Bali & Nusa Tenggara",
+    "utcOffset": 8,
+    "latitude": -8.6705,
+    "longitude": 115.2126
+  }
+]
 ```
+
+`island` untuk mengelompokkan pilihan kota, `code` dan koordinat untuk peta dan tiket. Tool `list_cities` hanya mengirim `id`, `name`, dan `province` ke agen.
 
 ### 4. `GET /api/transports`
 
-Query: `from`, `to`, `date`, `people` (wajib), `mode` (opsional: `TRAIN`, `BUS`, `PLANE`).
+Query: `from`, `to`, `date`, `people` (wajib), `mode` (opsional: `TRAIN`, `BUS`, `PLANE`), dan `timeWindow` (opsional: `MORNING` 05.00–11.59, `AFTERNOON` 12.00–17.59, `EVENING` 18.00–23.59).
 
 `people` adalah jumlah orang berusia 3 tahun ke atas. Hasilnya hanya yang kursinya cukup, diurutkan dari termurah.
 
@@ -113,6 +126,8 @@ Query: `from`, `to`, `date`, `people` (wajib), `mode` (opsional: `TRAIN`, `BUS`,
     "class": "Ekonomi",
     "from": "Stasiun Pasar Senen",
     "to": "Stasiun Lempuyangan",
+    "via": ["Cirebon", "Purwokerto"],
+    "facilities": ["AC", "Stopkontak", "Kereta makan"],
     "departAt": "2027-02-05T08:00:00+07:00",
     "arriveAt": "2027-02-05T15:00:00+07:00",
     "price": 350000,
@@ -131,9 +146,12 @@ Query: `city`, `checkIn`, `checkOut`, `people` (semua wajib). Hasilnya satu bari
   {
     "roomId": "room-griya-family",
     "hotel": "Griya Malioboro",
+    "type": "Hotel",
     "room": "Family Room",
     "area": "Malioboro",
     "stars": 3,
+    "rating": 4.4,
+    "description": "Griya Malioboro di kawasan Malioboro, cocok untuk menginap bersama keluarga.",
     "facilities": ["Wi-Fi", "Sarapan"],
     "checkInTime": "14:00",
     "checkOutTime": "12:00",
@@ -144,9 +162,11 @@ Query: `city`, `checkIn`, `checkOut`, `people` (semua wajib). Hasilnya satu bari
 ]
 ```
 
+`rating` adalah nilai tamu 0–5 dan hanya angka contoh. `description` tidak dikirim ke agen.
+
 ### 6. `GET /api/attractions`
 
-Query: `city`, `date`, `people` (semua wajib). Hasilnya hanya tempat yang buka di tanggal itu.
+Query: `city`, `date`, `people` (semua wajib). Hasilnya hanya tempat yang buka di tanggal itu. Jam buka dan tutup adalah jam lokal kotanya.
 
 ```json
 [
@@ -188,6 +208,9 @@ Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama
       "type": "TRANSPORT",
       "refId": "trn-kn72-20270205",
       "title": "KN 72 Jakarta–Yogyakarta",
+      "mode": "TRAIN",
+      "fromCity": "Jakarta",
+      "city": "Yogyakarta",
       "startAt": "2027-02-05T08:00:00+07:00",
       "endAt": "2027-02-05T15:00:00+07:00",
       "quantity": 4,
@@ -202,6 +225,9 @@ Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama
       "type": "HOTEL",
       "refId": "room-griya-family",
       "title": "Griya Malioboro, Family Room",
+      "mode": null,
+      "fromCity": null,
+      "city": "Yogyakarta",
       "startAt": "2027-02-05T14:00:00+07:00",
       "endAt": "2027-02-07T12:00:00+07:00",
       "quantity": 1,
@@ -216,6 +242,9 @@ Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama
       "type": "ATTRACTION",
       "refId": "atr-taman-sari",
       "title": "Taman Sari",
+      "mode": null,
+      "fromCity": null,
+      "city": "Yogyakarta",
       "startAt": "2027-02-06T09:00:00+07:00",
       "endAt": "2027-02-06T11:00:00+07:00",
       "quantity": 4,
@@ -230,6 +259,9 @@ Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama
       "type": "TRANSPORT",
       "refId": "trn-kn73-20270207",
       "title": "KN 73 Yogyakarta–Jakarta",
+      "mode": "TRAIN",
+      "fromCity": "Yogyakarta",
+      "city": "Jakarta",
       "startAt": "2027-02-07T16:00:00+07:00",
       "endAt": "2027-02-07T23:00:00+07:00",
       "quantity": 4,
@@ -255,12 +287,14 @@ Endpoint 7, 8, 10, 11, 12, 13, 14, 15, 16, dan 19 mengembalikan bentuk yang sama
 ```
 
 - `refId` adalah ID dari hasil pencarian (keberangkatan, tipe kamar, atau tempat wisata).
+- `mode`, `fromCity`, dan `city` menjelaskan letak pesanan di rute. Untuk transportasi, `city` adalah kota tujuannya; untuk hotel dan wisata, `city` adalah kota tempatnya, sedangkan `mode` dan `fromCity` bernilai `null`.
+- `items` berurutan seperti dijalani. Urutan kota satu perjalanan terbaca dari `fromCity` dan `city` pada pesanan transportasi, jadi perjalanan beberapa kota tidak butuh kolom tersendiri. `to` adalah kota menginap terakhir.
 - `bookingCode` bernilai `null` dan `passengers` kosong sampai rencana dibayar.
 - `items` memuat pesanan lama yang berstatus `REPLACED` atau `CANCELED` sebagai riwayat. `total` tidak menghitungnya.
 
 ### 7. `POST /api/plans/bundle`
 
-`budget` adalah total untuk semua orang. Kolom lain semuanya wajib, kecuali `modes`, `hotelArea`, dan `notes`. `hotelArea` membatasi hotel ke area itu (kolom `area` di hotel); `notes` hanya dibaca agen. Bundle yang dipilih adalah yang termurah dengan jadwal cocok (ERD.md, aturan 12).
+`budget` adalah total untuk semua orang. Kolom lain semuanya wajib, kecuali `modes`, `hotelArea`, `includeAttraction`, dan `notes`. `includeAttraction: false` menyusun bundle tanpa tiket wisata. `hotelArea` membatasi hotel ke area itu (kolom `area` di hotel); `notes` hanya dibaca agen. Bundle yang dipilih adalah yang termurah dengan jadwal cocok (ERD.md, aturan 12).
 
 ```json
 {
@@ -289,6 +323,30 @@ Kalau budget kurang, misalnya hanya Rp3.000.000 (`422`):
 }
 ```
 
+**Beberapa kota.** Ganti `to`, `endDate`, `modes`, dan `hotelArea` dengan `legs`: semua ruas berurutan sejak `from`, termasuk ruas pulang. Contoh ini naik pesawat ke Surabaya, kereta ke Malang untuk 2 malam, bus ke Denpasar untuk 3 malam, lalu pesawat kembali ke Surabaya:
+
+```json
+{
+  "from": "jakarta",
+  "startDate": "2027-02-05",
+  "legs": [
+    { "to": "surabaya", "nights": 0, "mode": "PLANE" },
+    { "to": "malang", "nights": 2, "mode": "TRAIN", "timeWindow": "AFTERNOON" },
+    { "to": "denpasar", "nights": 3, "mode": "BUS", "hotelArea": "Ubud" },
+    { "to": "surabaya", "nights": 0, "mode": "PLANE" }
+  ],
+  "adults": 2,
+  "childAges": [],
+  "budget": 10000000,
+  "includeAttraction": true
+}
+```
+
+- Ada 2 sampai 8 ruas. `mode`, `timeWindow`, dan `hotelArea` opsional per ruas.
+- `nights` adalah lama menginap di kota itu. Isi 0 untuk kota transit dan untuk ruas terakhir. Tanggal tiap ruas dihitung dari `startDate` dan `nights`, jadi tidak dikirim.
+- Ruas terakhir boleh menuju kota selain kota asal.
+- Kalau satu ruas tidak punya transportasi atau kamar yang cocok, jawabannya `400 VALIDATION_ERROR` dengan `message` yang menyebut ruas atau kotanya.
+
 ### 8. `POST /api/plans`
 
 Dipakai saat pengguna memilih sendiri lewat halaman Cari dan Pesan.
@@ -314,7 +372,7 @@ Respons `201`: `Plan` berstatus `DRAFT`. Jumlah kursi, kamar, dan harga dihitung
 
 Isi `items` juga ditolak dengan `400 VALIDATION_ERROR` kalau:
 
-- memuat lebih dari satu transportasi pergi, transportasi pulang, atau hotel (tempat wisata boleh lebih dari satu);
+- memuat lebih dari satu transportasi untuk ruas yang sama, atau lebih dari satu hotel di kota yang sama (tempat wisata boleh lebih dari satu);
 - jam kunjungan dua tempat wisata bertumpuk;
 - ada pesanan di luar `startDate` sampai `endDate`, atau di luar kota asal dan tujuan rencana.
 
@@ -339,7 +397,7 @@ Respons: satu `Plan`.
 
 ### 11. `PUT /api/plans/:planId`
 
-Hanya untuk rencana `DRAFT`. Kirim daftar `items` yang lengkap, dan daftar lama akan diganti seluruhnya. Aturan isinya sama dengan endpoint 8. Kota, tanggal, dan jumlah orang tidak berubah; untuk itu buat rencana baru.
+Hanya untuk rencana `DRAFT`. Kirim daftar `items` yang lengkap, dan daftar lama akan diganti seluruhnya. Aturan isinya sama dengan endpoint 8. Kota, tanggal, dan jumlah orang tidak berubah; untuk itu buat rencana baru. Rencana beberapa kota harus tetap memuat transportasi untuk setiap ruas.
 
 ```json
 {
@@ -414,6 +472,7 @@ Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
         {
           "itemId": "i1",
           "action": "REPLACE",
+          "mode": "BUS",
           "before": "KN 72, 08.00–15.00",
           "after": "Bus Sinar Lintas, 11.00–20.00",
           "newPrice": 1200000,
@@ -434,6 +493,7 @@ Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
         {
           "itemId": "i1",
           "action": "REPLACE",
+          "mode": "TRAIN",
           "before": "KN 72, Jumat 08.00",
           "after": "KN 72, Sabtu 08.00",
           "newPrice": 1400000,
@@ -442,6 +502,7 @@ Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
         {
           "itemId": "i2",
           "action": "UPDATE",
+          "mode": null,
           "before": "Check-in Jumat",
           "after": "Check-in Sabtu",
           "newPrice": 1500000,
@@ -450,6 +511,7 @@ Setelah ada gangguan, `Plan` yang sama terisi bagian berikut:
         {
           "itemId": "i3",
           "action": "UPDATE",
+          "mode": null,
           "before": "Sabtu 09.00",
           "after": "Minggu 09.00",
           "newPrice": 400000,
@@ -566,102 +628,27 @@ Tanpa body. Tersedia 3–5 akun demo supaya juri tidak saling menimpa. Menghapus
 4. **Cari pengganti sendiri:** 4 → 13 dengan `transportId` → 14.
 5. **Tidak ada yang cocok:** 15, lalu 16 bila ingin uangnya kembali.
 
-## Usulan revisi v2 (Multi-kota & pemecahan transportasi — bahan diskusi tim)
+## Perubahan 2 Januari 2027
 
-> Bagian ini **belum aktif** di `packages/contracts` maupun `Docs/openapi.yml`. Setelah tim sepakat, pindahkan perubahan ke kontrak v1–20 di atas, perbarui skema Zod, lalu jalankan `npm run openapi`.
+Ditambahkan untuk katalog 18 kota dan perjalanan beberapa kota. Semua kolom lama tetap ada, kecuali `to` dan `endDate` di endpoint 7 yang sekarang boleh kosong kalau `legs` diisi.
 
-| Peran | Nama | Setuju v2 |
+| Peran | Nama | Setuju |
 | --- | --- | --- |
 | Frontend | Arya | [ ] |
 | Backend 1 | Delvin | [ ] |
 | Backend 2 | Felix | [ ] |
 | AI | Jeremy | [ ] |
 
-### Pemetaan endpoint & tool agen v2
+| Bagian | Yang ditambah |
+| --- | --- |
+| 3. Kota | `code`, `province`, `island`, `utcOffset`, `latitude`, `longitude` |
+| 4. Transportasi | Query `timeWindow`; kolom `via` dan `facilities` |
+| 5. Hotel | `type`, `rating`, `description` |
+| 7. Bundle | `legs` dan `includeAttraction` |
+| `Plan.items` | `mode`, `fromCity`, `city`; jam ditulis menurut zona kotanya |
+| `repairOptions.changes` | `mode` |
 
-| Kode | Endpoint v2 | Perubahan dari v1 | Tool agen |
-| --- | --- | --- | --- |
-| V2-1 | `GET /api/trains` | Memecah `GET /api/transports?mode=TRAIN`. Tambah query opsional `timeWindow` (`MORNING` 05.00–11.59, `AFTERNOON` 12.00–17.59, `EVENING` 18.00–23.59) dan `class`. Respons memakai `stationFrom`, `stationTo`, `class`, `seatLayout`, `facilities` | `search_trains` |
-| V2-2 | `GET /api/flights` | Memecah `GET /api/transports?mode=PLANE`. Tambah query opsional `timeWindow` dan `class`. Respons memakai `airportFrom`, `airportTo`, `cabinBaggageKg`, `checkedBaggageKg`, `facilities` | `search_flights` |
-| V2-3 | `GET /api/buses` | Memecah `GET /api/transports?mode=BUS`. Tambah query opsional `timeWindow` dan `class`. Respons memakai `terminalFrom`, `terminalTo`, `boardingPoint`, `seatLayout`, `facilities` | `search_buses` |
-| V2-4 | `POST /api/plans/bundle` | Mendukung `legs` (daftar segmen multi-kota berurutan) dan `includeAttraction` (`boolean`, opsional). Untuk 1 kota pulang-pergi lama tetap didukung atau dikonversi menjadi 2 segmen | `create_bundle` |
-| V2-5 | `POST /api/plans` & `PUT /api/plans/:planId` | Menerima `stops` beserta beberapa segmen `TRANSPORT` dan beberapa `HOTEL` lintas kota; validasi jadwal berurutan antar segmen (`legSequence`) | `update_plan` (hanya `PUT`) |
-| V2-6 | Bentuk `Plan` v2 | Menambah `stops` (`sequence`, `city`, `arrivalDate`, `departureDate`, `nights`) dan `legSequence` pada setiap elemen `items` | `get_plan` |
+Dua hal dari usulan 30 Desember belum atau tidak dibuat:
 
-*(Endpoint akun, hotel, wisata, pembayaran, gangguan, perbaikan, refund, chat, dan demo tetap sama seperti v1; perbaikan `create_repairs` dan `markAffected` mengikuti rantai `dependsOnItemId` multi-segmen di ERD.md.)*
-
-### Contoh `POST /api/plans/bundle` v2 (kasus solo multi-kota tanpa wisata)
-
-```json
-{
-  "adults": 1,
-  "childAges": [],
-  "budget": 10000000,
-  "includeAttraction": false,
-  "legs": [
-    {
-      "from": "yogyakarta",
-      "to": "jakarta",
-      "date": "2027-01-02",
-      "mode": "TRAIN",
-      "timeWindow": "MORNING",
-      "nights": 2,
-      "hotelArea": null
-    },
-    {
-      "from": "jakarta",
-      "to": "surabaya",
-      "date": "2027-01-04",
-      "mode": "PLANE",
-      "timeWindow": null,
-      "nights": 2,
-      "hotelArea": null
-    },
-    {
-      "from": "surabaya",
-      "to": "yogyakarta",
-      "date": "2027-01-06",
-      "mode": "TRAIN",
-      "timeWindow": "MORNING",
-      "nights": 0,
-      "hotelArea": null
-    }
-  ]
-}
-```
-
-*(Catatan: `GET /api/transports` v1 dapat dipertahankan sementara sebagai endpoint gabungan atau digantikan penuh setelah seluruh pemanggil FE/agen bermigrasi ke V2-1 s.d. V2-3.)*
-
-### Contoh respons `GET /api/flights` v2
-
-```json
-[
-  {
-    "id": "trn-as90-20270104",
-    "operator": "Angkasa Satu",
-    "code": "AS 90",
-    "class": "Ekonomi",
-    "airportFrom": "Bandara Soekarno-Hatta",
-    "airportTo": "Bandara Juanda",
-    "departAt": "2027-01-04T12:30:00+07:00",
-    "arriveAt": "2027-01-04T14:00:00+07:00",
-    "cabinBaggageKg": 7,
-    "checkedBaggageKg": 20,
-    "facilities": ["Bagasi kabin 7 kg", "Bagasi tercatat 20 kg"],
-    "price": 900000,
-    "totalPrice": 900000,
-    "seatsLeft": 40
-  }
-]
-```
-
-### Perluasan `Plan` v2 (`stops` & `legSequence`)
-
-```json
-{
-  "stops": [
-    { "sequence": 1, "city": "Jakarta", "arrivalDate": "2027-01-02", "departureDate": "2027-01-04", "nights": 2 },
-    { "sequence": 2, "city": "Surabaya", "arrivalDate": "2027-01-04", "departureDate": "2027-01-06", "nights": 2 }
-  ]
-}
-```
+- **`/api/trains`, `/api/flights`, `/api/buses` belum dibuat.** Halaman dan agen memakai `GET /api/transports` dengan `mode` dan `timeWindow`.
+- **`stops` dan `legSequence` tidak dibuat.** Urutan kota sudah terbaca dari `fromCity`, `city`, dan `dependsOnItemId`, jadi tidak ada data ganda yang harus dijaga tetap sama saat pesanan diganti.

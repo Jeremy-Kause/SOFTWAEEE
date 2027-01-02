@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthRequiredCard } from "@/components/auth/auth-required-card";
-import { JavaCorridorMap } from "@/components/trip/java-corridor-map";
+import { RouteMap } from "@/components/trip/route-map";
 import { TicketPassModal } from "@/components/trip/ticket-pass-modal";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,15 +15,11 @@ import { Card } from "@/components/ui/card";
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
-  BusIcon,
   ClockIcon,
-  HotelIcon,
-  PlaneIcon,
+  planItemIcon,
   RefreshIcon,
   SearchIcon,
   SparklesIcon,
-  TicketIcon,
-  TrainIcon,
   WrenchIcon,
 } from "@/components/ui/icons";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -31,16 +27,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlan } from "@/hooks/use-plan";
 import { useSession } from "@/hooks/use-session";
 import { isApiClientError, triggerDemoDisrupt } from "@/lib/api-client";
-import { getHubMeta } from "@/lib/artwork";
-import { formatDateRange, formatRupiah, formatTimeWib, planStatusMeta } from "@/lib/format";
-
-function legIcon(type: PlanItem["type"], title: string) {
-  if (type === "HOTEL") return HotelIcon;
-  if (type === "ATTRACTION") return TicketIcon;
-  if (/pesawat|air|na\s/i.test(title)) return PlaneIcon;
-  if (/bus|sinar/i.test(title)) return BusIcon;
-  return TrainIcon;
-}
+import { formatDateRange, formatRupiah, formatTime, planStatusMeta, travelModeLabel } from "@/lib/format";
+import { groupByIsland, planCities } from "@/lib/plan-route";
 
 function conciseLegTitle(item: PlanItem): string {
   if (item.type === "TRANSPORT") {
@@ -95,6 +83,7 @@ export function HomeHero() {
     : [];
   const safeLegs = activeLegs.filter((i) => i.status === "ACTIVE").length;
   const outboundLeg = activeLegs.find((i) => i.type === "TRANSPORT" && !i.dependsOnItemId) ?? activeLegs[0];
+  const outboundMode = travelModeLabel(outboundLeg?.mode ?? "TRAIN");
   const firstName = (profile?.fullName ?? user.name ?? "Keluarga").split(" ")[0];
   const budgetPct = featured?.budget ? Math.min(100, Math.round((featured.total / featured.budget) * 100)) : 0;
 
@@ -205,9 +194,8 @@ export function HomeHero() {
                   </Link>
                 </div>
               </Alert>
-              <JavaCorridorMap
-                fromCity="jakarta"
-                toCity="yogyakarta"
+              <RouteMap
+                cities={["Jakarta", "Yogyakarta"]}
                 status="ACTIVE"
                 onSelectHub={(cityId) => router.push(`/search?to=${cityId}`)}
               />
@@ -256,9 +244,8 @@ export function HomeHero() {
                 </Link>
               </div>
 
-              <JavaCorridorMap
-                fromCity={featured.from}
-                toCity={featured.to}
+              <RouteMap
+                cities={planCities(featured)}
                 status={featured.status}
                 departAt={outboundLeg?.startAt}
                 arriveAt={outboundLeg?.endAt}
@@ -267,7 +254,7 @@ export function HomeHero() {
 
               <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 {activeLegs.slice(0, 4).map((item) => {
-                  const Icon = legIcon(item.type, item.title);
+                  const Icon = planItemIcon(item);
                   const dotColor =
                     item.status === "DISRUPTED"
                       ? "var(--danger-ink)"
@@ -286,12 +273,10 @@ export function HomeHero() {
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--ink-3)]">
                           <Icon size={13} className="text-[var(--earth)]" />
                           {item.type === "TRANSPORT"
-                            ? item.dependsOnItemId
-                              ? "Pulang"
-                              : "Pergi"
+                            ? `Ke ${item.city}`
                             : item.type === "HOTEL"
-                              ? "Hotel"
-                              : "Wisata"}
+                              ? `Hotel ${item.city}`
+                              : `Wisata ${item.city}`}
                         </span>
                         <span
                           className="h-2 w-2 rounded-full"
@@ -303,7 +288,7 @@ export function HomeHero() {
                         {conciseLegTitle(item)}
                       </p>
                       <div className="tabular mt-1.5 flex items-center justify-between border-t border-dashed border-[var(--hairline)] pt-1.5 font-mono text-[11px] text-[var(--ink-3)]">
-                        <span>{formatTimeWib(item.startAt)}</span>
+                        <span>{formatTime(item.startAt)}</span>
                         <span className="text-[var(--earth-bright)] group-hover:underline">
                           {item.bookingCode ?? "DRAF"}
                         </span>
@@ -312,6 +297,14 @@ export function HomeHero() {
                   );
                 })}
               </div>
+              {activeLegs.length > 4 ? (
+                <Link
+                  href={`/trips/${featured.id}`}
+                  className="inline-block text-[12px] font-medium text-[var(--earth-bright)] hover:underline"
+                >
+                  Lihat {activeLegs.length - 4} pesanan berikutnya →
+                </Link>
+              ) : null}
             </Card>
           ) : (
             <Card className="space-y-4 p-8 text-center">
@@ -395,7 +388,7 @@ export function HomeHero() {
                       onClick={() => void triggerDisruption("CANCELED")}
                     >
                       <AlertTriangleIcon size={14} />
-                      {disrupting ? "Memicu gangguan…" : "Kereta Pergi Dibatalkan"}
+                      {disrupting ? "Memicu gangguan…" : `${outboundMode} Pergi Dibatalkan`}
                     </Button>
                     <Button
                       variant="secondary"
@@ -404,7 +397,7 @@ export function HomeHero() {
                       onClick={() => void triggerDisruption("DELAYED", 240)}
                     >
                       <ClockIcon size={14} />
-                      Kereta Terlambat 4 Jam
+                      {outboundMode} Terlambat 4 Jam
                     </Button>
                   </div>
                 )}
@@ -422,23 +415,23 @@ export function HomeHero() {
             {cities.length === 0 ? (
               <p className="text-[12px] text-[var(--ink-3)]">Daftar kota dari server belum tersedia.</p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {cities
-                  .filter((c) => c.id !== "jakarta")
-                  .map((city) => {
-                    const code = getHubMeta(city.id).code;
-                    return (
+              groupByIsland(cities).map(([island, members]) => (
+                <div key={island} className="space-y-1.5">
+                  <h3 className="text-[11px] font-medium text-[var(--ink-3)]">{island}</h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {members.map((city) => (
                       <Link
                         key={city.id}
                         href={`/plan/new?to=${city.id}`}
-                        className="btn-secondary-depth inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium text-[var(--ink-1)] transition-transform active:scale-[0.98]"
+                        className="btn-secondary-depth inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium text-[var(--ink-1)] transition-transform active:scale-[0.98]"
                       >
-                        <span className="font-mono text-[10px] text-[var(--earth-bright)]">{code}</span>
+                        <span className="font-mono text-[10px] text-[var(--earth-bright)]">{city.code}</span>
                         <span>{city.name}</span>
                       </Link>
-                    );
-                  })}
-              </div>
+                    ))}
+                  </div>
+                </div>
+              ))
             )}
           </Card>
         </div>
